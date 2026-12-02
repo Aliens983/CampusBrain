@@ -111,6 +111,13 @@
             <artifactId>common-auth</artifactId>
             <version>1.0.0</version>
         </dependency>
+
+        <!-- 错误码唯一性守卫测试（纯 JUnit 5，无需 Spring 上下文） -->
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
 </project>
