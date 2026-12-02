@@ -22,7 +22,8 @@ application/service/  FileService(Impl)、EmailService(Impl)、QRCodeService(Imp
 
 ### EmailService
 - `sendEmail(to, subject, content)`，`@Async` + SimpleMailMessage；发件人取 `spring.mail.username`。
-- SMTP 163，SSL 465；异常转 `BusinessException(CommonErrorCode.EMAIL_SEND_FAILED)`。
+- SMTP 163，SSL 465；`@Async` 尽力通知：发送失败只记 error 日志并累加 `email.sent{result=failed}`，
+  不抛 `BusinessException`（异步方法的异常调用方捕获不到，邮件失败不应影响主事务）。
 
 ### QRCodeService
 - Hutool `QrCodeUtil.generate(content,300,300)` → 临时 PNG → **经本地 FileService 落盘**（不再依赖 OSS），
