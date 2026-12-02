@@ -1,5 +1,7 @@
 package com.laoliu.auth.policy;
 
+import lombok.Getter;
+
 /**
  * 全局角色策略（收敛的唯一角色映射源）
  * <p>
@@ -15,6 +17,7 @@ package com.laoliu.auth.policy;
  *
  * @author forever-king
  */
+@Getter
 public enum RolePolicy {
 
     /** 普通用户 */
@@ -39,14 +42,6 @@ public enum RolePolicy {
     RolePolicy(int code, String authority) {
         this.code = code;
         this.authority = authority;
-    }
-
-    public int getCode() {
-        return code;
-    }
-
-    public String getAuthority() {
-        return authority;
     }
 
     /**
