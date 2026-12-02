@@ -27,8 +27,6 @@ public interface CommonErrorCode {
 
     // ========== 基础设施 ==========
 
-    ErrorCode EMAIL_SEND_FAILED = new ErrorCode(10010, "邮件发送失败");
-
     ErrorCode SMS_SEND_FAILED = new ErrorCode(10011, "短信发送失败");
 
     ErrorCode QR_CODE_FAILED = new ErrorCode(10012, "二维码生成失败");
