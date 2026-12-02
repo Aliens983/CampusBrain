@@ -15,9 +15,6 @@ public interface UserErrorCode {
 
     ErrorCode USER_NOT_FOUND = new ErrorCode(20001, "用户不存在");
 
-    /** @deprecated 使用 {@link #USER_NOT_FOUND} */
-    ErrorCode USER_NOT_EXIST = USER_NOT_FOUND;
-
     ErrorCode USER_ALREADY_EXISTS = new ErrorCode(20002, "该邮箱已被注册");
 
     ErrorCode USER_INFO_ERROR = new ErrorCode(20003, "用户信息错误");

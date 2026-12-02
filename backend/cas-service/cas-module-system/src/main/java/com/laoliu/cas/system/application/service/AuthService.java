@@ -80,8 +80,8 @@ public class AuthService {
         String encodePassword = userRepository.getEncodePasswordByEmail(email);
         if (encodePassword == null) {
             recordLoginFailure(failKey);
-            AuditLog.failure("LOGIN", null, "USER", maskEmail(email), "reason=USER_NOT_EXIST");
-            throw new BusinessException(UserErrorCode.USER_NOT_EXIST);
+            AuditLog.failure("LOGIN", null, "USER", maskEmail(email), "reason=USER_NOT_FOUND");
+            throw new BusinessException(UserErrorCode.USER_NOT_FOUND);
         }
         if (passwordEncoder.matches(password, encodePassword)) {
             redisUtil.delete(failKey);

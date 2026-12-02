@@ -109,7 +109,7 @@ class AuthServiceTest {
         }
 
         @Test
-        @DisplayName("用户不存在时应当抛出 USER_NOT_EXIST 异常并记录一次失败")
+        @DisplayName("用户不存在时应当抛出 USER_NOT_FOUND 异常并记录一次失败")
         void shouldThrowExceptionWhenUserNotExist() {
             // Given
             when(redisUtil.getCounter(LOGIN_FAIL_KEY)).thenReturn(null);
@@ -118,7 +118,7 @@ class AuthServiceTest {
             // When & Then
             BusinessException exception = assertThrows(BusinessException.class,
                     () -> authService.login(EMAIL, PASSWORD, CAPTCHA_UUID, CAPTCHA_CODE));
-            assertEquals(UserErrorCode.USER_NOT_EXIST.getCode(), exception.getCode());
+            assertEquals(UserErrorCode.USER_NOT_FOUND.getCode(), exception.getCode());
             verify(redisUtil).increment(LOGIN_FAIL_KEY);
         }
 
