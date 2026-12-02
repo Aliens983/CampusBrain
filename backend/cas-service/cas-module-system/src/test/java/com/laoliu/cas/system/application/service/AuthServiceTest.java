@@ -4,21 +4,19 @@ import com.laoliu.cas.common.exception.BusinessException;
 import com.laoliu.cas.common.exception.code.UserErrorCode;
 import com.laoliu.auth.JWTUtils;
 import com.laoliu.auth.dto.LoginUser;
-import com.laoliu.cas.common.util.PasswordUtils;
 import com.laoliu.cas.redis.util.RedisUtil;
 import com.laoliu.cas.system.interfaces.dto.request.UserRegisterRequest;
 import com.laoliu.cas.system.domain.entity.User;
 import com.laoliu.cas.system.domain.repository.UserRepository;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
-import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -43,7 +41,8 @@ class AuthServiceTest {
     @Mock
     private RedisUtil redisUtil;
 
-    private MockedStatic<PasswordUtils> passwordUtilsMock;
+    @Mock
+    private PasswordEncoder passwordEncoder;
 
     private AuthService authService;
 
@@ -63,13 +62,7 @@ class AuthServiceTest {
 
     @BeforeEach
     void setUp() {
-        passwordUtilsMock = mockStatic(PasswordUtils.class);
-        authService = new AuthService(userRepository, jwtUtils, new PasswordUtils(), redisUtil, captchaService);
-    }
-
-    @AfterEach
-    void tearDown() {
-        passwordUtilsMock.close();
+        authService = new AuthService(userRepository, jwtUtils, passwordEncoder, redisUtil, captchaService);
     }
 
     // ======================== login ========================
@@ -84,7 +77,7 @@ class AuthServiceTest {
             // Given
             when(redisUtil.getCounter(LOGIN_FAIL_KEY)).thenReturn(null);
             when(userRepository.getEncodePasswordByEmail(EMAIL)).thenReturn(ENCODED_PASSWORD);
-            passwordUtilsMock.when(() -> PasswordUtils.matches(PASSWORD, ENCODED_PASSWORD)).thenReturn(true);
+            when(passwordEncoder.matches(PASSWORD, ENCODED_PASSWORD)).thenReturn(true);
             when(userRepository.getUserIdByEmail(EMAIL)).thenReturn(USER_ID);
             when(userRepository.getRoleByUserId(USER_ID)).thenReturn("0");
             when(jwtUtils.generateToken(any(LoginUser.class))).thenReturn(TOKEN);
@@ -135,7 +128,7 @@ class AuthServiceTest {
             // Given
             when(redisUtil.getCounter(LOGIN_FAIL_KEY)).thenReturn(null);
             when(userRepository.getEncodePasswordByEmail(EMAIL)).thenReturn(ENCODED_PASSWORD);
-            passwordUtilsMock.when(() -> PasswordUtils.matches(PASSWORD, ENCODED_PASSWORD)).thenReturn(false);
+            when(passwordEncoder.matches(PASSWORD, ENCODED_PASSWORD)).thenReturn(false);
 
             // When & Then
             BusinessException exception = assertThrows(BusinessException.class,
@@ -150,7 +143,7 @@ class AuthServiceTest {
             // Given：模拟上一次输错后计数器已存在（线上该值由 INCR 写入、JSON 反序列化形态不定）
             when(redisUtil.getCounter(LOGIN_FAIL_KEY)).thenReturn(1L);
             when(userRepository.getEncodePasswordByEmail(EMAIL)).thenReturn(ENCODED_PASSWORD);
-            passwordUtilsMock.when(() -> PasswordUtils.matches(PASSWORD, ENCODED_PASSWORD)).thenReturn(false);
+            when(passwordEncoder.matches(PASSWORD, ENCODED_PASSWORD)).thenReturn(false);
             when(redisUtil.increment(LOGIN_FAIL_KEY)).thenReturn(2L);
 
             // When & Then
@@ -204,7 +197,7 @@ class AuthServiceTest {
             when(redisUtil.getVerificationCode(redisKey)).thenReturn(VERIFICATION_CODE);
             when(userRepository.getUserIdByEmail(EMAIL)).thenReturn(USER_ID);
             when(userRepository.getRoleByUserId(USER_ID)).thenReturn("0");
-            passwordUtilsMock.when(() -> PasswordUtils.encode(PASSWORD)).thenReturn(ENCODED_PASSWORD);
+            when(passwordEncoder.encode(PASSWORD)).thenReturn(ENCODED_PASSWORD);
             when(jwtUtils.generateToken(any(LoginUser.class))).thenReturn(TOKEN);
 
             // When
@@ -335,7 +328,7 @@ class AuthServiceTest {
 
             when(userRepository.getUserIdByEmail(EMAIL)).thenReturn(null);
             when(redisUtil.getVerificationCode(redisKey)).thenReturn(VERIFICATION_CODE);
-            passwordUtilsMock.when(() -> PasswordUtils.encode(PASSWORD)).thenReturn(ENCODED_PASSWORD);
+            when(passwordEncoder.encode(PASSWORD)).thenReturn(ENCODED_PASSWORD);
             User savedUser = buildUser(USER_ID);
             when(userRepository.save(any(User.class))).thenReturn(savedUser);
 
@@ -370,7 +363,7 @@ class AuthServiceTest {
             String redisKey = "verification_code:" + EMAIL;
             when(userRepository.getUserIdByEmail(EMAIL)).thenReturn(null);
             when(redisUtil.getVerificationCode(redisKey)).thenReturn(VERIFICATION_CODE);
-            passwordUtilsMock.when(() -> PasswordUtils.encode(PASSWORD)).thenReturn(ENCODED_PASSWORD);
+            when(passwordEncoder.encode(PASSWORD)).thenReturn(ENCODED_PASSWORD);
             when(userRepository.save(any(User.class)))
                     .thenThrow(new DuplicateKeyException("Duplicate entry 'test@example.com' for key 'uk_user_email'"));
 

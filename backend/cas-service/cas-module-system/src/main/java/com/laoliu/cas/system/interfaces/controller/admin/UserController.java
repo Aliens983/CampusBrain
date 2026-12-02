@@ -11,7 +11,6 @@ import com.laoliu.cas.common.exception.BusinessException;
 import com.laoliu.cas.common.exception.code.CommonErrorCode;
 import com.laoliu.cas.common.result.CommonResult;
 import com.laoliu.cas.common.result.PageResult;
-import com.laoliu.cas.common.util.PasswordUtils;
 import com.laoliu.cas.system.application.service.NotificationSettingsService;
 import com.laoliu.cas.system.application.service.RoleService;
 import com.laoliu.cas.system.application.service.UserService;
@@ -29,6 +28,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -54,6 +54,7 @@ public class UserController {
     private final UserService userService;
     private final NotificationSettingsService notificationSettings;
     private final RoleService roleService;
+    private final PasswordEncoder passwordEncoder;
 
     @Operation(summary = "获取当前用户信息", description = "获取当前登录用户的基本信息，包含用户名、邮箱、角色等")
     @GetMapping({"/", "/me"})
@@ -118,7 +119,7 @@ public class UserController {
 
             User user = User.builder()
                     .name(request.getName()).email(request.getEmail())
-                    .password(PasswordUtils.encode(request.getPassword()))
+                    .password(passwordEncoder.encode(request.getPassword()))
                     .grade(request.getGrade()).sex(request.getSex())
                     .age(request.getAge())
                     .role(targetRole)
@@ -200,11 +201,11 @@ public class UserController {
         if (storedPassword == null) {
             return CommonResult.notFound("用户不存在");
         }
-        if (!PasswordUtils.matches(request.getOldPassword(), storedPassword)) {
+        if (!passwordEncoder.matches(request.getOldPassword(), storedPassword)) {
             return CommonResult.badRequest("旧密码不正确");
         }
 
-        userRepository.updatePasswordById(userId, PasswordUtils.encode(request.getNewPassword()));
+        userRepository.updatePasswordById(userId, passwordEncoder.encode(request.getNewPassword()));
         return CommonResult.success("修改密码成功", null);
     }
 

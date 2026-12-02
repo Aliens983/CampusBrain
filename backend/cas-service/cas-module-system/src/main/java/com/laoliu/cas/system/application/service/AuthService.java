@@ -5,10 +5,10 @@ import com.laoliu.cas.common.enums.UserRoleEnum;
 import com.laoliu.cas.common.exception.BusinessException;
 import com.laoliu.cas.common.exception.code.UserErrorCode;
 import com.laoliu.cas.common.log.AuditLog;
-import com.laoliu.cas.common.util.PasswordUtils;
 import com.laoliu.cas.redis.util.RedisUtil;
 import com.laoliu.auth.JWTUtils;
 import com.laoliu.auth.dto.LoginUser;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import com.laoliu.cas.system.interfaces.dto.request.UserRegisterRequest;
 import com.laoliu.cas.system.domain.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -44,7 +44,7 @@ public class AuthService {
 
     private final UserRepository userRepository;
     private final JWTUtils jwtUtils;
-    private final PasswordUtils passwordUtils;
+    private final PasswordEncoder passwordEncoder;
     private final RedisUtil redisUtil;
     private final CaptchaService captchaService;
 
@@ -83,7 +83,7 @@ public class AuthService {
             AuditLog.failure("LOGIN", null, "USER", maskEmail(email), "reason=USER_NOT_EXIST");
             throw new BusinessException(UserErrorCode.USER_NOT_EXIST);
         }
-        if (passwordUtils.matches(password, encodePassword)) {
+        if (passwordEncoder.matches(password, encodePassword)) {
             redisUtil.delete(failKey);
             Long userId = userRepository.getUserIdByEmail(email);
             AuditLog.success("LOGIN", userId, "USER", userId, "email=" + maskEmail(email));
@@ -135,7 +135,7 @@ public class AuthService {
             throw new BusinessException(UserErrorCode.USER_NOT_EXIST_BY_EMAIL);
         }
 
-        String encodedPassword = passwordUtils.encode(password);
+        String encodedPassword = passwordEncoder.encode(password);
         userRepository.updatePasswordByEmail(email, encodedPassword);
         redisUtil.removeVerificationCode("verification_code:" + email);
         // 重置成功，清掉历史试错计数
@@ -188,7 +188,7 @@ public class AuthService {
         redisUtil.removeVerificationCode("verification_code:" + email);
 
         String password = request.getPassword();
-        String encodedPassword = passwordUtils.encode(password);
+        String encodedPassword = passwordEncoder.encode(password);
 
         User user = User.builder()
                 .name(request.getName()).grade(request.getGrade())
