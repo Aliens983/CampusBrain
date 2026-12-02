@@ -3,7 +3,7 @@ package com.laoliu.cas.common.exception.code;
 import com.laoliu.cas.common.exception.ErrorCode;
 
 /**
- * 内容运营（轮播图等）错误码 (40030-40039)
+ * 内容运营（轮播图等）错误码 (40030)
  *
  * @author forever-king
  */

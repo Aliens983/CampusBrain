@@ -138,7 +138,7 @@ class ConsultChatServiceImplTest {
     }
 
     @Test
-    @DisplayName("openByBooking：已拒绝/已取消/已完成等终态单不得发起会话，直接 40028 且不建会话")
+    @DisplayName("openByBooking：已拒绝/已取消/已完成等终态单不得发起会话，直接 40039 且不建会话")
     void shouldRejectOpenByBookingForTerminalStatus() {
         for (int code : new int[]{
                 ManageStatus.REJECTED.getCode(),
