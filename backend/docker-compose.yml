@@ -1,15 +1,22 @@
 # ============================================================
-# 基础设施编排（Nacos + KB 中间件）— 底座文件，不承载业务服务
+# 中间件编排（非服务容器：Nacos + CAS 中间件 + KB 中间件）
+# 默认 compose 文件，不承载任何业务服务容器（业务见 docker-compose.business.yml）
 #
-# 本地开发（业务进程跑在 IDEA）：
-#   docker compose -f docker-compose.yml up -d
-# 全栈部署必须叠加业务编排（6.2.2：每个服务只在一个文件定义）：
+# 只起中间件（本地开发，业务进程跑在 IDEA）：
+#   docker compose up -d
+#   # 等价于 docker compose -f docker-compose.yml up -d
+#   # 也可按需只起某一组：docker compose up -d cas-mysql cas-redis
+#   #                     docker compose up -d kb-mysql kb-redis kb-es kb-qdrant kb-rabbitmq
+# 全栈部署必须叠加业务编排（每个服务只在一个文件定义）：
 #   docker compose -f docker-compose.yml \
 #                  -f docker-compose.business.yml \
 #                  [-f docker-compose.observability.yml] up -d
 #
-# CAS 依赖的 MySQL/Redis：由 docker-compose.business.yml 提供 cas-mysql/cas-redis
-# 容器（127.0.0.1:13306/16379），本地 IDE 与容器化部署均使用，不用宿主机原生服务。
+# 中间件清单（宿主机端口均仅绑 127.0.0.1）：
+#   CAS：cas-mysql（13306，库 cas_db）、cas-redis（16379）
+#   KB ：kb-mysql（3307，库 knowledge_base）、kb-redis（6380）、kb-es（9200）、
+#        kb-qdrant（6333/6334）、kb-rabbitmq（5672/15672）
+#   共享：nacos（8848/9848）
 # ============================================================
 name: ${COMPOSE_PROJECT_NAME:-campus-appointment}
 
@@ -38,6 +45,51 @@ services:
       retries: 12
       start_period: 30s
 
+  # ---------------- CAS 中间件 ----------------
+  cas-mysql:
+    image: mysql:8.0
+    container_name: cas-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: cas_db
+      # 容器 OS 与 MySQL 会话时区统一东八区：DATETIME 列的 DEFAULT CURRENT_TIMESTAMP
+      # 才会写北京时间；否则容器默认 UTC，与 JVM/serverTimezone=Asia/Shanghai 混用差 8 小时
+      TZ: Asia/Shanghai
+    ports:
+      # 仅绑回环：数据库不对宿主机所在网络暴露，调试可用 127.0.0.1:13306
+      - "127.0.0.1:13306:3306"
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci --default-time-zone=+08:00
+    volumes:
+      - cas-mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$${MYSQL_ROOT_PASSWORD}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  cas-redis:
+    image: redis:7.2-alpine
+    container_name: cas-redis
+    restart: unless-stopped
+    environment:
+      # 留空则不启用口令（本地开发）；部署时在 .env 设置 CAS_REDIS_PASSWORD
+      CAS_REDIS_PASSWORD: ${CAS_REDIS_PASSWORD:-}
+    # requirepass 传空串等价于关闭认证（Redis 语义），保证留空时本地行为不变
+    command: ["sh", "-c", "exec redis-server --requirepass \"$${CAS_REDIS_PASSWORD}\""]
+    ports:
+      # 仅绑回环：Redis 内有验证码/会话等明文数据，不向宿主机所在网络暴露
+      - "127.0.0.1:16379:6379"
+    volumes:
+      - cas-redis-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli $${CAS_REDIS_PASSWORD:+-a $$CAS_REDIS_PASSWORD} --no-auth-warning ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # ---------------- KB 中间件 ----------------
   kb-mysql:
     image: mysql:8.0
     container_name: kb-mysql
@@ -147,6 +199,8 @@ services:
       start_period: 30s
 
 volumes:
+  cas-mysql-data:
+  cas-redis-data:
   kb-mysql-data:
   kb-redis-data:
   kb-es-data:

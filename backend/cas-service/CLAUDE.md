@@ -10,7 +10,7 @@
 服务名:      cas-service（Nacos 注册；配置中心 data-id: cas-service.yaml）
 Java:        17       Spring Boot: 3.3.5       Spring Cloud Alibaba: 2023.0.1.2
 ORM:         MyBatis-Plus 3.5.5
-DB:          MySQL 8，库 cas_db（本地开发用宿主机 3306；compose 全栈用 cas-mysql）
+DB:          MySQL 8，库 cas_db（本地开发连 127.0.0.1:13306 的 cas-mysql 容器；compose 全栈用 cas-mysql:3306）
 Cache:       Redis（本地 6379 db0）：验证码 / 邮箱限频
 MQ:          RabbitMQ：发布 appointment.changed
 迁移:        Flyway（classpath:db/migration，V1~V8）

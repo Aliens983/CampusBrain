@@ -133,8 +133,8 @@ CampusBrain/
 │   ├── gateway/             ← Spring Cloud Gateway（统一鉴权入口，:8888）
 │   ├── cas-service/         ← 校园预约（DDD 多模块，:18080）
 │   ├── kb-service/          ← 知识库问答 / RAG（:8081）
-│   ├── docker-compose.yml        ← 开发：基础设施（Nacos + KB 中间件）
-│   ├── docker-compose.business.yml ← 服务器：全栈编排（含 cas-mysql/redis + 四服务 + 前端）
+│   ├── docker-compose.yml        ← 中间件编排（Nacos + CAS/KB 中间件，本地开发只起它）
+│   ├── docker-compose.business.yml ← 业务服务编排（gateway/cas/kb/frontend，须与上方叠加）
 │   ├── scripts/             ← load-env / run-local / deploy-server / publish
 │   └── README.md            ← 后端启动 / 模块 / 环境变量详解
 │

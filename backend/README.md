@@ -19,7 +19,7 @@ frontend(统一前端) → gateway :8888  ← 唯一入口，统一 JWT 鉴权
 | `cas-service` | 校园预约系统（DDD 多模块，Maven 子模块见下） | 18080 |
 | `kb-service` | 知识库问答 / RAG 平台 | 8081 |
 
-> 端口均为本地宿主；容器部署内部端口见 `docker-compose.business.yml`（gateway 容器内为 :80，宿主映射 8888；cas/kb 与本地一致）。
+> 端口均为本地宿主；业务容器内部端口见 `docker-compose.business.yml`（gateway 容器内为 :80，宿主映射 8888；cas/kb 与本地一致），中间件端口见 `docker-compose.yml`。
 
 ### cas-service 内部模块（Maven 结构）
 ```
@@ -36,13 +36,13 @@ cas-server               启动入口(application.yml/@MapperScan)，含 Flyway 
 
 ## 二、依赖中间件
 
-**开发模式**（宿主运行，`docker-compose.yml` 只起基础设施）：
+**开发模式**（宿主运行，`docker-compose.yml` 只起中间件，不启业务容器）：
 
 | 组件 | 地址 | 归属 / 说明 |
 |---|---|---|
 | Nacos | localhost:8848 / 9848 | 注册中心 + 配置中心（compose `nacos`） |
-| MySQL | localhost:3306 | CAS，库 `cas_db`（**宿主机实例**，需自备） |
-| Redis | localhost:6379 | CAS（宿主机实例） |
+| MySQL | localhost:13306 | CAS，库 `cas_db`（compose `cas-mysql`，127.0.0.1:13306） |
+| Redis | localhost:16379 | CAS（compose `cas-redis`，127.0.0.1:16379） |
 | MySQL | localhost:3307 | KB，库 `knowledge_base`（compose `kb-mysql`） |
 | Redis | localhost:6380 | KB（compose `kb-redis`） |
 | Elasticsearch | localhost:9200 | KB 关键词检索（`kb-es`） |
@@ -70,13 +70,13 @@ cas-server               启动入口(application.yml/@MapperScan)，含 Flyway 
 
 ## 四、本地启动
 
-### 1. 起基础设施（Nacos + KB 中间件）
+### 1. 起中间件（Nacos + CAS / KB 中间件，不含业务服务容器）
 ```bash
 cd backend
 cp .env.example .env      # 填 MYSQL_ROOT_PASSWORD 等
-docker compose up -d      # nacos + kb-mysql/redis/es/qdrant/rabbitmq
+docker compose up -d      # nacos + cas-mysql/redis + kb-mysql/redis/es/qdrant/rabbitmq
 ```
-> CAS 的 MySQL/Redis 用宿主机实例；库 `cas_db` 无需手工建表，**Flyway 会在 CAS 首次启动时自动建表并灌种子**。
+> 只想起某一组中间件可指定服务名：`docker compose up -d cas-mysql cas-redis` 或 `docker compose up -d kb-mysql kb-redis kb-es kb-qdrant kb-rabbitmq`（业务服务需要 Nacos，通常一并启动 `docker compose up -d` 即可）。库 `cas_db` 无需手工建表，**Flyway 会在 CAS 首次启动时自动建表并灌种子**。
 
 ### 2. 起三个服务（推荐一键脚本）
 ```bash
@@ -159,8 +159,8 @@ cd backend && mvn -B test
 
 | 文件 | 用途 |
 |---|---|
-| `docker-compose.yml` | 基础设施底座（Nacos + KB 中间件），可单独用于本地开发；全栈部署时作为第一个 `-f` 叠加，**同一服务只在一个文件定义**，不重复维护 |
-| `docker-compose.business.yml` | 服务器全栈业务层（须与上一个叠加）：`cas-mysql`(cas_db) + `cas-redis` + `gateway`/`cas-service`/`kb-service`/`frontend`；镜像 tag 由 `${TAG:-latest}` 注入，`pull_policy: never` 保证用本地刚构建的镜像；库表由 Flyway 自动初始化，无 initdb 脚本 |
+| `docker-compose.yml` | 中间件编排（非服务容器，默认文件）：`nacos` + CAS 的 `cas-mysql`(cas_db)/`cas-redis` + KB 的 `kb-mysql`/`kb-redis`/`kb-es`/`kb-qdrant`/`kb-rabbitmq`；可单独用于本地开发（`docker compose up -d`）；全栈部署时作为第一个 `-f` 叠加，**同一服务只在一个文件定义**，不重复维护 |
+| `docker-compose.business.yml` | 业务服务编排（仅服务容器，须与上一个叠加）：`gateway`/`cas-service`/`kb-service`/`frontend`；镜像 tag 由 `${TAG:-latest}` 注入，`pull_policy: never` 保证用本地刚构建的镜像；库表由 Flyway 自动初始化，无 initdb 脚本 |
 | `docker-compose.observability.yml` | 可观测性层（可选叠加）：Prometheus（:9090），抓取 gateway/cas/kb 的 `/actuator/prometheus`；配置见 `prometheus/prometheus.yml` |
 
 全栈启动：`docker compose -f docker-compose.yml -f docker-compose.business.yml -f docker-compose.observability.yml up -d`（`scripts/deploy-server.sh` 已按此叠加）。
