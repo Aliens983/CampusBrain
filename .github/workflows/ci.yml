@@ -19,9 +19,25 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: maven
       - name: Build & run tests
         # kb-service 集成测试使用 H2 + MockBean 隔离外部中间件，无需启动 Docker
-        run: mvn -B test
+        # Maven Central 偶发 429（GitHub 共享出口 IP 限流）时自动重试依赖下载；真实测试失败直接退出
+        run: |
+          set +e
+          for attempt in 1 2 3; do
+            echo "::group::mvn -B test (attempt ${attempt})"
+            mvn -B test 2>&1 | tee maven-ci.log
+            status=${PIPESTATUS[0]}
+            echo "::endgroup::"
+            if [ "$status" -eq 0 ]; then exit 0; fi
+            if ! grep -Eq '429|Too Many Requests|Could not transfer artifact|Could not resolve dependencies' maven-ci.log; then
+              exit "$status"
+            fi
+            echo "Maven dependency download hit transient rate limit (attempt ${attempt}); retrying..."
+            sleep $((attempt * 10))
+          done
+          exit 1
 
   frontend:
     name: Frontend type-check & build
