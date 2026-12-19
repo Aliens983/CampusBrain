@@ -10,10 +10,10 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Document aggregate root.
+ * 文档聚合根.
  * <p>
- * Represents an uploaded enterprise document going through the
- * RAG ingestion pipeline: Upload → Parse → Chunk → Embed → Ready.
+ * 表示一份已上传的企业文档在 RAG 入库流水线中的生命周期：
+ * 上传 → 解析 → 分块 → 向量化 → 就绪.
  * </p>
  * @author forever-king
  */
@@ -62,10 +62,10 @@ public class Document {
     /** 文档最后更新时间 */
     private LocalDateTime updatedAt;
 
-    // ========== Domain Behaviors ==========
+    // ========== 领域行为 ==========
 
     /**
-     * Transition to PARSING status.
+     * 进入 PARSING 状态（开始解析）.
      */
     public void startParsing() {
         if (this.status != DocumentStatus.UPLOADED) {
@@ -76,7 +76,7 @@ public class Document {
     }
 
     /**
-     * Transition to CHUNKING status.
+     * 进入 CHUNKING 状态（开始分块）.
      */
     public void startChunking() {
         if (this.status != DocumentStatus.PARSING) {
@@ -87,7 +87,7 @@ public class Document {
     }
 
     /**
-     * Transition to EMBEDDING status.
+     * 进入 EMBEDDING 状态（开始向量化）.
      */
     public void startEmbedding() {
         if (this.status != DocumentStatus.CHUNKING) {
@@ -98,7 +98,7 @@ public class Document {
     }
 
     /**
-     * Mark document as READY (fully indexed and searchable).
+     * 标记文档为 READY（已完成索引，可被检索）.
      */
     public void markReady(int chunkCount) {
         this.status = DocumentStatus.READY;
@@ -106,7 +106,7 @@ public class Document {
     }
 
     /**
-     * Mark document as FAILED with error details.
+     * 标记文档为 FAILED 并记录错误信息.
      */
     public void markFailed(String errorMessage) {
         this.status = DocumentStatus.FAILED;
@@ -114,14 +114,14 @@ public class Document {
     }
 
     /**
-     * Whether this document is ready for Q&A retrieval.
+     * 文档是否已就绪、可用于问答检索.
      */
     public boolean isReady() {
         return this.status == DocumentStatus.READY;
     }
 
     /**
-     * Add custom metadata key-value.
+     * 添加自定义元数据键值对.
      */
     public void addMetadata(String key, Object value) {
         if (this.metadata == null) {
