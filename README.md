@@ -61,7 +61,7 @@
 | 设备窗口借用   | ✅      | 固定时段窗口 + 库存扣减（`available_stock`）；到点自动归还（转 COMPLETED）                                                                                                        |
 | 活动容量预约   | ✅ 免审直通 | `capacity` 容量扣减，-1 不限；**容量够即直接成功（无人工审核）**，开始前可自助取消并释放名额                                                                                                     |
 | 预约审核/取消  | ✅      | 0待审→1通过/2拒绝/3取消/4完成；拒绝必填原因；审核/取消自动释放占用的时段与库存                                                                                                                |
-| 僵尸单管理员兜底 | ✅      | 管理端可强制取消/完结任意待审核/已通过预约并原子释放占用；通用/活动类有效态单由数据库唯一索引（V7/V8）做并发幂等兜底                                                                                              |
+| 僵尸单管理员兜底 | ✅      | 管理端可强制取消/完结任意待审核/已通过预约并原子释放占用；通用/活动类有效态单由数据库唯一索引（`uk_item_active_general`）做并发幂等兜底                                                                                              |
 | 教师自审档期   | ✅      | 教师端 `/teacher/*`：待我审核 / 我的咨询，教师只审自己名下咨询预约                                                                                                                   |
 | 咨询在线沟通   | ✅      | 学生⇄教师 1:1 留言（`consult_chat_conversation`/`consult_chat_message`，Flyway V5）；仅教师咨询场景开放，按 `afterId` 增量轮询 + 未读/已读                                               |
 | 自动完成调度   | ✅      | `@Scheduled` 定时扫描，窗口过期自动置 COMPLETED（设备到点归还、教室释放）                                                                                                            |
@@ -200,7 +200,7 @@ npm run dev        # http://localhost:3000
 ## 五、测试与 CI
 
 ```bash
-cd backend && mvn -B test     # 325 个测试方法：CAS 系 173（appointment 83 / system 48 / infra 13 / thirdparty 6 / cas-server 20 / framework 3）+ common-auth 6 + gateway 16 + KB 130（KB 用 H2 + @MockBean 隔离中间件）
+cd backend && mvn -B test     # 449 个测试方法：CAS 系 226（appointment 114 / system 59 / infra 13 / thirdparty 6 / cas-server 26 / framework 8）+ common-auth 6 + gateway 17 + KB 200（KB 用 H2 + @MockBean 隔离中间件）
 cd frontend && npm run type-check && npm run build   # vue-tsc + vite
 ```
 

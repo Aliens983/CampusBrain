@@ -46,7 +46,7 @@ com.kb
 
 **CAS 集成**：`infrastructure/rag/tool` 的工具集经 Feign + 内网签名调 CAS `/appointments/assistant/**`；查询类实时回填余量，动作类只登记草稿，用户在确认卡片点确认后才真正下单。异步线程身份按「SecurityContext → 请求级 ChatContextHolder → 服务身份」三级获取，不继承、不残留。
 
-**归属隔离**：ES/Qdrant/语义缓存检索一律带「本人或全局共享」过滤，取不到登录身份按无权限处理（fail-closed）。文档 READY/FAILED 事件触发缓存淘汰并走合并窗口（批量上传只做一次全量淘汰），语义缓存另有过期点定时清理。
+**归属隔离**：ES/Qdrant 文档检索带「本人 PRIVATE 或 PUBLIC」可见性过滤（旧数据缺 visibility 兼容为公开），语义缓存按 owner 归属隔离；取不到登录身份按无权限处理（fail-closed）。文档 READY/FAILED 事件触发缓存淘汰并走合并窗口（批量上传只做一次全量淘汰），语义缓存另有过期点定时清理。
 
 **可靠性**：文档处理锁为「Redis 令牌 + 本机在途登记」双判据，Watchdog 定时续约、悬停登记剪枝；接口限流用 Redis 滑动窗口 Lua；检索线程池容量对齐在途 SSE 并发，突发超额由检索超时降级兜底。
 
@@ -79,7 +79,8 @@ com.kb
 ## 数据库迁移（Flyway）
 
 - `V1__init_document_and_conversation.sql` —— **全量基线**：document / document_chunk / conversation（含 `user_id` 归属 + `idx_user_session`）/ index_delete_failure（外部索引删除失败对账，补偿重试 + 告警指标）全部表。
-- **开发期约定**：表结构变更直接改 V1 建表语句，不写 ALTER 增量脚本；用 `../scripts/reset-dev-env.sh` 清库后重启重放。上线有存量数据后再恢复 Vn 只追加规范。
+- `V2__document_visibility.sql` —— 文档可见范围：`document.visibility` 字段（默认 PUBLIC，存量数据按 PUBLIC 处理）+ `idx_document_visibility` 索引。
+- **开发期约定**：表结构变更直接改 V1 基线（尽量不新增增量脚本）；用 `../scripts/reset-dev-env.sh` 清库后重启重放。上线有存量数据后再恢复 Vn 只追加规范。
 
 ## 构建 / 运行 / 测试
 
@@ -91,7 +92,7 @@ cd ..
 # 只构建本模块（在 backend/ 下执行）
 mvn -B -pl kb-service -am clean package -DskipTests   # kb-service/target/kb-service-1.0.0.jar
 
-# 测试：130 个测试方法（H2 + @MockBean 隔离 ES/MQ/Redis/Cas，无需 Docker）
+# 测试：200 个测试方法（H2 + @MockBean 隔离 ES/MQ/Redis/Cas，无需 Docker）
 mvn -B -pl kb-service -am test
 ```
 

@@ -63,10 +63,10 @@ frontend/
 │   │   ├── errors/NotFound.vue
 │   │   └── admin/             # 管理概览/服务治理/预约审核/用户权限/系统设置/工具箱
 │   ├── layout/                # UserLayoutShell / AdminLayoutShell / TeacherLayoutShell / index
-│   ├── common/                # 唯一数据/类型层：types、campus、consultChat、stores/user、utils/{request,auth}
-│   ├── services/              # 遗留 API 封装层（api / campus / portal），底层统一引用 common
-│   ├── assets/styles/         # global.css（Tailwind 指令 + 主题变量）+ variables.scss（自动注入）
-│   └── utils/                 # 通用工具（日期/校验/下载等；auth 与类型已并入 common）
+│   ├── common/                # 唯一数据/类型层：types、dictionary、campus、consultChat、stores/user、utils/{request,auth,date,asset}、directives/spotlight
+│   ├── components/            # 通用组件：CampusStory / RouteLoading
+│   ├── mock/                  # 前端 mock 数据
+│   └── assets/styles/         # global.css（Tailwind 指令 + 主题变量）+ variables.scss（自动注入）
 ├── vite.config.ts
 └── package.json
 ```
@@ -111,6 +111,6 @@ npm run lint         # eslint . --fix
 ## 关键说明
 - **主题**：校徽蓝 `#3FB6FF` 收敛在 `src/assets/styles/global.css` 的 `:root` 变量与 `variables.scss`（作为 vite scss `additionalData` 自动注入），改一处全局生效。
 - **AI 助手可用性**：依赖后端配置 LLM Key（KB `OPENAI_API_KEY`/`EMBEDDING_API_KEY`，见 `backend/README.md`）；未配置时登录 / 预约等主流程不受影响，仅问答不可用。
-- **AI 对话持久化**：/assistant 的问答本就逐条写入 KB `conversation` 表（session_id 维度）；此前前端每次提问新建随机会话导致“看着没存”。现改为**稳定会话**：同一会话续聊沿用、进入页面自动从 `GET /kb/qa/conversation/{sessionId}` 载入历史渲染，并支持「历史会话」下拉切换 / 「新会话」。会话索引按用户存于本地 localStorage（服务端会话数据在 KB 库，跨设备历史列表留待后续加 user 维度）。为避免同会话里“换个问题却重复上一轮答案”，KB 回答为**单句独立问答**（不把历史喂给 LLM/改写器，历史仅用于回看落库）。另：CAS 侧旧的那套孤儿 Qwen `/api/v1/ai/chat` 及其 `ai_chat_history` 表（cas-thirdparty CallTheModel*/AiChatHistory* 链）已于 2026-09-07 整体下线删除——KB `conversation` 表现是唯一的 AI 聊天存储，勿再混淆两套。
+- **AI 对话持久化与多轮上下文**：/assistant 的问答按会话写入 KB `conversation` 表；会话列表以服务端 `GET /qa/conversations` 为唯一数据源，localStorage 只记住当前会话 ID（旧版本地会话索引会清理），进入页面从 `GET /qa/conversation/{sessionId}` 载入历史，支持切换历史会话 / 新建 / 重置。KB 支持多轮上下文：规则槽位抽取 + 上下文改写（追问补全、槽位继承），拼装提示词时携带最近 8 条历史（`kb.qa.history-limit=8`）；AI 预约采用「草稿 → 用户确认」两段式，确认卡片/动作回执展示在前端，未确认不会真正下单。另：CAS 侧旧的那套孤儿 Qwen `/api/v1/ai/chat` 及其 `ai_chat_history` 表（cas-thirdparty CallTheModel*/AiChatHistory* 链）已于 2026-09-07 整体下线删除——KB `conversation` 表现是唯一的 AI 聊天存储，勿再混淆两套。
 - **上传**：封面上传走 `/admin/files`（后端本地 `uploads/`，按子目录存放）；轮播图管理在 `/admin/system` 独立上传并落 `carousel` 目录。
 - **服务分类字典**：业务分类（教师咨询/设备借用/教室空间/活动报名）来自后端 `service_category` 表（`GET /app/service-categories`），服务卡片与筛选（业务类别/校区）文案均为库驱动（`categoryName`/校区），新增服务下拉与提交 `categoryId` 同源；已移除前端硬编码的“服务范围=校园统一预约中心 / 使用说明 / 当前可申请”等占位文案，代之以真实服务描述、校区与状态。

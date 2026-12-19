@@ -81,7 +81,7 @@ docker compose up -d      # nacos + cas-mysql/redis + kb-mysql/redis/es/qdrant/r
 ### 2. 起三个服务（推荐一键脚本）
 ```bash
 ./scripts/run-local.sh gateway    # 先起网关，:8888
-./scripts/run-local.sh cas        # :18080  —— 自动执行 Flyway（V1~V8：schema + 种子账号 + 服务分类 + 咨询沟通 + 预约并发唯一索引）
+./scripts/run-local.sh cas        # :18080  —— 自动执行 Flyway（V1~V3：全量基线表结构与种子 + 初始账号 + 教师账号回填）
 ./scripts/run-local.sh kb         # :8081
 ```
 脚本行为：加载 `.env` → `mvn -DskipTests -pl <模块> -am package` → `java -jar`；`--fast` 跳过打包。
@@ -108,7 +108,7 @@ curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8888/api/v1/kb/health 
 ## 五、数据库与 Flyway 约定
 
 - CAS 迁移位于 `cas-service/cas-server/src/main/resources/db/migration/`：`V1__init_schema.sql`（**全量基线**：全部表结构——含 `service_category` 分类字典与 4 类种子、`consult_chat_*` 咨询沟通两表、`services.end_date`、item 生成列唯一索引 `uk_item_active_general`、`user.email` 唯一索引——+ 两校区服务/咨询师/教室/设备/轮播图种子）、`V2__seed_initial_users.sql`（初始账号 admin@/user@campus.com，密码 123456）、`V3__seed_teacher_users.sql`（教师账号 + 咨询师 user_id 回填）。
-- **迁移约定（开发期）**：项目尚未上线、数据库均为测试库无存量数据，因此表结构变更**直接改 `V1__init_schema.sql` 建表语句，不写 ALTER 增量脚本**；改完执行 `scripts/reset-dev-env.sh` 清空开发环境（MySQL DROP/CREATE、Redis FLUSHALL、Qdrant collection、ES kb_* 索引），重启服务后 Flyway 重放 V1~V3，等同全新机器。KB 同理：迁移只保留 `V1__init_document_and_conversation.sql`（文档/分块/会话，含 `conversation.user_id` + `index_delete_failure` 对账表）。将来上线、存在不可丢弃的存量数据后，再恢复「Vn 只追加、不改写历史文件（Flyway checksum）」规范。
+- **迁移约定（开发期）**：项目尚未上线、数据库均为测试库无存量数据，因此表结构变更**直接改 `V1__init_schema.sql` 建表语句，不写 ALTER 增量脚本**；改完执行 `scripts/reset-dev-env.sh` 清空开发环境（MySQL DROP/CREATE、Redis FLUSHALL、Qdrant collection、ES kb_* 索引），重启服务后 Flyway 重放 V1~V3，等同全新机器。KB 同理：`V1__init_document_and_conversation.sql` 为全量基线（文档/分块/会话，含 `conversation.user_id` + `index_delete_failure` 对账表），`V2__document_visibility.sql` 增加 `document.visibility` 字段与索引。将来上线、存在不可丢弃的存量数据后，再恢复「Vn 只追加、不改写历史文件（Flyway checksum）」规范。
 - **新机器 / 清库重建**：首次启动 CAS/KB 自动执行全部迁移，零手工 SQL；Qdrant collection、ES 索引由应用启动时自动创建。容器不挂载 initdb 初始化脚本（避免与 Flyway 双源漂移）。
 
 ## 六、核心能力（对应当前代码）
@@ -152,7 +152,7 @@ curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8888/api/v1/kb/health 
 ```bash
 cd backend && mvn -B test
 ```
-- 后端共 **325 个测试方法**：CAS 系 173（appointment 83 · system 48 · infra 13 · thirdparty 6 · cas-server 20 · framework 3）+ common-auth 6 + gateway 16 + KB 130。KB 测试用 **H2 + `@MockBean` 隔离** ES/MQ/Redis/Cas 等中间件（无需 Docker）；cas-server 含一个 MySQL 集成测试（默认 Testcontainers，也可用 `IT_MYSQL_*` 环境变量指向外部 MySQL）。
+- 后端共 **449 个测试方法**：CAS 系 226（appointment 114 · system 59 · infra 13 · thirdparty 6 · cas-server 26 · framework 8）+ common-auth 6 + gateway 17 + KB 200。KB 测试用 **H2 + `@MockBean` 隔离** ES/MQ/Redis/Cas 等中间件（无需 Docker）；cas-server 含一个 MySQL 集成测试（`BookingGuardDbTest`，默认 Testcontainers，也可用 `IT_MYSQL_*` 环境变量指向外部 MySQL）。
 - GitHub Actions `.github/workflows/ci.yml`：push/PR 自动跑 `mvn -B test` + 前端 type-check/build。
 
 ## 八、Docker 部署（服务器）

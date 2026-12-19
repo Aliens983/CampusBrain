@@ -1,6 +1,6 @@
 # cas-service — AI 助手工作指南（CLAUDE.md）
 
-> 本文件是 AI 编码助手在 cas-service（校园预约系统）内工作的权威指南。最后核对：**2026-09-12**（含当日僵尸端点移除、登录验证码、设备库存口径、孤儿配置清理、CORS 白名单五项修复），与当前代码一致。
+> 本文件是 AI 编码助手在 cas-service（校园预约系统）内工作的权威指南。最后核对：**2026-12-19**（含 compose 拆分、迁移版本/测试数量同步；2026-09-12 僵尸端点移除、登录验证码、设备库存口径、孤儿配置清理、CORS 白名单五项修复），与当前代码一致。
 > 整体微服务架构（gateway / cas-service / kb-service）见 `../README.md`；面向人的模块说明见 `README.md`。
 
 ## Quick Reference
@@ -13,12 +13,12 @@ ORM:         MyBatis-Plus 3.5.5
 DB:          MySQL 8，库 cas_db（本地开发连 127.0.0.1:13306 的 cas-mysql 容器；compose 全栈用 cas-mysql:3306）
 Cache:       Redis（本地 6379 db0）：验证码 / 邮箱限频
 MQ:          RabbitMQ：发布 appointment.changed
-迁移:        Flyway（classpath:db/migration，V1~V8）
+迁移:        Flyway（classpath:db/migration，V1~V3 全量基线 + 种子）
 API 文档:    Knife4j → http://localhost:18080/api/v1/doc.html（经网关放行）
 Group/包:    com.laoliu / com.laoliu.cas
 构建运行:    mvn -pl cas-service/cas-server -am package -DskipTests
              java -jar cas-server/target/cas-server-1.0.0.jar（无 mvnw，用系统 mvn）
-测试:        cd cas-service && mvn -B test → 170 个 @Test（24 个测试类；cas-server 含 14 个需外部 MySQL 的 V8 IT）
+测试:        cd cas-service && mvn -B test → 226 个 @Test（38 个测试类；cas-server 含 BookingGuardDbTest 14 个需外部 MySQL 的集成测试）
              ⚠ 用 -pl cas-service -am 只会构建聚合 pom、不跑子模块测试，必须进 cas-service 目录跑
 密钥:        全部 ${ENV_VAR} 注入（application.yml 仅内置本地示例默认值，生产必须覆盖）
 ```
@@ -119,9 +119,9 @@ domain 层禁止引用 interfaces/application 包，由 `DomainLayerBoundaryTest
 - CampusAppointmentApplication（@SpringBootApplication + @MapperScan("com.laoliu.cas.**.mapper") + @ComponentScan("com.laoliu.cas")）。
 - DbResetConfig：三道开关齐备才执行——`APP_DB_RESET_ON_STARTUP=true` + `FLYWAY_CLEAN_DISABLED=false` + `APP_REDIS_FLUSH_ON_RESET=true`（后者仅控制是否 FLUSHDB；缺它只跳过 Redis 并打 WARN，前两个矛盾时 Bean 初始化 fail-fast），compose 默认全 false/true/false（6.2/6.3）。
 - controller/ConfigDemoController（`GET /config-demo/greeting`，Nacos 热更新演示）、SentinelDemoController（`GET /sentinel-demo/limited`）。
-- resources：application.yml（无 application.yml.example，无明文密钥，全部环境变量 + 本地默认值；DB/Redis 主机经 `${DB_HOST:localhost}` 等占位符注入，6.5）、db/migration/V1~V8。
+- resources：application.yml（无 application.yml.example，无明文密钥，全部环境变量 + 本地默认值；DB/Redis 主机经 `${DB_HOST:localhost}` 等占位符注入，6.5）、db/migration/V1~V3。
 
-## 数据库（Flyway V1~V8，全新机器零手工 SQL）
+## 数据库（Flyway V1~V3，全新机器零手工 SQL）
 
 | 表 | 要点 |
 |---|---|
@@ -145,7 +145,7 @@ domain 层禁止引用 interfaces/application 包，由 `DomainLayerBoundaryTest
 - **防冲突**：咨询/教室按时段重叠查询 + 行级锁；活动 `capacity/booked_count` 原子扣减；取消/拒绝回补。活动容量够即直通成功（无人工审核）。
 - **设备库存模型（易误解）**：`equipment.available_stock` 是**静态总台数、不扣减**；实际占用由 `sumEquipmentOverlap()` 按"日期+时段重叠"动态统计。它与 `services.booked_count`（累计计数）是两套不同模型。
 - **设备借用必须走专用端点**：通用下单 `POST /app/bookings` 会拒绝 `equipment` 类服务（`EQUIPMENT_REQUIRE_DEDICATED_API` 40020）——它不携带 equipmentId/时段/数量，会造成时段占用统计不到而超借。
-- **幂等**：下单 SQL 60s 窗口同用户同服务去重，重复返回 `BOOKING_REPEATED`。
+- **幂等**：通用/活动类有效态单由数据库生成列唯一索引 `uk_item_active_general` 兜底，SQL 用 `INSERT IGNORE` 冲突降级为 0 行，业务层返回 `BOOKING_REPEATED`；资源类单不参与该唯一约束，按各自时段/库存规则防重。
 - **审核邮件**：全局策略 + 用户 `email_notify` 双开关；拒绝必填原因。
 - **统一返回**：`CommonResult<T>`（cas-common.result）；业务错误抛 `BusinessException(ErrorCode)`，由 starter-web 的 GlobalExceptionHandler 兜底，禁止 Controller 手写 JSON / try-catch。
 - **跨服务响应码契约**：CAS 与 KB 统一 `code = 200`（Integer）表示成功。KB 侧已于 2026-09-12 由 `0` 改为 `200`、`Object` 改为 `Integer`，字符串错误码（A001/U002/G001…）映射为数值区间；前端判断统一引用 `API_SUCCESS_CODE` 常量，勿再写死字面量或双写兼容 `0/200`。
@@ -161,13 +161,14 @@ Don't：cas-server/cas-common 写业务；跨模块直接注入 Mapper；注入 
 
 ## 测试现状
 
-170 个 `@Test` / 24 个测试类（JUnit5 + Mockito；除 cas-server 的 V8 IT 外均为纯单元测试，不起 Docker）：
-- appointment（83，11 类）：BookServiceImplTest 18、AppointmentAssistantServiceImplTest 16、ServiceStatusServiceImplTest 16、CarouselServiceImplTest 7、ServiceItemServiceImplTest 8、TeacherAuditServiceImplTest 5、AvailabilityControllerTest 3、ConsultChatServiceImplTest 3、BookingEventPublisherTest 4、BookingAutoCompleteTaskTest 2、DomainLayerBoundaryTest 1。
-- system（48，5 类）：AuthServiceTest 18、RoleServiceImplTest 14、RoleAspectTest 11、EmailVerificationServiceImplTest 3、UserServiceImplTest 2。
+226 个 `@Test` / 38 个测试类（JUnit5 + Mockito；除 cas-server 的 BookingGuardDbTest 外均为纯单元测试，不起 Docker）：
+- appointment（114，18 类）：AppointmentAssistantServiceImplTest 21、BookServiceImplTest 19、ServiceStatusServiceImplTest 19、CarouselServiceImplTest 7、ServiceItemServiceImplTest 8、TeacherScheduleServiceImplTest 6、TeacherAuditServiceImplTest 5、ConsultChatServiceImplTest 5、BookingEventPublisherTest 4、AvailabilityControllerTest 3、EquipmentServiceQuantityTest 3、ServiceItemRepositoryImplTest 3、BookingAutoCompleteTaskTest 3、ServiceStatusControllerTest 2、ServiceItemCacheableTest 2、TeacherScheduleGenerateTaskTest 2、BusinessTimeTest 1、DomainLayerBoundaryTest 1。
+- system（59，8 类）：AuthServiceTest 20、RoleServiceImplTest 14、RoleAspectTest 11、UserPasswordLeakGuardTest 4、AdminCreateUserRoleGuardTest 3、EmailVerificationServiceImplTest 3、GraphicControllerTest 2、UserServiceImplTest 2。
 - infra（13，3 类）：FileServiceImplDeleteByUrlTest 8、QRCodeServiceImplTest 3、EmailServiceImplTest 2。
-- thirdparty（6）：WeatherApiImplTest 4、SmsServiceImplTest 2。
-- cas-server（20，3 类）：V8BookingGuardDbTest 14（需外部 MySQL，IT_MYSQL_* 环境变量）、DbResetConfigTest 5、AdminEndpointAuthorizationGuardTest 1（管理端控制器授权守护，纯反射）。
-- 模块外同域：cas-spring-boot-starter-security 6（InternalAuthFilterTest 3 等）、gateway 16（AuthGlobalFilterTest 等）。
+- thirdparty（6，2 类）：WeatherApiImplTest 4、SmsServiceImplTest 2。
+- cas-server（26，4 类）：BookingGuardDbTest 14（需外部 MySQL，IT_MYSQL_* 环境变量）、SeedAccountPasswordInitializerTest 6、DbResetConfigTest 5、AdminEndpointAuthorizationGuardTest 1（管理端控制器授权守护，纯反射）。
+- framework（8，3 类）：RedisUtilTest 4、InternalAuthFilterTest 3、ErrorCodeUniquenessTest 1。
+- 模块外同域：common-auth 6、gateway 17（AuthGlobalFilterTest 等）。
 
 ## 仍存在的已知限制（真实，未修）
 
