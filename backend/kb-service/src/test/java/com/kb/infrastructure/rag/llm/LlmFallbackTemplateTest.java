@@ -7,6 +7,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -66,7 +67,7 @@ class LlmFallbackTemplateTest {
     void allFallbackMethodsExist() {
         for (String name : List.of("unavailableAnswer", "streamingUnavailable",
                 "toolsStreamingUnavailable", "directStreamingUnavailable")) {
-            boolean found = java.util.Arrays.stream(LangChain4jLlmService.class.getDeclaredMethods())
+            boolean found = Arrays.stream(LangChain4jLlmService.class.getDeclaredMethods())
                     .anyMatch(m -> m.getName().equals(name)
                             && m.getParameterTypes().length > 0
                             && m.getParameterTypes()[m.getParameterTypes().length - 1] == Throwable.class);

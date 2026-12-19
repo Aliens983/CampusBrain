@@ -4,6 +4,7 @@ import com.kb.domain.rag.LlmService.ChatMessage;
 import com.kb.domain.rag.RetrievalResult;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -92,7 +93,7 @@ public class PromptTemplateEngine {
         String systemPrompt = buildSystemPrompt();
         String contextPrompt = buildContextPrompt(retrievedDocs);
 
-        List<ChatMessage> messages = new java.util.ArrayList<>();
+        List<ChatMessage> messages = new ArrayList<>();
         messages.add(ChatMessage.system(systemPrompt));
         messages.add(ChatMessage.user(contextPrompt));
         if (conversationHistory != null && !conversationHistory.isEmpty()) {

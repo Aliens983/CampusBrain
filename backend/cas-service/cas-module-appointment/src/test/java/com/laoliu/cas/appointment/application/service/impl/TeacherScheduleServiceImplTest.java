@@ -9,6 +9,7 @@ import com.laoliu.cas.appointment.domain.repository.ScheduleCancelRepository;
 import com.laoliu.cas.appointment.domain.repository.TimeSlotRepository;
 import com.laoliu.cas.common.exception.BusinessException;
 import com.laoliu.cas.common.exception.ForbiddenException;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -19,6 +20,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.dao.DuplicateKeyException;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -96,12 +98,12 @@ class TeacherScheduleServiceImplTest {
         when(timeSlotRepository.findAvailability(301L)).thenReturn(Optional.of(1));
         when(bookingRepository.countActiveConsultationBookingsBySlot(301L)).thenReturn(0);
         when(scheduleCancelRepository.countPendingForSlot(301L)).thenReturn(0);
-        doThrow(new org.springframework.dao.DuplicateKeyException("uk_scr_pending_slot"))
+        doThrow(new DuplicateKeyException("uk_scr_pending_slot"))
                 .when(scheduleCancelRepository).insert(any(ScheduleCancelRequest.class));
 
         BusinessException ex = assertThrows(BusinessException.class,
                 () -> service.applyCancellation(7L, 301L, "临时外出"));
-        org.junit.jupiter.api.Assertions.assertEquals(400, ex.getCode());
+        Assertions.assertEquals(400, ex.getCode());
     }
 
     @Test

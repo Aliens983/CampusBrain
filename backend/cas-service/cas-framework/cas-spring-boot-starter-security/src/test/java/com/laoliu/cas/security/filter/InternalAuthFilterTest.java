@@ -3,6 +3,7 @@ package com.laoliu.cas.security.filter;
 import com.laoliu.auth.AuthConstants;
 import com.laoliu.auth.InternalSigner;
 import jakarta.servlet.ServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -11,6 +12,7 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.core.context.SecurityContextHolder;
 
+import java.util.Collections;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -71,9 +73,9 @@ class InternalAuthFilterTest {
         invoke();
 
         ServletRequest downstream = downstreamRequest.get();
-        assertTrue(downstream instanceof jakarta.servlet.http.HttpServletRequest);
-        jakarta.servlet.http.HttpServletRequest wrapped =
-                (jakarta.servlet.http.HttpServletRequest) downstream;
+        assertTrue(downstream instanceof HttpServletRequest);
+        HttpServletRequest wrapped =
+                (HttpServletRequest) downstream;
         assertNull(wrapped.getHeader(AuthConstants.HEADER_USER_ID));
         assertNull(wrapped.getHeader(AuthConstants.HEADER_USER_ROLE));
         assertNull(wrapped.getHeader(AuthConstants.HEADER_TIMESTAMP));
@@ -83,7 +85,7 @@ class InternalAuthFilterTest {
         // 非身份头保留
         assertEquals("trace-1", wrapped.getHeader("X-Trace-Id"));
         // headerNames 枚举里也不得残留身份头
-        boolean identityLeak = java.util.Collections.list(wrapped.getHeaderNames()).stream()
+        boolean identityLeak = Collections.list(wrapped.getHeaderNames()).stream()
                 .anyMatch(name -> name.equalsIgnoreCase(AuthConstants.HEADER_USER_ID)
                         || name.equalsIgnoreCase(AuthConstants.HEADER_USER_ROLE)
                         || name.equalsIgnoreCase(AuthConstants.HEADER_TIMESTAMP)
@@ -104,9 +106,9 @@ class InternalAuthFilterTest {
         invoke();
 
         ServletRequest downstream = downstreamRequest.get();
-        assertTrue(downstream instanceof jakarta.servlet.http.HttpServletRequest);
-        jakarta.servlet.http.HttpServletRequest wrapped =
-                (jakarta.servlet.http.HttpServletRequest) downstream;
+        assertTrue(downstream instanceof HttpServletRequest);
+        HttpServletRequest wrapped =
+                (HttpServletRequest) downstream;
         assertEquals("1001", wrapped.getHeader(AuthConstants.HEADER_USER_ID));
         assertTrue(SecurityContextHolder.getContext().getAuthentication().getAuthorities().stream()
                 .anyMatch(a -> a.getAuthority().equals("ROLE_INTERNAL")));

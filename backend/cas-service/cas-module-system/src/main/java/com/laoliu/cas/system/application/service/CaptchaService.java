@@ -1,5 +1,6 @@
 package com.laoliu.cas.system.application.service;
 
+import com.laoliu.cas.common.exception.BusinessException;
 import com.laoliu.cas.system.interfaces.dto.response.CaptchaResponse;
 
 /**
@@ -18,7 +19,7 @@ public interface CaptchaService {
      *
      * @param uuid 验证码标识，由 {@link #generateCaptcha()} 返回
      * @param code 用户输入的算术结果
-     * @throws com.laoliu.cas.common.exception.BusinessException 验证码为空 / 已过期 / 不正确
+     * @throws BusinessException 验证码为空 / 已过期 / 不正确
      */
     void validateCaptcha(String uuid, String code);
 }

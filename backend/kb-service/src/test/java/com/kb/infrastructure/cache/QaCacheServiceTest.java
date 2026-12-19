@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.redis.RedisConnectionFailureException;
 import org.springframework.data.redis.core.Cursor;
 import org.springframework.data.redis.core.ScanOptions;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -153,7 +154,7 @@ class QaCacheServiceTest {
     @DisplayName("P1-03：Redis 连接异常时降级为未命中，不向上抛（缓存不是硬依赖）")
     void redisConnectionFailureDegradesToMiss() {
         when(valueOps.get(anyString())).thenThrow(
-                new org.springframework.data.redis.RedisConnectionFailureException("redis down"));
+                new RedisConnectionFailureException("redis down"));
 
         // 修复前：只 catch JsonProcessingException，此处异常会穿透到问答兜底文案，
         // 检索与 LLM 根本不会执行.

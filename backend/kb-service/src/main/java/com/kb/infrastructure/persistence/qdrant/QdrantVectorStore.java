@@ -3,6 +3,7 @@ package com.kb.infrastructure.persistence.qdrant;
 import com.kb.domain.rag.VectorStoreService;
 import io.qdrant.client.QdrantClient;
 import io.qdrant.client.grpc.Collections.Distance;
+import io.qdrant.client.grpc.JsonWithInt;
 import io.qdrant.client.grpc.Points;
 import io.qdrant.client.grpc.Points.*;
 import jakarta.annotation.PostConstruct;
@@ -69,7 +70,7 @@ public class QdrantVectorStore implements VectorStoreService {
         List<PointStruct> qdrantPoints = new ArrayList<>();
         for (VectorPoint p : points) {
             // Convert Map<String, Object> to Map<String, Value>
-            Map<String, io.qdrant.client.grpc.JsonWithInt.Value> payload = new HashMap<>();
+            Map<String, JsonWithInt.Value> payload = new HashMap<>();
             for (Map.Entry<String, Object> entry : p.payload().entrySet()) {
                 payload.put(entry.getKey(), qdrantSupport.toValue(entry.getValue()));
             }
@@ -132,7 +133,7 @@ public class QdrantVectorStore implements VectorStoreService {
             for (ScoredPoint sp : results) {
                 // Convert protobuf payload values back to plain Map<String, Object>
                 Map<String, Object> plainPayload = new HashMap<>();
-                for (Map.Entry<String, io.qdrant.client.grpc.JsonWithInt.Value> entry :
+                for (Map.Entry<String, JsonWithInt.Value> entry :
                         sp.getPayloadMap().entrySet()) {
                     plainPayload.put(entry.getKey(), qdrantSupport.fromValue(entry.getValue()));
                 }

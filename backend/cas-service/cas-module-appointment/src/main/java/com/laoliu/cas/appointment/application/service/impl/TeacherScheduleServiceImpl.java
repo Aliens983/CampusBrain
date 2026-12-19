@@ -14,6 +14,7 @@ import com.laoliu.cas.common.exception.BusinessException;
 import com.laoliu.cas.common.exception.ForbiddenException;
 import com.laoliu.cas.common.time.BusinessTime;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -104,7 +105,7 @@ public class TeacherScheduleServiceImpl implements TeacherScheduleService {
                     .consultantId(owner.getId()).slotId(slot.getId()).slotDate(slot.getSlotDate())
                     .startTime(slot.getStartTime()).endTime(slot.getEndTime()).reason(reason.trim())
                     .status(PENDING).teacherUserId(teacherUserId).build());
-        } catch (org.springframework.dao.DuplicateKeyException e) {
+        } catch (DuplicateKeyException e) {
             // 双击/并发提交：上方 count 检查与 INSERT 之间存在窗口，由 DB 唯一键
             // uk_scr_pending_slot 兜底，此处转成业务 400 而不是让唯一键冲突冒成 500
             throw new BusinessException(400, "该时段已有待审批申请，请勿重复提交");

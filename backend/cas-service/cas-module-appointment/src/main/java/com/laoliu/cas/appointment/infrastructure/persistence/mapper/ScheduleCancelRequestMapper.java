@@ -7,6 +7,7 @@ import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 import org.apache.ibatis.annotations.Update;
 
+import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -18,7 +19,7 @@ public interface ScheduleCancelRequestMapper {
     @Insert("INSERT INTO schedule_cancel_request(consultant_id, slot_id, slot_date, start_time, end_time, reason, teacher_user_id) " +
             "VALUES(#{consultantId}, #{slotId}, #{slotDate}, #{startTime}, #{endTime}, #{reason}, #{teacherUserId})")
     int insert(@Param("consultantId") Long consultantId, @Param("slotId") Long slotId,
-               @Param("slotDate") java.time.LocalDate slotDate, @Param("startTime") String startTime,
+               @Param("slotDate") LocalDate slotDate, @Param("startTime") String startTime,
                @Param("endTime") String endTime, @Param("reason") String reason,
                @Param("teacherUserId") Long teacherUserId);
 

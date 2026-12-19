@@ -11,6 +11,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
@@ -94,7 +95,7 @@ public class FileServiceImpl implements FileService {
         String extension = resolveAllowedExtension(file.getName());
         File dest = prepareDestination(extension, subDir);
         try (FileOutputStream fos = new FileOutputStream(dest)) {
-            fos.write(java.nio.file.Files.readAllBytes(file.toPath()));
+            fos.write(Files.readAllBytes(file.toPath()));
         } catch (IOException e) {
             log.error("文件上传失败", e);
             throw new BusinessException(CommonErrorCode.FILE_UPLOAD_FAILED);
@@ -215,14 +216,14 @@ public class FileServiceImpl implements FileService {
         File canonicalDir;
         try {
             canonicalDir = dir.getCanonicalFile();
-        } catch (java.io.IOException e) {
+        } catch (IOException e) {
             log.warn("上传目录规范化失败，拒绝写入: subDir={}", subDir, e);
             throw new BusinessException(CommonErrorCode.FILE_PATH_INVALID);
         }
         String basePath;
         try {
             basePath = baseDir.getCanonicalFile().getPath();
-        } catch (java.io.IOException e) {
+        } catch (IOException e) {
             log.error("上传根目录规范化失败: {}", uploadDir, e);
             throw new BusinessException(CommonErrorCode.FILE_PATH_INVALID);
         }

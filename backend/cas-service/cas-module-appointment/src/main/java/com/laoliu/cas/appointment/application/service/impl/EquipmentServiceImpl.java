@@ -140,7 +140,7 @@ public class EquipmentServiceImpl implements EquipmentService {
             return;
         }
         serviceRepository.findById(serviceId)
-                .filter(com.laoliu.cas.appointment.domain.entity.ServiceItem::isAvailable)
+                .filter(ServiceItem::isAvailable)
                 .orElseThrow(() -> new BusinessException(ServiceErrorCode.SERVICE_DISABLED, serviceId));
     }
 

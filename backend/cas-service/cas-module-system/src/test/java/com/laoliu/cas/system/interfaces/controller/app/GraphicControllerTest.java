@@ -4,6 +4,7 @@ import com.laoliu.cas.common.result.CommonResult;
 import com.laoliu.cas.redis.util.RedisUtil;
 import com.laoliu.cas.system.application.service.CaptchaService;
 import com.laoliu.cas.system.interfaces.dto.response.CaptchaResponse;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -55,7 +56,7 @@ class GraphicControllerTest {
         CommonResult<CaptchaResponse> result = controller.getGraphicCaptcha(request);
 
         verify(redisUtil).increment("captcha:rate:10.1.2.3");
-        org.junit.jupiter.api.Assertions.assertNotNull(result);
+        Assertions.assertNotNull(result);
     }
 
     @Test

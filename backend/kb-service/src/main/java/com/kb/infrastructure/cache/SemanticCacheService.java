@@ -8,6 +8,7 @@ import com.kb.infrastructure.persistence.qdrant.QdrantSupport;
 import com.kb.infrastructure.rag.llm.NoAnswerMarkers;
 import io.qdrant.client.QdrantClient;
 import io.qdrant.client.grpc.Collections.Distance;
+import io.qdrant.client.grpc.JsonWithInt;
 import io.qdrant.client.grpc.Points;
 import io.qdrant.client.grpc.Points.Condition;
 import io.qdrant.client.grpc.Points.DeletePoints;
@@ -172,7 +173,7 @@ public class SemanticCacheService {
                 return null;
             }
             ScoredPoint hit = results.get(0);
-            Map<String, io.qdrant.client.grpc.JsonWithInt.Value> payload = hit.getPayloadMap();
+            Map<String, JsonWithInt.Value> payload = hit.getPayloadMap();
             String answer = payload.containsKey(FIELD_ANSWER)
                     ? payload.get(FIELD_ANSWER).getStringValue() : null;
             if (answer == null || answer.isBlank()) {
@@ -354,7 +355,7 @@ public class SemanticCacheService {
     }
 
     private List<Conversation.CitationRef> deserializeCitations(
-            io.qdrant.client.grpc.JsonWithInt.Value value) {
+            JsonWithInt.Value value) {
         if (value == null || !value.hasStringValue()) {
             return List.of();
         }

@@ -12,6 +12,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.stream.IntStream;
 
 import static org.mockito.Mockito.*;
 
@@ -42,7 +43,7 @@ class TeacherScheduleGenerateTaskTest {
 
         task.generate();
 
-        long workingDays = java.util.stream.IntStream.range(0, 14)
+        long workingDays = IntStream.range(0, 14)
                 .mapToObj(offset -> LocalDate.now().plusDays(offset))
                 .filter(date -> date.getDayOfWeek() != DayOfWeek.SATURDAY && date.getDayOfWeek() != DayOfWeek.SUNDAY)
                 .count();

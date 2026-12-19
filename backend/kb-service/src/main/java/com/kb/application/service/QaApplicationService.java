@@ -24,8 +24,10 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 /**
@@ -489,9 +491,9 @@ public class QaApplicationService implements IQaApplicationService {
      */
     private void incrementDailyCounter() {
         try {
-            String key = "stats:requests:" + java.time.LocalDate.now();
+            String key = "stats:requests:" + LocalDate.now();
             redisTemplate.opsForValue().increment(key);
-            redisTemplate.expire(key, dailyCounterTtlHours, java.util.concurrent.TimeUnit.HOURS);
+            redisTemplate.expire(key, dailyCounterTtlHours, TimeUnit.HOURS);
         } catch (Exception e) {
             log.debug("Failed to increment daily counter: {}", e.getMessage());
         }

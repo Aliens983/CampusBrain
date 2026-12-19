@@ -9,6 +9,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDate;
 /**
  * 服务数据对象 - 用于 MyBatis-Plus ORM
  * 
@@ -40,7 +41,7 @@ public class ServiceItemDO {
     private Integer bookedCount;
 
     /** 活动/通用服务完结日期（无时段预约自动完结依据；null=长期有效） */
-    private java.time.LocalDate endDate;
+    private LocalDate endDate;
 
     /** 业务分类ID（代码级外键 → service_category.id） */
     private Long categoryId;

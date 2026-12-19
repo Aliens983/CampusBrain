@@ -11,6 +11,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
+import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -75,7 +76,7 @@ class IndexDeleteFailureReclaimerTest {
     void retriesWhenUnderLimit() {
         when(failureRepository.findPending(3, 100))
                 .thenReturn(List.of(pending(2L, 20L, IndexTarget.ELASTICSEARCH, 1)));
-        org.mockito.Mockito.doThrow(new RuntimeException("ES down"))
+        Mockito.doThrow(new RuntimeException("ES down"))
                 .when(indexCleaner).deleteByDocumentId("20");
 
         reclaimer.compensatePendingFailures();
@@ -92,7 +93,7 @@ class IndexDeleteFailureReclaimerTest {
     void givesUpAtLimit() {
         when(failureRepository.findPending(3, 100))
                 .thenReturn(List.of(pending(3L, 30L, IndexTarget.QDRANT, 2)));
-        org.mockito.Mockito.doThrow(new IllegalStateException("Qdrant down"))
+        Mockito.doThrow(new IllegalStateException("Qdrant down"))
                 .when(vectorStore).deleteByDocumentId("30");
 
         reclaimer.compensatePendingFailures();

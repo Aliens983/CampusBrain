@@ -11,6 +11,7 @@ import com.laoliu.cas.common.enums.ManageStatus;
 import com.laoliu.cas.common.enums.UserRoleEnum;
 import com.laoliu.cas.common.exception.BusinessException;
 import com.laoliu.cas.common.exception.code.ChatErrorCode;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -21,6 +22,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -149,7 +151,7 @@ class ConsultChatServiceImplTest {
             view.setManageStatus(code);
             when(bookingRepository.getServiceStatusByOrderIdAndUserId(7L, 500L)).thenReturn(view);
 
-            BusinessException ex = org.junit.jupiter.api.Assertions.assertThrows(
+            BusinessException ex = Assertions.assertThrows(
                     BusinessException.class,
                     () -> service.openByBooking(7L, 500L));
             assertEquals(ChatErrorCode.BOOKING_STATUS_NOT_ALLOWED.getCode(), ex.getCode());
@@ -168,8 +170,8 @@ class ConsultChatServiceImplTest {
         when(bookingRepository.selectConsultantOwnerByOrderId(501L)).thenReturn(8L);
         when(consultChatRepository.getOrCreateConversation(7L, 8L))
                 .thenReturn(conversation(11L, 7L, 8L));
-        when(consultChatRepository.findUserName(8L)).thenReturn(java.util.Optional.of("王老师"));
-        when(consultChatRepository.lastMessage(11L)).thenReturn(java.util.Optional.empty());
+        when(consultChatRepository.findUserName(8L)).thenReturn(Optional.of("王老师"));
+        when(consultChatRepository.lastMessage(11L)).thenReturn(Optional.empty());
         when(consultChatRepository.countUnread(11L, 7L)).thenReturn(0L);
 
         ConversationResponse result = service.openByBooking(7L, 501L);

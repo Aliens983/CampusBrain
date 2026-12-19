@@ -25,6 +25,7 @@ import com.laoliu.cas.appointment.domain.repository.RoomRepository;
 import com.laoliu.cas.appointment.domain.repository.ServiceCategoryRepository;
 import com.laoliu.cas.appointment.domain.repository.ServiceItemRepository;
 import com.laoliu.cas.appointment.domain.repository.TimeSlotRepository;
+import com.laoliu.cas.appointment.infrastructure.metrics.BookingMetrics;
 import com.laoliu.cas.common.exception.BusinessException;
 import com.laoliu.cas.redis.util.RedisUtil;
 import org.junit.jupiter.api.DisplayName;
@@ -85,7 +86,7 @@ class AppointmentAssistantServiceImplTest {
     @Mock private RoomService roomService;
     @Mock private EquipmentService equipmentService;
     @Mock private RedisUtil redisUtil;
-    @Mock private com.laoliu.cas.appointment.infrastructure.metrics.BookingMetrics bookingMetrics;
+    @Mock private BookingMetrics bookingMetrics;
 
     @Spy private ObjectMapper objectMapper = new ObjectMapper();
 

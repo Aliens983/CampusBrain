@@ -5,6 +5,7 @@ import com.laoliu.cas.appointment.domain.entity.ServiceCategory;
 import com.laoliu.cas.appointment.domain.repository.ServiceCategoryRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.stereotype.Service;
 
 import java.util.List;
 
@@ -13,7 +14,7 @@ import java.util.List;
  *
  * @author forever-king
  */
-@org.springframework.stereotype.Service
+@Service
 @RequiredArgsConstructor
 public class ServiceCategoryServiceImpl implements ServiceCategoryService {
 

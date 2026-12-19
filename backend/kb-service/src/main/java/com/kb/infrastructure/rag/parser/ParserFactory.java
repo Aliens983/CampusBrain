@@ -1,8 +1,11 @@
 package com.kb.infrastructure.rag.parser;
 
+import com.kb.domain.rag.ParsedDocument;
 import com.kb.infrastructure.common.ParseException;
 import org.springframework.stereotype.Component;
 
+import java.io.InputStream;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
@@ -23,7 +26,7 @@ public class ParserFactory {
     /**
      * 启动时自动注册所有 {@link DocumentParserSpi} 实现
      */
-    public ParserFactory(java.util.List<DocumentParserSpi> parsers,
+    public ParserFactory(List<DocumentParserSpi> parsers,
                          ParserRegistry registry, ParserChain chain) {
         this.registry = registry;
         this.chain = chain;
@@ -49,8 +52,8 @@ public class ParserFactory {
                 return spi.supports(ft);
             }
             @Override
-            public com.kb.domain.rag.ParsedDocument parse(
-                    java.io.InputStream inputStream, String fileName) throws ParseException {
+            public ParsedDocument parse(
+                    InputStream inputStream, String fileName) throws ParseException {
                 return spi.parse(inputStream, fileName);
             }
         };
@@ -59,8 +62,8 @@ public class ParserFactory {
     /**
      * 使用解析器链解析（带 fallback）
      */
-    public com.kb.domain.rag.ParsedDocument parseWithFallback(
-            java.io.InputStream stream, String fileName) throws ParseException {
+    public ParsedDocument parseWithFallback(
+            InputStream stream, String fileName) throws ParseException {
         return chain.parseAuto(stream, fileName);
     }
 

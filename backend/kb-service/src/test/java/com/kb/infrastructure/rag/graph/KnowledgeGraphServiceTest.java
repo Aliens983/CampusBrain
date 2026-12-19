@@ -5,6 +5,7 @@ import com.kb.domain.knowledgegraph.KnowledgeEntity;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentMatchers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -36,8 +37,8 @@ class KnowledgeGraphServiceTest {
     @DisplayName("同一实体对跨分块重复共现：边去重且权重累加（O(1) Map 判重）")
     void coOccurrenceDedupAndIncrementWeight() {
         KnowledgeGraphService kg = new KnowledgeGraphService(entityExtractor, true, 50000, 200000);
-        when(entityExtractor.extract(org.mockito.ArgumentMatchers.anyString(),
-                        org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
+        when(entityExtractor.extract(ArgumentMatchers.anyString(),
+                        ArgumentMatchers.any(), ArgumentMatchers.any()))
                 .thenReturn(List.of(entity("u1", "向量检索", 0.9), entity("u2", "RAG", 0.8)));
 
         kg.ingestChunk("文本甲", 1L, "c1");
@@ -53,8 +54,8 @@ class KnowledgeGraphServiceTest {
     @DisplayName("边方向无关：A-B 与 B-A 视为同一条边")
     void edgeDirectionAgnostic() {
         KnowledgeGraphService kg = new KnowledgeGraphService(entityExtractor, true, 50000, 200000);
-        when(entityExtractor.extract(org.mockito.ArgumentMatchers.anyString(),
-                        org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
+        when(entityExtractor.extract(ArgumentMatchers.anyString(),
+                        ArgumentMatchers.any(), ArgumentMatchers.any()))
                 .thenReturn(List.of(entity("u1", "A", 0.9), entity("u2", "B", 0.8)))
                 .thenReturn(List.of(entity("u3", "B", 0.9), entity("u4", "A", 0.8)));
 
@@ -70,11 +71,11 @@ class KnowledgeGraphServiceTest {
     void deleteByDocumentRemovesOnlyExclusiveStructures() {
         KnowledgeGraphService kg = new KnowledgeGraphService(entityExtractor, true, 50000, 200000);
         // 文档1：A-B；文档2：B-C
-        when(entityExtractor.extract(org.mockito.ArgumentMatchers.anyString(),
-                        org.mockito.ArgumentMatchers.eq(1L), org.mockito.ArgumentMatchers.any()))
+        when(entityExtractor.extract(ArgumentMatchers.anyString(),
+                        ArgumentMatchers.eq(1L), ArgumentMatchers.any()))
                 .thenReturn(List.of(entity("a", "A", 0.9), entity("b1", "B", 0.9)));
-        when(entityExtractor.extract(org.mockito.ArgumentMatchers.anyString(),
-                        org.mockito.ArgumentMatchers.eq(2L), org.mockito.ArgumentMatchers.any()))
+        when(entityExtractor.extract(ArgumentMatchers.anyString(),
+                        ArgumentMatchers.eq(2L), ArgumentMatchers.any()))
                 .thenReturn(List.of(entity("b2", "B", 0.9), entity("c", "C", 0.9)));
 
         kg.ingestChunk("t1", 1L, "c1");
@@ -99,8 +100,8 @@ class KnowledgeGraphServiceTest {
     @DisplayName("重处理同一文档：先删后灌不会让旧实体残留")
     void reprocessSameDocumentDoesNotAccumulate() {
         KnowledgeGraphService kg = new KnowledgeGraphService(entityExtractor, true, 50000, 200000);
-        when(entityExtractor.extract(org.mockito.ArgumentMatchers.anyString(),
-                        org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
+        when(entityExtractor.extract(ArgumentMatchers.anyString(),
+                        ArgumentMatchers.any(), ArgumentMatchers.any()))
                 .thenReturn(List.of(entity("old", "旧概念", 0.9)))
                 .thenReturn(List.of(entity("new", "新概念", 0.9)));
 
@@ -129,8 +130,8 @@ class KnowledgeGraphServiceTest {
     @DisplayName("容量上限：触顶后新实体与新边不再写入，既有结构保留")
     void capacityCapStopsNewStructures() {
         KnowledgeGraphService kg = new KnowledgeGraphService(entityExtractor, true, 1, 1);
-        when(entityExtractor.extract(org.mockito.ArgumentMatchers.anyString(),
-                        org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
+        when(entityExtractor.extract(ArgumentMatchers.anyString(),
+                        ArgumentMatchers.any(), ArgumentMatchers.any()))
                 // 第一次：X 被索引（cap=1），端点 Y 被跳过 → 无边
                 .thenReturn(List.of(entity("x", "X", 0.9), entity("y", "Y", 0.9)));
 

@@ -7,6 +7,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.amqp.rabbit.connection.ConnectionFactory;
 
+import java.io.File;
 /**
  * 自定义健康检查指示器
  * <p>
@@ -54,7 +55,7 @@ public class HealthCheckConfig {
     @Bean
     public HealthIndicator diskSpaceHealth() {
         return () -> {
-            var file = new java.io.File(".");
+            var file = new File(".");
             long freeSpace = file.getFreeSpace();
             long threshold = 100 * 1024 * 1024; // 100 MB
             if (freeSpace >= threshold) {

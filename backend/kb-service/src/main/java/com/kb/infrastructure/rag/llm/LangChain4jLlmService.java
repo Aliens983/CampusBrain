@@ -9,9 +9,14 @@ import com.kb.infrastructure.rag.tool.DeterministicBookingFallback;
 import dev.langchain4j.agent.tool.Tool;
 import dev.langchain4j.agent.tool.ToolSpecification;
 import dev.langchain4j.agent.tool.ToolSpecifications;
+import dev.langchain4j.data.message.AiMessage;
+import dev.langchain4j.data.message.SystemMessage;
+import dev.langchain4j.data.message.UserMessage;
+import dev.langchain4j.model.StreamingResponseHandler;
 import dev.langchain4j.model.chat.ChatLanguageModel;
 import dev.langchain4j.model.chat.StreamingChatLanguageModel;
 import dev.langchain4j.model.openai.OpenAiChatModel;
+import dev.langchain4j.model.output.Response;
 import dev.langchain4j.service.AiServices;
 import dev.langchain4j.service.TokenStream;
 import dev.langchain4j.service.tool.DefaultToolExecutor;
@@ -23,6 +28,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import java.lang.reflect.Method;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.format.TextStyle;
@@ -32,6 +38,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -119,7 +126,7 @@ public class LangChain4jLlmService implements LlmService {
     private static final String LLM_FALLBACK_MESSAGE = "AI 服务暂时不可用，请稍后重试。";
 
     /** 流式入口 token 消费者判空兜底（no-op），避免同步链路传 null 导致 NPE */
-    private static final java.util.function.Consumer<String> NOOP_CONSUMER = token -> {
+    private static final Consumer<String> NOOP_CONSUMER = token -> {
     };
 
     /** 绑定实时查询工具的 AI 助手（AiServices，同步 Function Calling） */
@@ -223,7 +230,7 @@ public class LangChain4jLlmService implements LlmService {
 
         StreamingChatLanguageModel model = streamingModelFactory.create(abortRag);
         CompletableFuture<Void> future = new CompletableFuture<>();
-        model.generate(ragMessages, new dev.langchain4j.model.StreamingResponseHandler<>() {
+        model.generate(ragMessages, new StreamingResponseHandler<>() {
             @Override
             public void onNext(String token) {
                 if (abortRag.isCancelled()) {
@@ -253,7 +260,7 @@ public class LangChain4jLlmService implements LlmService {
             }
 
             @Override
-            public void onComplete(dev.langchain4j.model.output.Response<dev.langchain4j.data.message.AiMessage> r) {
+            public void onComplete(Response<AiMessage> r) {
                 future.complete(null);
             }
 
@@ -551,7 +558,7 @@ public class LangChain4jLlmService implements LlmService {
         try {
             StreamingChatLanguageModel model = streamingModelFactory.create(cancellationToken);
             CompletableFuture<Void> future = new CompletableFuture<>();
-            model.generate(messages, new dev.langchain4j.model.StreamingResponseHandler<>() {
+            model.generate(messages, new StreamingResponseHandler<>() {
                 @Override
                 public void onNext(String token) {
                     if (cancellationToken.isCancelled()) {
@@ -562,7 +569,7 @@ public class LangChain4jLlmService implements LlmService {
                 }
 
                 @Override
-                public void onComplete(dev.langchain4j.model.output.Response<dev.langchain4j.data.message.AiMessage> r) {
+                public void onComplete(Response<AiMessage> r) {
                     future.complete(null);
                 }
 
@@ -704,7 +711,7 @@ public class LangChain4jLlmService implements LlmService {
         cancellationToken.onAbort(() -> future.cancel(false));
         try {
             future.orTimeout(LLM_STREAM_TIMEOUT_SECONDS, TimeUnit.SECONDS).join();
-        } catch (java.util.concurrent.CompletionException ce) {
+        } catch (CompletionException ce) {
             if (cancellationToken.isCancelled()) {
                 throw new StreamCancelledException();
             }
@@ -726,7 +733,7 @@ public class LangChain4jLlmService implements LlmService {
         cancellationToken.onAbort(() -> future.cancel(false));
         try {
             return future.orTimeout(LLM_STREAM_TIMEOUT_SECONDS, TimeUnit.SECONDS).join();
-        } catch (java.util.concurrent.CompletionException ce) {
+        } catch (CompletionException ce) {
             if (cancellationToken.isCancelled()) {
                 throw new StreamCancelledException();
             }
@@ -776,7 +783,7 @@ public class LangChain4jLlmService implements LlmService {
      */
     private Map<ToolSpecification, ToolExecutor> trackedToolExecutors(ToolTurnTracker tracker) {
         Map<ToolSpecification, ToolExecutor> executors = new HashMap<>();
-        for (java.lang.reflect.Method method : AppointmentTool.class.getDeclaredMethods()) {
+        for (Method method : AppointmentTool.class.getDeclaredMethods()) {
             if (!method.isAnnotationPresent(Tool.class)) {
                 continue;
             }
@@ -833,9 +840,9 @@ public class LangChain4jLlmService implements LlmService {
 
     private dev.langchain4j.data.message.ChatMessage toLangChainMessage(ChatMessage cm) {
         return switch (cm.role()) {
-            case "system" -> dev.langchain4j.data.message.SystemMessage.from(cm.content());
-            case "assistant" -> dev.langchain4j.data.message.AiMessage.from(cm.content());
-            default -> dev.langchain4j.data.message.UserMessage.from(cm.content());
+            case "system" -> SystemMessage.from(cm.content());
+            case "assistant" -> AiMessage.from(cm.content());
+            default -> UserMessage.from(cm.content());
         };
     }
 
@@ -843,13 +850,13 @@ public class LangChain4jLlmService implements LlmService {
     private List<dev.langchain4j.data.message.ChatMessage> buildDirectMessages(
             String query, List<ChatMessage> conversationHistory) {
         List<dev.langchain4j.data.message.ChatMessage> messages = new ArrayList<>();
-        messages.add(dev.langchain4j.data.message.SystemMessage.from(
+        messages.add(SystemMessage.from(
                 "你是一个智能校园助手。请用中文直接、自然、友好地回答用户的问题。"
                         + "请只回答用户当前最后提出的这个问题；历史对话仅供理解上下文，"
                         + "不要重复回答历史中已出现过的问题。"
                         + "如果不知道答案，请诚实说明，不要编造。"));
         appendRecentHistory(messages, conversationHistory);
-        messages.add(dev.langchain4j.data.message.UserMessage.from(query));
+        messages.add(UserMessage.from(query));
         return messages;
     }
 

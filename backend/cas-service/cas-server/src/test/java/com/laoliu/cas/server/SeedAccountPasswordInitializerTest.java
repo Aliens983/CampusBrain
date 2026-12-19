@@ -3,6 +3,7 @@ package com.laoliu.cas.server;
 import com.laoliu.cas.system.infrastructure.persistence.mapper.UserMapper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentMatchers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -89,7 +90,7 @@ class SeedAccountPasswordInitializerTest {
                 .run(null);
 
         verify(userMapper).updatePasswordByEmail(eq("admin@campus.com"),
-                org.mockito.ArgumentMatchers.argThat(hash ->
+                ArgumentMatchers.argThat(hash ->
                         passwordEncoder.matches("New-Strong-Pwd-9", hash)));
         // 其余种子账号（查询返回 null）不更新
         verify(userMapper, never()).updatePasswordByEmail(eq("user@campus.com"), anyString());

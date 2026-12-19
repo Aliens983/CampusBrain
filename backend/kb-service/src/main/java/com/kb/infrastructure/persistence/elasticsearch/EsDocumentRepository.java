@@ -14,6 +14,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Repository;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -160,7 +161,7 @@ public class EsDocumentRepository implements DocumentIndexCleaner {
             // 已删除文档的 ES 孤儿记录会长期残留.转为非受检异常向上传播，
             // 由 DocumentApplicationService 的重试/对账链路与 MQ 消费端的清理 catch 处理.
             log.error("Failed to delete ES docs for document: {}", documentId, e);
-            throw new java.io.UncheckedIOException(
+            throw new UncheckedIOException(
                     "ES 删除文档索引失败: documentId=" + documentId, e);
         }
     }

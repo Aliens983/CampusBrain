@@ -9,6 +9,7 @@ import com.kb.domain.event.DocumentProcessedEvent;
 import com.kb.domain.rag.*;
 import com.kb.infrastructure.persistence.elasticsearch.EsDocumentEntity;
 import com.kb.infrastructure.persistence.elasticsearch.EsDocumentRepository;
+import com.kb.infrastructure.persistence.mysql.DocumentChunkTransactionService;
 import com.kb.infrastructure.rag.chunker.ChunkerFactory;
 import com.kb.infrastructure.rag.graph.KnowledgeGraphService;
 import com.kb.infrastructure.rag.parser.ParserChain;
@@ -21,6 +22,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 
+import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.InputStream;
 import java.time.LocalDateTime;
@@ -85,7 +87,7 @@ public class DocumentProcessingConsumer {
     private final DocumentProcessingLock processingLock;
 
     /** 分块批量写入的单事务边界 */
-    private final com.kb.infrastructure.persistence.mysql.DocumentChunkTransactionService chunkTransactionService;
+    private final DocumentChunkTransactionService chunkTransactionService;
 
     /** 文档分块策略（与 application.yml chunking.strategy 对齐，缺默认值时兜底为滑动窗口） */
     @Value("${chunking.strategy:sliding_window}")
@@ -242,7 +244,7 @@ public class DocumentProcessingConsumer {
     // ========== Pipeline Steps ==========
 
     private ParsedDocument parse(Document doc) throws Exception {
-        try (InputStream fileStream = new java.io.FileInputStream(doc.getFilePath())) {
+        try (InputStream fileStream = new FileInputStream(doc.getFilePath())) {
             // Use ParserChain: tries primary parser first, auto-fallbacks on failure
             return parserChain.parseAuto(fileStream, doc.getTitle());
         } catch (FileNotFoundException fnf) {

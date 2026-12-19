@@ -436,12 +436,12 @@ class BookServiceImplTest {
         // 1L 被 SQL 幂等去重（返回空），2L 正常建成
         when(bookingRepository.insertServices(anyLong(), anyList())).thenAnswer(invocation -> {
             @SuppressWarnings("unchecked")
-            java.util.List<Integer> ids = invocation.getArgument(1);
-            return ids.contains(SERVICE_ID.intValue()) ? java.util.List.of() : java.util.List.of(500L);
+            List<Integer> ids = invocation.getArgument(1);
+            return ids.contains(SERVICE_ID.intValue()) ? List.of() : List.of(500L);
         });
 
         BookService.BookingSubmitResult result =
-                bookService.bookService(USER_ID, java.util.List.of(SERVICE_ID, otherId));
+                bookService.bookService(USER_ID, List.of(SERVICE_ID, otherId));
 
         // 被去重的 1L 必须回补，否则 booked_count 凭空 +1 且无对应订单
         verify(bookingRepository).releaseStock(SERVICE_ID);

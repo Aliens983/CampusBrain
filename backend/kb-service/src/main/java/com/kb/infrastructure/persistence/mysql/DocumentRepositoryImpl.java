@@ -18,6 +18,7 @@ import org.springframework.stereotype.Repository;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.LocalDateTime;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
@@ -77,7 +78,7 @@ public class DocumentRepositoryImpl implements DocumentRepository {
 
     @Override
     public List<Document> findStuckInProcessing(List<DocumentStatus> statuses,
-                                                java.time.LocalDateTime threshold, int limit) {
+                                                LocalDateTime threshold, int limit) {
         List<String> statusNames = statuses.stream().map(Enum::name).toList();
         return documentMapper.selectStuckInProcessing(statusNames, threshold, limit).stream()
                 .map(this::toDocument)
@@ -161,8 +162,8 @@ public class DocumentRepositoryImpl implements DocumentRepository {
 
     @Override
     public void deleteChunksByDocumentId(Long documentId) {
-        com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<DocumentChunkDO> wrapper =
-                new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<DocumentChunkDO>()
+        LambdaQueryWrapper<DocumentChunkDO> wrapper =
+                new LambdaQueryWrapper<DocumentChunkDO>()
                         .eq(DocumentChunkDO::getDocumentId, documentId);
         chunkMapper.delete(wrapper);
     }

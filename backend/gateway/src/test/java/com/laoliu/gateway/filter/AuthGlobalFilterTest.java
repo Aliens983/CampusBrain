@@ -8,6 +8,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
@@ -40,13 +41,13 @@ class AuthGlobalFilterTest {
     private JWTUtils jwtUtils;
     private InternalSigner internalSigner;
     private AuthGlobalFilter filter;
-    private org.springframework.cloud.gateway.filter.GatewayFilterChain chain;
+    private GatewayFilterChain chain;
 
     @BeforeEach
     void setUp() {
         jwtUtils = mock(JWTUtils.class);
         internalSigner = mock(InternalSigner.class);
-        chain = mock(org.springframework.cloud.gateway.filter.GatewayFilterChain.class);
+        chain = mock(GatewayFilterChain.class);
         when(chain.filter(any(ServerWebExchange.class))).thenReturn(Mono.empty());
         when(internalSigner.sign(anyString(), anyString(), anyString())).thenReturn("test-sign");
         filter = new AuthGlobalFilter(jwtUtils, internalSigner);

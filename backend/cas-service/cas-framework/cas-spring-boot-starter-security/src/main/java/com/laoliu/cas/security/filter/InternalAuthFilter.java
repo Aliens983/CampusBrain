@@ -7,6 +7,7 @@ import com.laoliu.auth.web.AuthErrorResponses;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequestWrapper;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -102,7 +103,7 @@ public class InternalAuthFilter extends OncePerRequestFilter {
      * 其他过滤器、Controller）看来完全不存在，而不只是覆盖为空字符串——
      * 因此 getHeader/getHeaders/getHeaderNames 三个入口都要过滤.
      */
-    static class IdentityHeaderStrippingRequestWrapper extends jakarta.servlet.http.HttpServletRequestWrapper {
+    static class IdentityHeaderStrippingRequestWrapper extends HttpServletRequestWrapper {
 
         IdentityHeaderStrippingRequestWrapper(HttpServletRequest request) {
             super(request);

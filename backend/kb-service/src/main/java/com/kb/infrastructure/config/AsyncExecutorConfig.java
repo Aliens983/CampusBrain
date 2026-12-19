@@ -59,7 +59,7 @@ public class AsyncExecutorConfig {
      */
     @Bean(name = "embeddingExecutor")
     public ExecutorService embeddingExecutor(
-            @org.springframework.beans.factory.annotation.Value(
+            @Value(
                     "${kb.embedding.parallelism:4}") int parallelism) {
         ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
         executor.setCorePoolSize(parallelism);

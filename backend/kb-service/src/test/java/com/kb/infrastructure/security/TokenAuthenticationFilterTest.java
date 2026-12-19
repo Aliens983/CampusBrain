@@ -5,6 +5,7 @@ import jakarta.servlet.FilterChain;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentMatchers;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -82,11 +83,11 @@ class TokenAuthenticationFilterTest {
         MockHttpServletResponse response = new MockHttpServletResponse();
         FilterChain chain = mock(FilterChain.class);
         when(internalSigner.verifyWithTimestamp(
-                org.mockito.ArgumentMatchers.eq("valid-sign"),
-                org.mockito.ArgumentMatchers.anyLong(),
-                org.mockito.ArgumentMatchers.eq("7"),
-                org.mockito.ArgumentMatchers.eq("0"),
-                org.mockito.ArgumentMatchers.anyString())).thenReturn(true);
+                ArgumentMatchers.eq("valid-sign"),
+                ArgumentMatchers.anyLong(),
+                ArgumentMatchers.eq("7"),
+                ArgumentMatchers.eq("0"),
+                ArgumentMatchers.anyString())).thenReturn(true);
 
         filter.doFilter(request, response, chain);
 
@@ -100,9 +101,9 @@ class TokenAuthenticationFilterTest {
         assertThat(response.getStatus()).isEqualTo(200);
         // 公开路径完全不应触发签名校验
         verify(internalSigner, never()).verifyWithTimestamp(
-                org.mockito.ArgumentMatchers.anyString(),
-                org.mockito.ArgumentMatchers.anyLong(),
-                org.mockito.ArgumentMatchers.any(String[].class));
+                ArgumentMatchers.anyString(),
+                ArgumentMatchers.anyLong(),
+                ArgumentMatchers.any(String[].class));
     }
 
     private MockHttpServletResponse invokeWithoutHeaders(String servletPath) throws Exception {

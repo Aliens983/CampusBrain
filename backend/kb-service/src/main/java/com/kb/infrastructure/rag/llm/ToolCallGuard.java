@@ -1,6 +1,7 @@
 package com.kb.infrastructure.rag.llm;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.regex.Pattern;
 
 /**
@@ -66,7 +67,7 @@ final class ToolCallGuard {
         if (text == null || text.isBlank()) {
             return true;
         }
-        String compact = text.toLowerCase(java.util.Locale.ROOT)
+        String compact = text.toLowerCase(Locale.ROOT)
                 .replaceAll("[\\s\\p{Punct}，。！？、：；…—·“”‘’（）()\\-]+", "");
         if (compact.isEmpty()) {
             return true;
@@ -101,7 +102,7 @@ final class ToolCallGuard {
         if (text == null || text.isBlank()) {
             return false;
         }
-        String compact = text.toLowerCase(java.util.Locale.ROOT)
+        String compact = text.toLowerCase(Locale.ROOT)
                 .replaceAll("[\\s\\p{Punct}，。！？、：；…—·“”‘’（）()\\-]+", "");
         if (compact.length() > MAX_NARRATIVE_LEN) {
             return false;
@@ -223,7 +224,7 @@ final class ToolCallGuard {
 
     /** 保留单词边界的规范化：小写、弯引号转正、空白压缩，供英文意图正则使用 */
     private static String normalizeRaw(String text) {
-        return text.toLowerCase(java.util.Locale.ROOT)
+        return text.toLowerCase(Locale.ROOT)
                 .replace('’', '\'').replace('‘', '\'')
                 .replaceAll("\\s+", " ").trim();
     }

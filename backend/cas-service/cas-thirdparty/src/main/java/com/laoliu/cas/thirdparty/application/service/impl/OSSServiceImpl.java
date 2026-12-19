@@ -12,6 +12,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.InputStream;
+import java.net.URL;
+import java.util.Date;
 import java.util.UUID;
 
 /**
@@ -47,8 +49,8 @@ public class OSSServiceImpl implements OSSService {
             ossClient.putObject(putObjectRequest);
 
             // 生成带签名的临时访问URL（有效期1小时），避免私有bucket无法访问
-            java.util.Date expiration = new java.util.Date(System.currentTimeMillis() + 3600 * 1000);
-            java.net.URL signedUrl = ossClient.generatePresignedUrl(bucketName, fileName, expiration);
+            Date expiration = new Date(System.currentTimeMillis() + 3600 * 1000);
+            URL signedUrl = ossClient.generatePresignedUrl(bucketName, fileName, expiration);
             log.info("oss_upload_completed bytes={} durationMs={}",
                     file.getSize(), System.currentTimeMillis() - startMs);
             return signedUrl.toString();

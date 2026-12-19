@@ -7,12 +7,15 @@ import com.github.benmanes.caffeine.cache.Caffeine;
 import com.kb.domain.conversation.Conversation;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.redis.core.ScanOptions;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * 问答缓存服务 — 两级缓存
@@ -176,9 +179,9 @@ public class QaCacheService {
             return;
         }
         String pattern = "qa:cache:*";
-        java.util.Set<String> keys = new java.util.HashSet<>();
+        Set<String> keys = new HashSet<>();
         try (var cursor = stringRedisTemplate.scan(
-                org.springframework.data.redis.core.ScanOptions.scanOptions()
+                ScanOptions.scanOptions()
                         .match(pattern)
                         .count(200)
                         .build())) {

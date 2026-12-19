@@ -4,6 +4,7 @@ import com.laoliu.cas.appointment.domain.entity.ServiceItem;
 import com.laoliu.cas.appointment.domain.repository.ServiceCategoryRepository;
 import com.laoliu.cas.appointment.infrastructure.persistence.dataobject.ServiceItemDO;
 import com.laoliu.cas.appointment.infrastructure.persistence.mapper.ServiceItemMapper;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -96,13 +97,13 @@ class ServiceItemRepositoryImplTest {
             ArgumentCaptor<ServiceItemDO> captor = ArgumentCaptor.forClass(ServiceItemDO.class);
             verify(serviceMapper).updateByPrimaryKeySelective(captor.capture());
             ServiceItemDO written = captor.getValue();
-            org.junit.jupiter.api.Assertions.assertEquals(2L, written.getServiceId());
-            org.junit.jupiter.api.Assertions.assertEquals("设备借用", written.getServiceName());
-            org.junit.jupiter.api.Assertions.assertEquals("教学设备借用", written.getServiceDescribe());
-            org.junit.jupiter.api.Assertions.assertEquals(0, written.getServiceState());
-            org.junit.jupiter.api.Assertions.assertEquals(20, written.getCapacity());
-            org.junit.jupiter.api.Assertions.assertEquals("/uploads/equipment.jpg", written.getImageUrl());
-            org.junit.jupiter.api.Assertions.assertEquals(LocalDate.of(2027, 1, 31), written.getEndDate());
+            Assertions.assertEquals(2L, written.getServiceId());
+            Assertions.assertEquals("设备借用", written.getServiceName());
+            Assertions.assertEquals("教学设备借用", written.getServiceDescribe());
+            Assertions.assertEquals(0, written.getServiceState());
+            Assertions.assertEquals(20, written.getCapacity());
+            Assertions.assertEquals("/uploads/equipment.jpg", written.getImageUrl());
+            Assertions.assertEquals(LocalDate.of(2027, 1, 31), written.getEndDate());
         }
 
         @Test

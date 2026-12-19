@@ -8,6 +8,7 @@ import com.laoliu.cas.appointment.domain.view.BookingRef;
 import com.laoliu.cas.appointment.infrastructure.persistence.dataobject.ItemDO;
 import com.laoliu.cas.appointment.infrastructure.persistence.dataobject.ServiceItemDO;
 import com.laoliu.cas.appointment.application.dto.response.ServiceAvailabilityResponse;
+import com.laoliu.cas.common.enums.ManageStatus;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
@@ -19,7 +20,7 @@ import org.apache.ibatis.annotations.Param;
  * 预约订单 Mapper.
  * <p>
  * 约定：所有状态码都以 {@code xxxCode} 显式入参（由应用/仓储层用
- * {@link com.laoliu.cas.common.enums.ManageStatus} 枚举传入），SQL 中不写死 0/1/3/4；
+ * {@link ManageStatus} 枚举传入），SQL 中不写死 0/1/3/4；
  * 幂等窗口统一为 {@code dedupeSeconds}（来自 booking.dedupe-seconds 配置）.
  *
  * @author forever-king
@@ -185,7 +186,7 @@ public interface ItemMapper extends BaseMapper<ItemDO> {
 
     /** 统计某设备某日时间段内已占用的台数（待审+已通过） */
     int sumEquipmentOverlap(@Param("equipmentId") Long equipmentId,
-                            @Param("date") java.time.LocalDate date,
+                            @Param("date") LocalDate date,
                             @Param("startTime") String startTime,
                             @Param("endTime") String endTime,
                             @Param("pendingCode") int pendingCode,
@@ -237,7 +238,7 @@ public interface ItemMapper extends BaseMapper<ItemDO> {
 
     /** 统计某教室某日某时段已被占用条数（待审+已通过；>0 表示已被他人预约） */
     int countRoomOverlap(@Param("roomId") Long roomId,
-                         @Param("date") java.time.LocalDate date,
+                         @Param("date") LocalDate date,
                          @Param("startTime") String startTime,
                          @Param("endTime") String endTime,
                          @Param("pendingCode") int pendingCode,

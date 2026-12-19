@@ -11,6 +11,8 @@ import com.kb.domain.rag.LlmService;
 import com.kb.domain.rag.RerankerService;
 import com.kb.domain.rag.RetrievalResult;
 import com.kb.domain.rag.SearchService;
+import com.kb.infrastructure.cache.QaCacheService;
+import com.kb.infrastructure.cache.SemanticCacheService;
 import com.kb.infrastructure.client.CasClient;
 import com.kb.infrastructure.metrics.BusinessMetrics;
 import com.kb.infrastructure.rag.graph.GraphAssistedRetriever;
@@ -59,8 +61,8 @@ class QaAppServiceToolRoutingTest {
     @Mock private StringRedisTemplate redisTemplate;
     @Mock private ChatSessionRepository chatSessionRepository;
     @Mock private CasClient casClient;
-    @Mock private com.kb.infrastructure.cache.QaCacheService qaCacheService;
-    @Mock private com.kb.infrastructure.cache.SemanticCacheService semanticCacheService;
+    @Mock private QaCacheService qaCacheService;
+    @Mock private SemanticCacheService semanticCacheService;
 
     private AnswerPipeline pipeline;
     private QaApplicationService service;

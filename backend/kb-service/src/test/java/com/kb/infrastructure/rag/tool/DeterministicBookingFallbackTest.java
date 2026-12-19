@@ -3,6 +3,7 @@ package com.kb.infrastructure.rag.tool;
 import com.kb.domain.chat.BookingSlots;
 import com.kb.domain.chat.ChatContextHolder;
 import com.kb.domain.chat.ChatSession;
+import com.kb.domain.chat.ChatSessionRepository;
 import com.kb.infrastructure.client.CasClient;
 import com.kb.infrastructure.client.CasResult;
 import com.kb.infrastructure.client.dto.CasBookingDraft;
@@ -39,7 +40,7 @@ class DeterministicBookingFallbackTest {
     @Mock
     private CasClient casClient;
     @Mock
-    private com.kb.domain.chat.ChatSessionRepository chatSessionRepository;
+    private ChatSessionRepository chatSessionRepository;
 
     private AppointmentTool appointmentTool;
     private DeterministicBookingFallback fallback;

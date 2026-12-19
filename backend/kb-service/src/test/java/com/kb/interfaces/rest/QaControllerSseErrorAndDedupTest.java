@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.redis.RedisConnectionFailureException;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.http.codec.ServerSentEvent;
@@ -91,7 +92,7 @@ class QaControllerSseErrorAndDedupTest {
     void shouldFailOpenWhenDedupRedisDown() {
         when(redisTemplate.opsForValue()).thenReturn(valueOperations);
         lenient().when(valueOperations.setIfAbsent(anyString(), anyString(), any(Duration.class)))
-                .thenThrow(new org.springframework.data.redis.RedisConnectionFailureException("redis down"));
+                .thenThrow(new RedisConnectionFailureException("redis down"));
         when(limiter.tryAcquire()).thenReturn(true);
         when(qaService.askStreaming(anyString(), anyString(), any(), any(CancellationToken.class),
                 any(Consumer.class), any(Consumer.class), any(Consumer.class), any(Consumer.class)))

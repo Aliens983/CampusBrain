@@ -7,10 +7,13 @@ import com.kb.domain.chat.ChatSessionRepository;
 import com.kb.domain.chat.PendingBooking;
 import com.kb.domain.conversation.Conversation;
 import com.kb.domain.conversation.ConversationRepository;
+import com.kb.domain.rag.CancellationToken;
 import com.kb.domain.rag.LlmService;
 import com.kb.domain.rag.RerankerService;
 import com.kb.domain.rag.RetrievalResult;
 import com.kb.domain.rag.SearchService;
+import com.kb.infrastructure.cache.QaCacheService;
+import com.kb.infrastructure.cache.SemanticCacheService;
 import com.kb.infrastructure.client.CasClient;
 import com.kb.infrastructure.client.CasResult;
 import com.kb.infrastructure.client.dto.CasBookingResult;
@@ -18,13 +21,18 @@ import com.kb.infrastructure.metrics.BusinessMetrics;
 import com.kb.infrastructure.rag.graph.GraphAssistedRetriever;
 import com.kb.infrastructure.rag.intent.KeywordIntentClassifier;
 import com.kb.infrastructure.rag.rewrite.ContextualQueryRewriter;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
+import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
+import org.springframework.data.redis.RedisConnectionFailureException;
 import org.springframework.data.redis.core.StringRedisTemplate;
 
 import java.util.ArrayList;
@@ -67,8 +75,8 @@ class QaBookingConfirmFlowTest {
     @Mock private StringRedisTemplate redisTemplate;
     @Mock private ChatSessionRepository chatSessionRepository;
     @Mock private CasClient casClient;
-    @Mock private com.kb.infrastructure.cache.QaCacheService qaCacheService;
-    @Mock private com.kb.infrastructure.cache.SemanticCacheService semanticCacheService;
+    @Mock private QaCacheService qaCacheService;
+    @Mock private SemanticCacheService semanticCacheService;
 
     private QaApplicationService service;
 
@@ -116,7 +124,7 @@ class QaBookingConfirmFlowTest {
         assertNull(session.getPendingBooking(), "确认后应清空待确认草稿");
 
         ArgumentCaptor<ChatSession> captor = ArgumentCaptor.forClass(ChatSession.class);
-        verify(chatSessionRepository, org.mockito.Mockito.atLeastOnce()).save(captor.capture());
+        verify(chatSessionRepository, Mockito.atLeastOnce()).save(captor.capture());
         assertTrue(captor.getAllValues().stream().allMatch(s -> s.getPendingBooking() == null));
         assertTrue(events.stream().anyMatch(e -> AssistantEvent.TYPE_ACTION.equals(e.getType())));
     }
@@ -157,14 +165,14 @@ class QaBookingConfirmFlowTest {
     }
 
     @Test
-    @org.mockito.junit.jupiter.MockitoSettings(strictness = org.mockito.quality.Strictness.LENIENT)
+    @MockitoSettings(strictness = Strictness.LENIENT)
     @DisplayName("会话载入（Redis）失败：走统一错误分支返回通用文案，不向上抛触发 SSE 传输错误")
     void shouldReturnFriendlyErrorWhenSessionLoadFails() {
-        org.mockito.Mockito.doThrow(new org.springframework.data.redis.RedisConnectionFailureException("redis down"))
+        Mockito.doThrow(new RedisConnectionFailureException("redis down"))
                 .when(chatSessionRepository).loadForUser(anyString(), any());
 
         String answer = service.askStreaming("你好", "s1", 1L,
-                com.kb.domain.rag.CancellationToken.none(),
+                CancellationToken.none(),
                 t -> {}, c -> {}, id -> {}, e -> {});
 
         assertTrue(answer.contains("错误") && answer.contains("稍后再试"), answer);
@@ -188,7 +196,7 @@ class QaBookingConfirmFlowTest {
         assertTrue(answer.contains("失败") || answer.contains("稍后"), answer);
         // pending 必须原样保留（draftId 不丢），用户再回复「确认」即可重试
         PendingBooking retained = session.getPendingBooking();
-        org.junit.jupiter.api.Assertions.assertNotNull(retained, "CAS 失败不应清空待确认草稿");
+        Assertions.assertNotNull(retained, "CAS 失败不应清空待确认草稿");
         assertEquals("draft-1", retained.getDraftId());
         assertEquals(9L, session.slotsOrEmpty().getServiceId(), "失败路径应保留槽位供重试");
     }

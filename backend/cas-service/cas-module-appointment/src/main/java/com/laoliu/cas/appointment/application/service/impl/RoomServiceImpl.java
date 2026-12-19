@@ -1,5 +1,6 @@
 package com.laoliu.cas.appointment.application.service.impl;
 
+import com.laoliu.cas.appointment.domain.entity.ServiceItem;
 import com.laoliu.cas.appointment.domain.service.BookingWindowPolicy;
 import com.laoliu.cas.appointment.application.service.RoomService;
 import com.laoliu.cas.appointment.domain.entity.Room;
@@ -105,7 +106,7 @@ public class RoomServiceImpl implements RoomService {
             return;
         }
         serviceRepository.findById(serviceId)
-                .filter(com.laoliu.cas.appointment.domain.entity.ServiceItem::isAvailable)
+                .filter(ServiceItem::isAvailable)
                 .orElseThrow(() -> new BusinessException(ServiceErrorCode.SERVICE_DISABLED, serviceId));
     }
 

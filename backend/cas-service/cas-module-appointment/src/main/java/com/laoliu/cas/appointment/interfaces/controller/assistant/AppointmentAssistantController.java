@@ -16,6 +16,7 @@ import com.laoliu.cas.common.security.SecurityFrameworkUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -122,7 +123,7 @@ public class AppointmentAssistantController {
     @PostMapping("/bookings/draft")
     public CommonResult<AssistantBookingDraft> createDraft(
             @RequestHeader(value = "X-User-Id", required = false) Long headerUserId,
-            @jakarta.validation.Valid @RequestBody AssistantBookingDraftRequest request) {
+            @Valid @RequestBody AssistantBookingDraftRequest request) {
         Long userId = resolveUserId(headerUserId);
         if (userId == null) {
             return CommonResult.badRequest("缺少用户身份");

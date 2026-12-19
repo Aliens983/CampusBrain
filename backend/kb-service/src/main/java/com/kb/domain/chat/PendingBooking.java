@@ -7,6 +7,7 @@ import lombok.NoArgsConstructor;
 
 import java.io.Serial;
 import java.io.Serializable;
+import java.time.Duration;
 
 /**
  * 会话中等待用户确认的预约草稿
@@ -35,7 +36,7 @@ public class PendingBooking implements Serializable {
      * CANCEL 动作没有 CAS 草稿，用本窗口兜底，避免取消意向永久挂起、
      * 用户隔轮甚至跨天说「确认」仍真实执行取消.
      */
-    public static final long CONFIRM_TTL_MILLIS = java.time.Duration.ofMinutes(10).toMillis();
+    public static final long CONFIRM_TTL_MILLIS = Duration.ofMinutes(10).toMillis();
 
     /** 无 CAS 草稿动作（CANCEL）的过期时间戳（毫秒） */
     public static long defaultExpiresAt() {

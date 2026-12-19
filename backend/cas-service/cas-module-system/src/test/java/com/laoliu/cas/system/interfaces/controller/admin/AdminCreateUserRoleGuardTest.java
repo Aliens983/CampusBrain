@@ -9,6 +9,7 @@ import com.laoliu.cas.system.domain.repository.UserRepository;
 import com.laoliu.cas.system.interfaces.dto.request.AdminCreateUserRequest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentMatchers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -72,7 +73,7 @@ class AdminCreateUserRoleGuardTest {
         var result = userController.createUser(buildRequest("u@campus.com", null));
 
         assertThat(result.isSuccess()).isTrue();
-        verify(userRepository).save(org.mockito.ArgumentMatchers.argThat(
+        verify(userRepository).save(ArgumentMatchers.argThat(
                 u -> u.getRole() != null && u.getRole() == 0));
     }
 

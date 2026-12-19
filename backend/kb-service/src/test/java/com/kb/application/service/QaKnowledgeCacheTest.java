@@ -27,6 +27,7 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -149,7 +150,7 @@ class QaKnowledgeCacheTest {
         // SSE 链路走真流式 RAG：模拟供应商逐 token 回调并返回完整答案
         when(llmService.generateAnswerStreaming(
                 anyString(), anyList(), anyList(), any(), any())).thenAnswer(inv -> {
-            java.util.function.Consumer<String> tokenConsumer = inv.getArgument(3);
+            Consumer<String> tokenConsumer = inv.getArgument(3);
             tokenConsumer.accept("新鲜 RAG 答案");
             return "新鲜 RAG 答案";
         });
@@ -174,7 +175,7 @@ class QaKnowledgeCacheTest {
         when(rerankerService.rerank(query, List.of())).thenReturn(List.of());
         when(llmService.generateAnswerWithToolsStreaming(
                 anyString(), anyList(), anyList(), any(), any(), any())).thenAnswer(inv -> {
-            java.util.function.Consumer<String> tokenConsumer = inv.getArgument(3);
+            Consumer<String> tokenConsumer = inv.getArgument(3);
             tokenConsumer.accept("实时答案");
             return "实时答案";
         });
@@ -203,7 +204,7 @@ class QaKnowledgeCacheTest {
         when(rerankerService.rerank(QUERY, List.of())).thenReturn(List.of());
         when(llmService.generateAnswerWithToolsStreaming(
                 anyString(), anyList(), anyList(), any(), any(), any())).thenAnswer(inv -> {
-            java.util.function.Consumer<String> tokenConsumer = inv.getArgument(3);
+            Consumer<String> tokenConsumer = inv.getArgument(3);
             tokenConsumer.accept("工具答案");
             return "工具答案";
         });

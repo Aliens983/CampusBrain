@@ -4,6 +4,8 @@ import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.kb.infrastructure.persistence.mysql.dataobject.DocumentDO;
 import org.apache.ibatis.annotations.*;
 
+import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -41,8 +43,8 @@ public interface DocumentMapper extends BaseMapper<DocumentDO> {
             "ORDER BY updated_at ASC LIMIT #{limit}",
             "</script>"
     })
-    List<DocumentDO> selectStuckInProcessing(@Param("statuses") java.util.Collection<String> statuses,
-                                             @Param("threshold") java.time.LocalDateTime threshold,
+    List<DocumentDO> selectStuckInProcessing(@Param("statuses") Collection<String> statuses,
+                                             @Param("threshold") LocalDateTime threshold,
                                              @Param("limit") int limit);
 
     /**

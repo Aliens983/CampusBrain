@@ -5,6 +5,7 @@ import com.kb.domain.chat.ChatContextHolder;
 import com.kb.domain.chat.ChatSession;
 import com.kb.domain.chat.ChatSessionRepository;
 import com.kb.domain.chat.PendingBooking;
+import com.kb.infrastructure.client.CasBooking;
 import com.kb.infrastructure.client.CasClient;
 import com.kb.infrastructure.client.CasResult;
 import com.kb.infrastructure.client.dto.CasBookingDraft;
@@ -260,18 +261,18 @@ public class AppointmentTool {
     public String searchMyBookings(
             @P("状态：0=待审核，1=已通过，2=已拒绝，3=已取消，4=已完成。不传则查全部；不确定时传 null") Integer status) {
         // 不传状态时走精简接口：避免 Feign 把 null 序列化成 `manageStatus=` 造成参数绑定歧义
-        CasResult<List<com.kb.infrastructure.client.CasBooking>> result = status == null
+        CasResult<List<CasBooking>> result = status == null
                 ? casClient.getMyBookings()
                 : casClient.getMyBookingsByStatus(status);
         if (!result.isSuccess()) {
             return result.getMessage();
         }
-        List<com.kb.infrastructure.client.CasBooking> bookings = result.getData();
+        List<CasBooking> bookings = result.getData();
         if (bookings == null || bookings.isEmpty()) {
             return "你当前没有符合条件的预约记录。";
         }
         StringBuilder sb = new StringBuilder("你的预约记录（共 " + bookings.size() + " 条）：\n");
-        for (com.kb.infrastructure.client.CasBooking b : bookings) {
+        for (CasBooking b : bookings) {
             sb.append("- [预约号 ").append(b.getOrderId()).append("] ")
                     .append(b.getServiceName())
                     .append("（状态：").append(statusLabel(b.getManageStatus())).append("）");

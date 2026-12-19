@@ -5,20 +5,24 @@ import com.kb.domain.document.DocumentIndexCleaner;
 import com.kb.domain.document.DocumentProcessingDispatcher;
 import com.kb.domain.document.DocumentRepository;
 import com.kb.domain.document.DocumentTypeRegistry;
+import com.kb.domain.document.DocumentVisibility;
 import com.kb.domain.document.IndexDeleteFailureRepository;
 import com.kb.domain.document.IndexTarget;
 import com.kb.domain.document.KnowledgeCacheInvalidator;
 import com.kb.domain.rag.VectorStoreService;
+import com.kb.infrastructure.common.BusinessException;
 import com.kb.infrastructure.metrics.BusinessMetrics;
 import com.kb.infrastructure.rag.graph.KnowledgeGraphService;
 import com.laoliu.auth.dto.LoginUser;
 import com.kb.infrastructure.security.SecurityFrameworkUtils;
+import com.laoliu.auth.policy.RolePolicy;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -87,8 +91,8 @@ class DocumentApplicationServiceTest {
         loginUser.setId(userId);
         loginUser.setName("u" + userId);
         loginUser.setRole("ADMIN".equalsIgnoreCase(role)
-                ? com.laoliu.auth.policy.RolePolicy.ADMIN.getCode()
-                : com.laoliu.auth.policy.RolePolicy.USER.getCode());
+                ? RolePolicy.ADMIN.getCode()
+                : RolePolicy.USER.getCode());
         SecurityFrameworkUtils.setLoginUser(loginUser);
     }
 
@@ -146,13 +150,13 @@ class DocumentApplicationServiceTest {
         service.uploadDocument(file);
         service.uploadDocument(file, "PRIVATE");
 
-        org.mockito.ArgumentCaptor<Document> captor =
-                org.mockito.ArgumentCaptor.forClass(Document.class);
+        ArgumentCaptor<Document> captor =
+                ArgumentCaptor.forClass(Document.class);
         verify(documentRepository, times(2)).save(captor.capture());
         assertThat(captor.getAllValues().get(0).getVisibility())
-                .isEqualTo(com.kb.domain.document.DocumentVisibility.PUBLIC);
+                .isEqualTo(DocumentVisibility.PUBLIC);
         assertThat(captor.getAllValues().get(1).getVisibility())
-                .isEqualTo(com.kb.domain.document.DocumentVisibility.PRIVATE);
+                .isEqualTo(DocumentVisibility.PRIVATE);
     }
 
     @Test
@@ -163,7 +167,7 @@ class DocumentApplicationServiceTest {
                 "file", "guide.md", "text/markdown", "content".getBytes());
 
         assertThatThrownBy(() -> service.uploadDocument(file, "SECRET"))
-                .isInstanceOf(com.kb.infrastructure.common.BusinessException.class)
+                .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("可见性");
 
         verifyNoInteractions(documentRepository);
@@ -175,15 +179,15 @@ class DocumentApplicationServiceTest {
     void publicDocumentVisibleToOtherUser() {
         login(9L, "USER");
         Document publicDoc = Document.builder().id(20L).ownerId(1L)
-                .visibility(com.kb.domain.document.DocumentVisibility.PUBLIC).build();
+                .visibility(DocumentVisibility.PUBLIC).build();
         when(documentRepository.findById(20L)).thenReturn(Optional.of(publicDoc));
         assertThat(service.getDocument(20L)).isSameAs(publicDoc);
 
         Document privateDoc = Document.builder().id(21L).ownerId(1L)
-                .visibility(com.kb.domain.document.DocumentVisibility.PRIVATE).build();
+                .visibility(DocumentVisibility.PRIVATE).build();
         when(documentRepository.findById(21L)).thenReturn(Optional.of(privateDoc));
         assertThatThrownBy(() -> service.getDocument(21L))
-                .isInstanceOf(com.kb.infrastructure.common.BusinessException.class)
+                .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("文档不存在");
     }
 

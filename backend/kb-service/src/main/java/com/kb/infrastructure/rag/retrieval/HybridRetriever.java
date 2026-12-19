@@ -1,6 +1,7 @@
 package com.kb.infrastructure.rag.retrieval;
 
 import com.kb.domain.rag.RetrievalResult;
+import com.kb.domain.rag.SearchService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -29,7 +30,7 @@ import java.util.concurrent.TimeoutException;
  */
 @Slf4j
 @Component
-public class HybridRetriever implements com.kb.domain.rag.SearchService {
+public class HybridRetriever implements SearchService {
 
     /** 关键词检索器，基于 Elasticsearch BM25 */
     private final KeywordRetriever keywordRetriever;
