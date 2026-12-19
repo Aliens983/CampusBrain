@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.Map;
 
 /**
- * Health check endpoint.
+ * 健康检查接口.
  * @author forever-king
  */
 @Tag(name = "系统健康", description = "服务健康检查接口")

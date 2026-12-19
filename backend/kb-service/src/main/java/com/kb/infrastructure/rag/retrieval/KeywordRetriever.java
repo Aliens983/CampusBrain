@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 
 /**
- * Keyword-based retrieval via Elasticsearch BM25.
+ * 基于 Elasticsearch BM25 的关键词检索.
  *
  * @author forever-king
  */
@@ -26,7 +26,7 @@ public class KeywordRetriever {
     private int topK;
 
     /**
-     * Execute BM25 keyword search on document chunk content.
+     * 对文档分块内容执行 BM25 关键词检索.
      */
     /**
      * @param query   检索词

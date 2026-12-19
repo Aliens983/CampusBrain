@@ -43,7 +43,7 @@ public class BookingAutoCompleteTask {
             log.info("到点自动归还/结束 {} 条预约，超时自动拒绝并释放 {} 条待审单",
                     completed.size(), rejected.size());
             // 完结/拒绝同样改变可约状态与"我的预约"，必须发事件让 KB 失效问答/语义缓存，
-            // 否则最长 30 分钟内继续返回过期状态与余量答案（与审核/取消/强操作链路对齐）。
+            // 否则最长 30 分钟内继续返回过期状态与余量答案（与审核/取消/强操作链路对齐）.
             // 发布器无事务上下文即直达发送，Broker 故障只记日志不拖垮任务
             completed.forEach(ref -> bookingEventPublisher.publishChanged(
                     ref.userId(), ref.serviceId(), "COMPLETED"));

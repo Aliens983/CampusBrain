@@ -9,7 +9,7 @@ import lombok.NoArgsConstructor;
 import java.util.List;
 
 /**
- * Q&A response DTO (used for non-streaming endpoint).
+ * 问答响应 DTO（用于非流式接口）.
  * @author forever-king
  */
 @Data

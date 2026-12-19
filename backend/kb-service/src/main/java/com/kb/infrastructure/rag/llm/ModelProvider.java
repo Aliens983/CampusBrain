@@ -12,7 +12,7 @@ public enum ModelProvider {
     DEEPSEEK("DeepSeek", "https://api.deepseek.com/v1"),
     /** 通义千问 — DashScope API */
     QWEN("通义千问", "https://dashscope.aliyuncs.com/compatible-mode/v1"),
-    /** OpenAI */
+    /** OpenAI 模型提供方 */
     OPENAI("OpenAI", "https://api.openai.com/v1"),
     /** 本地 Ollama */
     OLLAMA("Ollama", "http://localhost:11434/v1"),
@@ -21,7 +21,7 @@ public enum ModelProvider {
 
     /** 显示名称 */
     private final String displayName;
-    /** API Base URL */
+    /** API 基础地址 */
     private final String baseUrl;
 
     ModelProvider(String displayName, String baseUrl) {

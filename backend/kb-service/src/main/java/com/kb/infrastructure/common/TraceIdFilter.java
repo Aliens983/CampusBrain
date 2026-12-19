@@ -28,7 +28,7 @@ public class TraceIdFilter extends OncePerRequestFilter {
 
     /** TraceId Header 名称，支持前端传入 */
     public static final String TRACE_ID_HEADER = "X-Trace-Id";
-    /** MDC Key */
+    /** MDC 键名 */
     public static final String MDC_KEY = "traceId";
 
     @Override

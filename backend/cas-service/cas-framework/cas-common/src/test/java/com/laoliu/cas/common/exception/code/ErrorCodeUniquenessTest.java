@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * 错误码唯一性守卫：同一 code 全包只允许一个权威定义.
  * <p>
  * 历史问题：BookErrorCode 与 ChatErrorCode 曾在 40020-40023 各自定义不同语义，
- * 前端按 code 映射文案时会串味。此测试在 CI 阶段拦截同类重复定义.
+ * 前端按 code 映射文案时会串味.此测试在 CI 阶段拦截同类重复定义.
  *
  * @author forever-king
  */
@@ -59,7 +59,7 @@ class ErrorCodeUniquenessTest {
      * 扫描 classes 下的 code 包，新增错误码接口无需改测试.
      * <p>
      * 不能用 contextClassLoader.getResource()：测试类与被测类同包，会先命中 target/test-classes，
-     * 那里只有测试类自身。这里从 ErrorCode 的 code source（target/classes）反推目录.
+     * 那里只有测试类自身.这里从 ErrorCode 的 code source（target/classes）反推目录.
      * <p>
      * 不按类名后缀过滤，而是按「是否声明了 static ErrorCode 常量」识别，
      * 避免新增接口若未以 ErrorCode 结尾被静默漏检.

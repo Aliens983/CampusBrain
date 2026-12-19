@@ -31,7 +31,7 @@ public class BusinessMetrics {
 
     private final MeterRegistry registry;
 
-    // ---- Counters ----
+    // ---- 计数器 ----
     private final Counter qaRequestCounter;
     private final Counter qaCacheHitCounter;
     private final Counter qaCacheMissCounter;
@@ -41,7 +41,7 @@ public class BusinessMetrics {
     private final Counter tokenOutputCounter;
     private final Counter qaStreamCancelledCounter;
 
-    // ---- Timers ----
+    // ---- 计时器 ----
     private final Timer qaLatencyTimer;
     private final Timer retrievalLatencyTimer;
 
@@ -95,7 +95,7 @@ public class BusinessMetrics {
                 .register(registry);
     }
 
-    // ---- QA Metrics ----
+    // ---- 问答指标 ----
 
     public void recordQaRequest() {
         qaRequestCounter.increment();
@@ -118,7 +118,7 @@ public class BusinessMetrics {
         qaStreamCancelledCounter.increment();
     }
 
-    // ---- Document Metrics ----
+    // ---- 文档指标 ----
 
     public void recordDocumentUpload() {
         documentUploadCounter.increment();
@@ -160,13 +160,13 @@ public class BusinessMetrics {
                 .increment();
     }
 
-    // ---- Retrieval Metrics ----
+    // ---- 检索指标 ----
 
     public void recordRetrievalLatency(long durationMs) {
         retrievalLatencyTimer.record(durationMs, TimeUnit.MILLISECONDS);
     }
 
-    // ---- Token Metrics ----
+    // ---- Token 指标 ----
 
     public void recordTokenInput(int count) {
         tokenInputCounter.increment(count);

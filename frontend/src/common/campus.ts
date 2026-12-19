@@ -173,8 +173,8 @@ export async function fetchServiceCards() {
 }
 
 /**
- * 服务详情：直接走 GET /app/services/{id} 单条接口（7.3.11）。
- * 此前详情页只能拉整页列表再前端 find，数据量大时既慢又受分页口径影响。
+ * 服务详情：直接走 GET /app/services/{id} 单条接口（7.3.11）.
+ * 此前详情页只能拉整页列表再前端 find，数据量大时既慢又受分页口径影响.
  */
 export async function fetchServiceCardById(id: number): Promise<ServiceCard | null> {
   const data = (await request.get(`/app/services/${id}`)) as BackendService | null
@@ -183,7 +183,7 @@ export async function fetchServiceCardById(id: number): Promise<ServiceCard | nu
 
 /**
  * 服务业务分类接口与类型定义已收敛到 common/dictionary（7.3.11），
- * 此处保留转出以兼容既有 import 路径。
+ * 此处保留转出以兼容既有 import 路径.
  */
 export { fetchServiceCategories, type ServiceCategoryOption } from '@/common/dictionary'
 
@@ -284,8 +284,8 @@ export async function fetchAdminUsersPage(params: { pageNo: number; pageSize: nu
 }
 
 /**
- * 管理端首页统计用：用户总数与管理员数（含超级管理员）。
- * 仅取各筛选条件下的 total（pageSize=1），不再翻页拉全量用户。
+ * 管理端首页统计用：用户总数与管理员数（含超级管理员）.
+ * 仅取各筛选条件下的 total（pageSize=1），不再翻页拉全量用户.
  */
 export async function fetchAdminUserCounts(): Promise<{ total: number; admin: number }> {
   const fetchTotal = (role?: number) =>
@@ -302,9 +302,9 @@ export async function fetchAdminUserCounts(): Promise<{ total: number; admin: nu
 }
 
 /**
- * 管理端预约状态计数（仅取各筛选条件下的 total，页大小 1）。
- * 2.2.3：不再用 pageSize=1000 拉全量（还会触发后端每页最多 200 的校验失败）。
- * 后端 GET /admin/bookings，manageStatus: 0待审/1通过/2拒绝/3取消/4完成。
+ * 管理端预约状态计数（仅取各筛选条件下的 total，页大小 1）.
+ * 2.2.3：不再用 pageSize=1000 拉全量（还会触发后端每页最多 200 的校验失败）.
+ * 后端 GET /admin/bookings，manageStatus: 0待审/1通过/2拒绝/3取消/4完成.
  */
 async function fetchAdminBookingCounts(): Promise<{ total: number; pending: number; approved: number }> {
   const fetchTotal = (manageStatus?: number) =>

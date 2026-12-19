@@ -65,7 +65,7 @@ class AuthServiceTest {
         authService = new AuthService(userRepository, jwtUtils, passwordEncoder, redisUtil, captchaService);
     }
 
-    // ======================== login ========================
+    // ======================== 登录（login） ========================
 
     @Nested
     @DisplayName("登录 - login")
@@ -74,7 +74,7 @@ class AuthServiceTest {
         @Test
         @DisplayName("应当成功登录并返回 JWT Token，且清零失败计数")
         void shouldLoginSuccessfully() {
-            // Given
+            // 准备
             when(redisUtil.getCounter(LOGIN_FAIL_KEY)).thenReturn(null);
             when(userRepository.getEncodePasswordByEmail(EMAIL)).thenReturn(ENCODED_PASSWORD);
             when(passwordEncoder.matches(PASSWORD, ENCODED_PASSWORD)).thenReturn(true);
@@ -82,10 +82,10 @@ class AuthServiceTest {
             when(userRepository.getRoleByUserId(USER_ID)).thenReturn("0");
             when(jwtUtils.generateToken(any(LoginUser.class))).thenReturn(TOKEN);
 
-            // When
+            // 执行
             String result = authService.login(EMAIL, PASSWORD, CAPTCHA_UUID, CAPTCHA_CODE);
 
-            // Then
+            // 断言
             assertNotNull(result);
             assertEquals(TOKEN, result);
             verify(captchaService).validateCaptcha(CAPTCHA_UUID, CAPTCHA_CODE);
@@ -98,7 +98,7 @@ class AuthServiceTest {
         @Test
         @DisplayName("邮箱或密码为空时应当抛出 EMAIL_OR_PASSWORD_EMPTY 异常")
         void shouldThrowExceptionWhenEmailOrPasswordEmpty() {
-            // When & Then
+            // 执行并断言
             BusinessException exception = assertThrows(BusinessException.class,
                     () -> authService.login(null, PASSWORD, CAPTCHA_UUID, CAPTCHA_CODE));
             assertEquals(UserErrorCode.EMAIL_OR_PASSWORD_EMPTY.getCode(), exception.getCode());
@@ -111,11 +111,11 @@ class AuthServiceTest {
         @Test
         @DisplayName("用户不存在时应当抛出 USER_NOT_FOUND 异常并记录一次失败")
         void shouldThrowExceptionWhenUserNotExist() {
-            // Given
+            // 准备
             when(redisUtil.getCounter(LOGIN_FAIL_KEY)).thenReturn(null);
             when(userRepository.getEncodePasswordByEmail(EMAIL)).thenReturn(null);
 
-            // When & Then
+            // 执行并断言
             BusinessException exception = assertThrows(BusinessException.class,
                     () -> authService.login(EMAIL, PASSWORD, CAPTCHA_UUID, CAPTCHA_CODE));
             assertEquals(UserErrorCode.USER_NOT_FOUND.getCode(), exception.getCode());
@@ -125,12 +125,12 @@ class AuthServiceTest {
         @Test
         @DisplayName("密码错误时应当抛出 PASSWORD_ERROR 异常并记录一次失败")
         void shouldThrowExceptionWhenPasswordError() {
-            // Given
+            // 准备
             when(redisUtil.getCounter(LOGIN_FAIL_KEY)).thenReturn(null);
             when(userRepository.getEncodePasswordByEmail(EMAIL)).thenReturn(ENCODED_PASSWORD);
             when(passwordEncoder.matches(PASSWORD, ENCODED_PASSWORD)).thenReturn(false);
 
-            // When & Then
+            // 执行并断言
             BusinessException exception = assertThrows(BusinessException.class,
                     () -> authService.login(EMAIL, PASSWORD, CAPTCHA_UUID, CAPTCHA_CODE));
             assertEquals(UserErrorCode.PASSWORD_ERROR.getCode(), exception.getCode());
@@ -140,13 +140,13 @@ class AuthServiceTest {
         @Test
         @DisplayName("已有失败计数（第二次输错）时正常累计并抛 PASSWORD_ERROR，不发生 Integer→Long 类型转换异常")
         void shouldRecordFailureWhenCounterAlreadyExists() {
-            // Given：模拟上一次输错后计数器已存在（线上该值由 INCR 写入、JSON 反序列化形态不定）
+            // 准备：模拟上一次输错后计数器已存在（线上该值由 INCR 写入、JSON 反序列化形态不定）
             when(redisUtil.getCounter(LOGIN_FAIL_KEY)).thenReturn(1L);
             when(userRepository.getEncodePasswordByEmail(EMAIL)).thenReturn(ENCODED_PASSWORD);
             when(passwordEncoder.matches(PASSWORD, ENCODED_PASSWORD)).thenReturn(false);
             when(redisUtil.increment(LOGIN_FAIL_KEY)).thenReturn(2L);
 
-            // When & Then
+            // 执行并断言
             BusinessException exception = assertThrows(BusinessException.class,
                     () -> authService.login(EMAIL, PASSWORD, CAPTCHA_UUID, CAPTCHA_CODE));
             assertEquals(UserErrorCode.PASSWORD_ERROR.getCode(), exception.getCode());
@@ -156,12 +156,12 @@ class AuthServiceTest {
         @Test
         @DisplayName("图形验证码校验不通过时应当直接抛出，且不再查询用户密码")
         void shouldThrowExceptionWhenCaptchaInvalid() {
-            // Given
+            // 准备
             when(redisUtil.getCounter(LOGIN_FAIL_KEY)).thenReturn(null);
             doThrow(new BusinessException(UserErrorCode.VERIFICATION_CODE_ERROR))
                     .when(captchaService).validateCaptcha(CAPTCHA_UUID, CAPTCHA_CODE);
 
-            // When & Then
+            // 执行并断言
             BusinessException exception = assertThrows(BusinessException.class,
                     () -> authService.login(EMAIL, PASSWORD, CAPTCHA_UUID, CAPTCHA_CODE));
             assertEquals(UserErrorCode.VERIFICATION_CODE_ERROR.getCode(), exception.getCode());
@@ -171,10 +171,10 @@ class AuthServiceTest {
         @Test
         @DisplayName("失败次数达到阈值时应当抛出 LOGIN_FAILED_TOO_MANY_TIMES 且不再消耗验证码")
         void shouldThrowExceptionWhenLoginLocked() {
-            // Given
+            // 准备
             when(redisUtil.getCounter(LOGIN_FAIL_KEY)).thenReturn(5L);
 
-            // When & Then
+            // 执行并断言
             BusinessException exception = assertThrows(BusinessException.class,
                     () -> authService.login(EMAIL, PASSWORD, CAPTCHA_UUID, CAPTCHA_CODE));
             assertEquals(UserErrorCode.LOGIN_FAILED_TOO_MANY_TIMES.getCode(), exception.getCode());
@@ -183,7 +183,7 @@ class AuthServiceTest {
         }
     }
 
-    // ======================== resetPassword ========================
+    // ======================== 重置密码（resetPassword） ========================
 
     @Nested
     @DisplayName("重置密码 - resetPassword")
@@ -192,7 +192,7 @@ class AuthServiceTest {
         @Test
         @DisplayName("应当成功重置密码并返回新 JWT Token")
         void shouldResetPasswordSuccessfully() {
-            // Given
+            // 准备
             String redisKey = "verification_code:" + EMAIL;
             when(redisUtil.getVerificationCode(redisKey)).thenReturn(VERIFICATION_CODE);
             when(userRepository.getUserIdByEmail(EMAIL)).thenReturn(USER_ID);
@@ -200,10 +200,10 @@ class AuthServiceTest {
             when(passwordEncoder.encode(PASSWORD)).thenReturn(ENCODED_PASSWORD);
             when(jwtUtils.generateToken(any(LoginUser.class))).thenReturn(TOKEN);
 
-            // When
+            // 执行
             String result = authService.resetPassword(EMAIL, VERIFICATION_CODE, PASSWORD);
 
-            // Then
+            // 断言
             assertNotNull(result);
             assertEquals(TOKEN, result);
             verify(redisUtil).getVerificationCode(redisKey);
@@ -218,7 +218,7 @@ class AuthServiceTest {
         @Test
         @DisplayName("邮箱为空时应当抛出 EMAIL_EMPTY 异常")
         void shouldThrowExceptionWhenEmailEmpty() {
-            // When & Then
+            // 执行并断言
             BusinessException exception = assertThrows(BusinessException.class,
                     () -> authService.resetPassword(null, VERIFICATION_CODE, PASSWORD));
             assertEquals(UserErrorCode.EMAIL_EMPTY.getCode(), exception.getCode());
@@ -231,7 +231,7 @@ class AuthServiceTest {
         @Test
         @DisplayName("验证码为空时应当抛出 VERIFICATION_CODE_EMPTY 异常")
         void shouldThrowExceptionWhenCodeEmpty() {
-            // When & Then
+            // 执行并断言
             BusinessException exception = assertThrows(BusinessException.class,
                     () -> authService.resetPassword(EMAIL, null, PASSWORD));
             assertEquals(UserErrorCode.VERIFICATION_CODE_EMPTY.getCode(), exception.getCode());
@@ -244,7 +244,7 @@ class AuthServiceTest {
         @Test
         @DisplayName("密码为空时应当抛出 PASSWORD_EMPTY 异常")
         void shouldThrowExceptionWhenPasswordEmpty() {
-            // When & Then
+            // 执行并断言
             BusinessException exception = assertThrows(BusinessException.class,
                     () -> authService.resetPassword(EMAIL, VERIFICATION_CODE, null));
             assertEquals(UserErrorCode.PASSWORD_EMPTY.getCode(), exception.getCode());
@@ -257,11 +257,11 @@ class AuthServiceTest {
         @Test
         @DisplayName("验证码过期时应当抛出 VERIFICATION_CODE_EXPIRED 异常")
         void shouldThrowExceptionWhenCodeExpired() {
-            // Given
+            // 准备
             String redisKey = "verification_code:" + EMAIL;
             when(redisUtil.getVerificationCode(redisKey)).thenReturn(null);
 
-            // When & Then
+            // 执行并断言
             BusinessException exception = assertThrows(BusinessException.class,
                     () -> authService.resetPassword(EMAIL, VERIFICATION_CODE, PASSWORD));
             assertEquals(UserErrorCode.VERIFICATION_CODE_EXPIRED.getCode(), exception.getCode());
@@ -270,12 +270,12 @@ class AuthServiceTest {
         @Test
         @DisplayName("验证码错误时应当抛出 VERIFICATION_CODE_ERROR 并累计一次试错，首次失败设锁定期")
         void shouldThrowExceptionWhenCodeError() {
-            // Given
+            // 准备
             String redisKey = "verification_code:" + EMAIL;
             when(redisUtil.getVerificationCode(redisKey)).thenReturn("999999");
             when(redisUtil.increment(RESET_FAIL_KEY)).thenReturn(1L);
 
-            // When & Then
+            // 执行并断言
             BusinessException exception = assertThrows(BusinessException.class,
                     () -> authService.resetPassword(EMAIL, VERIFICATION_CODE, PASSWORD));
             assertEquals(UserErrorCode.VERIFICATION_CODE_ERROR.getCode(), exception.getCode());
@@ -286,10 +286,10 @@ class AuthServiceTest {
         @Test
         @DisplayName("4.13 试错达 5 次锁定：直接抛 RESET_CODE_TRY_LOCKED，不读验证码、不查库")
         void shouldThrowExceptionWhenResetLocked() {
-            // Given
+            // 准备
             when(redisUtil.getCounter(RESET_FAIL_KEY)).thenReturn(5L);
 
-            // When & Then
+            // 执行并断言
             BusinessException exception = assertThrows(BusinessException.class,
                     () -> authService.resetPassword(EMAIL, VERIFICATION_CODE, PASSWORD));
             assertEquals(UserErrorCode.RESET_CODE_TRY_LOCKED.getCode(), exception.getCode());
@@ -301,19 +301,19 @@ class AuthServiceTest {
         @Test
         @DisplayName("用户不存在时应当抛出 USER_NOT_EXIST_BY_EMAIL 异常")
         void shouldThrowExceptionWhenUserNotExistByEmail() {
-            // Given
+            // 准备
             String redisKey = "verification_code:" + EMAIL;
             when(redisUtil.getVerificationCode(redisKey)).thenReturn(VERIFICATION_CODE);
             when(userRepository.getUserIdByEmail(EMAIL)).thenReturn(null);
 
-            // When & Then
+            // 执行并断言
             BusinessException exception = assertThrows(BusinessException.class,
                     () -> authService.resetPassword(EMAIL, VERIFICATION_CODE, PASSWORD));
             assertEquals(UserErrorCode.USER_NOT_EXIST_BY_EMAIL.getCode(), exception.getCode());
         }
     }
 
-    // ======================== register ========================
+    // ======================== 注册（register） ========================
 
     @Nested
     @DisplayName("注册 - register")
@@ -322,7 +322,7 @@ class AuthServiceTest {
         @Test
         @DisplayName("应当成功注册并返回用户 ID")
         void shouldRegisterSuccessfully() {
-            // Given
+            // 准备
             UserRegisterRequest request = buildRegisterRequest();
             String redisKey = "verification_code:" + EMAIL;
 
@@ -332,10 +332,10 @@ class AuthServiceTest {
             User savedUser = buildUser(USER_ID);
             when(userRepository.save(any(User.class))).thenReturn(savedUser);
 
-            // When
+            // 执行
             Long result = authService.register(request);
 
-            // Then
+            // 断言
             assertNotNull(result);
             assertEquals(USER_ID, result);
             verify(redisUtil).removeVerificationCode(redisKey);
@@ -345,11 +345,11 @@ class AuthServiceTest {
         @Test
         @DisplayName("邮箱已存在时应当抛出 USER_ALREADY_EXISTS 异常")
         void shouldThrowExceptionWhenEmailAlreadyExists() {
-            // Given
+            // 准备
             UserRegisterRequest request = buildRegisterRequest();
             when(userRepository.getUserIdByEmail(EMAIL)).thenReturn(USER_ID);
 
-            // When & Then
+            // 执行并断言
             BusinessException exception = assertThrows(BusinessException.class,
                     () -> authService.register(request));
             assertEquals(UserErrorCode.USER_ALREADY_EXISTS.getCode(), exception.getCode());
@@ -358,7 +358,7 @@ class AuthServiceTest {
         @Test
         @DisplayName("并发注册：先查未命中但插入触发唯一索引冲突时，转成 USER_ALREADY_EXISTS")
         void shouldThrowUserAlreadyExistsWhenDuplicateKeyAtInsert() {
-            // Given：两个请求都通过「先查」，第二个在数据库层撞唯一索引
+            // 准备：两个请求都通过「先查」，第二个在数据库层撞唯一索引
             UserRegisterRequest request = buildRegisterRequest();
             String redisKey = "verification_code:" + EMAIL;
             when(userRepository.getUserIdByEmail(EMAIL)).thenReturn(null);
@@ -367,7 +367,7 @@ class AuthServiceTest {
             when(userRepository.save(any(User.class)))
                     .thenThrow(new DuplicateKeyException("Duplicate entry 'test@example.com' for key 'uk_user_email'"));
 
-            // When & Then
+            // 执行并断言
             BusinessException exception = assertThrows(BusinessException.class,
                     () -> authService.register(request));
             assertEquals(UserErrorCode.USER_ALREADY_EXISTS.getCode(), exception.getCode());
@@ -376,14 +376,14 @@ class AuthServiceTest {
         @Test
         @DisplayName("验证码过期时应当抛出 VERIFICATION_CODE_EXPIRED 异常")
         void shouldThrowExceptionWhenRegisterCodeExpired() {
-            // Given
+            // 准备
             UserRegisterRequest request = buildRegisterRequest();
             String redisKey = "verification_code:" + EMAIL;
 
             when(userRepository.getUserIdByEmail(EMAIL)).thenReturn(null);
             when(redisUtil.getVerificationCode(redisKey)).thenReturn(null);
 
-            // When & Then
+            // 执行并断言
             BusinessException exception = assertThrows(BusinessException.class,
                     () -> authService.register(request));
             assertEquals(UserErrorCode.VERIFICATION_CODE_EXPIRED.getCode(), exception.getCode());
@@ -392,14 +392,14 @@ class AuthServiceTest {
         @Test
         @DisplayName("验证码错误时应当抛出 VERIFICATION_CODE_ERROR 异常")
         void shouldThrowExceptionWhenRegisterCodeError() {
-            // Given
+            // 准备
             UserRegisterRequest request = buildRegisterRequest();
             String redisKey = "verification_code:" + EMAIL;
 
             when(userRepository.getUserIdByEmail(EMAIL)).thenReturn(null);
             when(redisUtil.getVerificationCode(redisKey)).thenReturn("999999");
 
-            // When & Then
+            // 执行并断言
             BusinessException exception = assertThrows(BusinessException.class,
                     () -> authService.register(request));
             assertEquals(UserErrorCode.VERIFICATION_CODE_ERROR.getCode(), exception.getCode());

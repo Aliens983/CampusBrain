@@ -68,8 +68,8 @@ public class WebAutoConfiguration {
     //
     // 本服务另有一个专职的 GlobalExceptionHandler（cas.web.exception 包），
     // 已覆盖：BusinessException(400) / UnauthorizedException(401) / ForbiddenException(403) /
-    // ResourceNotFoundException(404) / MethodArgumentNotValidException(400) /
-    // NoResourceFoundException(404) / RuntimeException(500) / Exception(500).
+    // 统一异常映射：ResourceNotFoundException(404) / MethodArgumentNotValidException(400) /
+    // 其余兜底：NoResourceFoundException(404) / RuntimeException(500) / Exception(500).
     //
     // 因此本类只保留下面这一个它未覆盖的类型.同一异常若被两个 @RestControllerAdvice
     // 同时声明，最终生效哪个取决于注册顺序，行为不确定——这是必须避免的.

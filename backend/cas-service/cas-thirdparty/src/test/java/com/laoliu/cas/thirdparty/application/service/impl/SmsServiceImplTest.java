@@ -52,25 +52,25 @@ class SmsServiceImplTest {
         @Test
         @DisplayName("应当成功发送短信")
         void shouldSendSmsSuccessfully() throws Exception {
-            // Given
+            // 准备
             SendSmsResponse mockResponse = buildSendSmsResponse();
             when(dysmsClient.sendSms(any(SendSmsRequest.class))).thenReturn(mockResponse);
 
-            // When
+            // 执行
             smsService.sendSms(PHONE, TEMPLATE_CODE, TEMPLATE_PARAM);
 
-            // Then
+            // 断言
             verify(dysmsClient).sendSms(any(SendSmsRequest.class));
         }
 
         @Test
         @DisplayName("发送失败时应当抛出 SMS_SEND_FAILED 异常")
         void shouldThrowExceptionWhenSendFails() throws Exception {
-            // Given
+            // 准备
             when(dysmsClient.sendSms(any(SendSmsRequest.class)))
                     .thenThrow(new RuntimeException("SMS service unavailable"));
 
-            // When & Then
+            // 执行并断言
             BusinessException exception = assertThrows(BusinessException.class,
                     () -> smsService.sendSms(PHONE, TEMPLATE_CODE, TEMPLATE_PARAM));
             assertEquals(CommonErrorCode.SMS_SEND_FAILED.getCode(), exception.getCode());

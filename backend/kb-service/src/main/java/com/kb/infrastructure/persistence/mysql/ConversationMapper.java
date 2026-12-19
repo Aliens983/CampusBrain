@@ -8,7 +8,7 @@ import org.apache.ibatis.annotations.*;
 import java.util.List;
 
 /**
- * MyBatis-Plus mapper for conversation table.
+ * conversation 表的 MyBatis-Plus Mapper.
  *
  * @author forever-king
  */

@@ -11,13 +11,13 @@
 #   - 本文件：业务服务容器（gateway / cas-service / kb-service / frontend）
 #
 # 文档文件存储：kb-service 使用本地磁盘（容器内 /file，命名卷 kb-file-data 持久化），
-# CAS 上传文件使用 cas-uploads 卷；项目不部署 MinIO。
+# CAS 上传文件使用 cas-uploads 卷；项目不部署 MinIO.
 #
 # Schema 唯一来源是 Flyway：cas-mysql 不挂载 initdb 脚本，
-# 全新空库由 cas-service 启动时 Flyway 自动建表（开发期全量基线 V1~V3）。
+# 全新空库由 cas-service 启动时 Flyway 自动建表（开发期全量基线 V1~V3）.
 #
 # 镜像 tag 通过 ${TAG} 注入（默认 latest），pull_policy: never 保证用本地刚构建的镜像；
-# 所有密钥从环境变量插值（Jenkins 注入），避免硬编码。
+# 所有密钥从环境变量插值（Jenkins 注入），避免硬编码.
 #
 # 端口约定（宿主机业务容器）：
 #   网关 8888 → 容器 80；CAS 18080；KB 8081；前端 80
@@ -72,7 +72,7 @@ services:
       NACOS_ADDR: nacos:8848
       NACOS_USERNAME: ${NACOS_USERNAME:-}
       NACOS_PASSWORD: ${NACOS_PASSWORD:-}
-      # 与 kb-service 对齐：容器统一走 docker profile。cas 侧该 profile 是纯标记
+      # 与 kb-service 对齐：容器统一走 docker profile.cas 侧该 profile 是纯标记
       # （无 application-docker.yml），用于激活 SeedAccountPasswordInitializer 的
       # 生产弱口令 fail-fast 闸门；缺了它容器部署将绕过该闸门
       SPRING_PROFILES_ACTIVE: docker
@@ -102,10 +102,10 @@ services:
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY}
       ALIYUN_OSS_ACCESS_KEY_ID: ${ALIYUN_OSS_ACCESS_KEY_ID}
       ALIYUN_OSS_ACCESS_KEY_SECRET: ${ALIYUN_OSS_ACCESS_KEY_SECRET}
-      # 演示模式：开启后每次启动 flyway clean→migrate 重建 cas_db（数据不保留）。
+      # 演示模式：开启后每次启动 flyway clean→migrate 重建 cas_db（数据不保留）.
       # 6.2 起默认全部安全（不清库/禁 clean/不清 Redis）；纯演示环境在宿主机 .env
       # 或导出环境变量显式打开：APP_DB_RESET_ON_STARTUP=true + FLYWAY_CLEAN_DISABLED=false
-      # + APP_REDIS_FLUSH_ON_RESET=true（三道开关缺一不动 Redis，见 DbResetConfig 6.3）。
+      # + APP_REDIS_FLUSH_ON_RESET=true（三道开关缺一不动 Redis，见 DbResetConfig 6.3）.
       APP_DB_RESET_ON_STARTUP: ${APP_DB_RESET_ON_STARTUP:-false}
       FLYWAY_CLEAN_DISABLED: ${FLYWAY_CLEAN_DISABLED:-true}
       APP_REDIS_FLUSH_ON_RESET: ${APP_REDIS_FLUSH_ON_RESET:-false}
@@ -170,7 +170,7 @@ services:
       # 大模型：对话走 DeepSeek（OpenAI 兼容接口），Embedding 走硅基流动
       OPENAI_API_KEY: ${DEEPSEEK_API_KEY}
       EMBEDDING_API_KEY: ${EMBEDDING_API_KEY}
-      # 默认不清库（数据持久化）。纯演示环境在宿主机 .env 或导出环境变量显式打开：
+      # 默认不清库（数据持久化）.纯演示环境在宿主机 .env 或导出环境变量显式打开：
       # APP_DB_RESET_ON_STARTUP=true + FLYWAY_CLEAN_DISABLED=false（双开关缺一不动库）
       APP_DB_RESET_ON_STARTUP: ${APP_DB_RESET_ON_STARTUP:-false}
       FLYWAY_CLEAN_DISABLED: ${FLYWAY_CLEAN_DISABLED:-true}

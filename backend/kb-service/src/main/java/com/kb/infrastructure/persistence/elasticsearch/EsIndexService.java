@@ -13,10 +13,10 @@ import org.springframework.stereotype.Component;
 import java.io.IOException;
 
 /**
- * Manages the Elasticsearch index lifecycle.
+ * 管理 Elasticsearch 索引生命周期.
  * <p>
- * Creates the kb_documents index with appropriate mappings
- * for both keyword (BM25) and vector (kNN) search capabilities.
+ * 创建 kb_documents 索引并配置合适的映射，
+ * 同时支持关键词（BM25）与向量（kNN）检索.
  * </p>
  *
  * @author forever-king
@@ -38,7 +38,7 @@ public class EsIndexService {
     private int vectorSize;
 
     /**
-     * Ensure the index exists on startup (idempotent).
+     * 启动时确保索引存在（幂等）.
      */
     @PostConstruct
     public void ensureIndex() {

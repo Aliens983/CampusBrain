@@ -24,7 +24,7 @@
         <maven.compiler.target>17</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 
-        <!-- Dependency versions -->
+        <!-- 依赖版本 -->
         <mybatis-plus.version>3.5.7</mybatis-plus.version>
         <elasticsearch.version>8.14.0</elasticsearch.version>
         <qdrant.version>1.9.0</qdrant.version>
@@ -137,7 +137,7 @@
                 <scope>test</scope>
             </dependency>
 
-            <!-- Knife4j API Documentation -->
+            <!-- Knife4j API 文档 -->
             <dependency>
                 <groupId>com.github.xiaoymin</groupId>
                 <artifactId>knife4j-openapi3-jakarta-spring-boot-starter</artifactId>
@@ -147,7 +147,7 @@
     </dependencyManagement>
 
     <dependencies>
-        <!-- ========== Spring Boot Starters ========== -->
+        <!-- ========== Spring Boot 启动器 ========== -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
@@ -211,7 +211,7 @@
             <artifactId>caffeine</artifactId>
         </dependency>
 
-        <!-- ========== Database ========== -->
+        <!-- ========== 数据库 ========== -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-jdbc</artifactId>
@@ -234,7 +234,7 @@
             <artifactId>mybatis-plus-spring-boot3-starter</artifactId>
         </dependency>
 
-        <!-- ========== Cache & MQ ========== -->
+        <!-- ========== 缓存与 MQ ========== -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-data-redis</artifactId>
@@ -244,7 +244,7 @@
             <artifactId>spring-boot-starter-amqp</artifactId>
         </dependency>
 
-        <!-- ========== Elasticsearch ========== -->
+        <!-- ========== Elasticsearch 搜索引擎 ========== -->
         <dependency>
             <groupId>co.elastic.clients</groupId>
             <artifactId>elasticsearch-java</artifactId>
@@ -254,7 +254,7 @@
             <artifactId>elasticsearch-rest-client</artifactId>
         </dependency>
 
-        <!-- ========== Qdrant ========== -->
+        <!-- ========== Qdrant 向量库 ========== -->
         <dependency>
             <groupId>io.qdrant</groupId>
             <artifactId>client</artifactId>
@@ -265,7 +265,7 @@
             <version>3.25.3</version>
         </dependency>
 
-        <!-- ========== LangChain4j ========== -->
+        <!-- ========== LangChain4j 大模型 ========== -->
         <dependency>
             <groupId>dev.langchain4j</groupId>
             <artifactId>langchain4j-spring-boot-starter</artifactId>
@@ -275,7 +275,7 @@
             <artifactId>langchain4j-open-ai</artifactId>
         </dependency>
 
-        <!-- ========== Document Parsing ========== -->
+        <!-- ========== 文档解析 ========== -->
         <dependency>
             <groupId>org.apache.tika</groupId>
             <artifactId>tika-core</artifactId>
@@ -290,13 +290,13 @@
             <version>5.2.5</version>
         </dependency>
 
-        <!-- ========== API Documentation ========== -->
+        <!-- ========== API 文档 ========== -->
         <dependency>
             <groupId>com.github.xiaoymin</groupId>
             <artifactId>knife4j-openapi3-jakarta-spring-boot-starter</artifactId>
         </dependency>
 
-        <!-- ========== Utilities ========== -->
+        <!-- ========== 工具类 ========== -->
         <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
@@ -319,7 +319,7 @@
             <artifactId>jackson-datatype-jsr310</artifactId>
         </dependency>
 
-        <!-- ========== Test ========== -->
+        <!-- ========== 测试 ========== -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>

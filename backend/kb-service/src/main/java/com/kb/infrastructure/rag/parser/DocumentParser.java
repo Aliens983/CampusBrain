@@ -6,25 +6,25 @@ import com.kb.infrastructure.common.ParseException;
 import java.io.InputStream;
 
 /**
- * Interface for document parsers.
- * Each implementation handles one or more file types.
+ * 文档解析器接口.
+ * 每个实现负责一种或多种文件类型.
  *
  * @author forever-king
  */
 public interface DocumentParser {
 
     /**
-     * Check if this parser supports the given file type.
+     * 检查当前解析器是否支持指定文件类型.
      */
     boolean supports(String fileType);
 
     /**
-     * Parse a document input stream into clean text.
+     * 将文档输入流解析为纯文本.
      *
-     * @param inputStream the file content
-     * @param fileName    original file name (for metadata extraction)
-     * @return parsed document with clean text and metadata
-     * @throws ParseException if parsing fails
+     * @param inputStream 文件内容流
+     * @param fileName    原始文件名（用于提取元数据）
+     * @return 含纯文本与元数据的解析结果
+     * @throws ParseException 解析失败时抛出
      */
     ParsedDocument parse(InputStream inputStream, String fileName) throws ParseException;
 }

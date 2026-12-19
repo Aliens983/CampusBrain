@@ -9,7 +9,7 @@ import lombok.Data;
 import java.time.LocalDateTime;
 
 /**
- * Document Data Object — maps to the `document` MySQL table.
+ * 文档数据对象 —— 映射 `document` 表.
  *
  * @author forever-king
  */

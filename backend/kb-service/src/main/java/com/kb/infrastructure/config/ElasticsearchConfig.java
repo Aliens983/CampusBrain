@@ -11,7 +11,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * Elasticsearch client configuration.
+ * Elasticsearch 客户端配置.
  *
  * @author forever-king
  */

@@ -21,7 +21,7 @@ export interface ResetFormState {
 
 /**
  * 校验登录回跳地址（7.3.11）：只接受站内单斜杠路径，
- * 拒绝 //host 协议相对 URL 与外链，避免开放重定向。
+ * 拒绝 //host 协议相对 URL 与外链，避免开放重定向.
  */
 function safeRedirect(redirect: unknown): string | null {
   if (typeof redirect !== 'string' || !redirect.startsWith('/') || redirect.startsWith('//')) {
@@ -71,8 +71,8 @@ export function useAuthPage() {
       // uuid 需随验证码答案一起提交；图形验证码一次性，提交后即失效
       captchaUuid.value = response.uuid
       // 只取路径并与 axios baseURL(/api) 对齐：/api/v1 → /api，
-      // 由同源代理补回版本段（dev: vite proxy /api → 网关 /api/v1；prod: nginx 同规则）。
-      // 不能直接删掉 /api/v1，裸 /captcha/** 无任何代理规则，dev 会被 SPA 兜底成 HTML 导致破图。
+      // 由同源代理补回版本段（dev: vite proxy /api → 网关 /api/v1；prod: nginx 同规则）.
+      // 不能直接删掉 /api/v1，裸 /captcha/** 无任何代理规则，dev 会被 SPA 兜底成 HTML 导致破图.
       const path = new URL(response.imageUrl).pathname.replace(/^\/api\/v1/, '/api')
       captchaImage.value = path
     } catch {

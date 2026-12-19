@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Repository interface for Conversation entity.
+ * Conversation 实体的仓储接口.
  *
  * @author forever-king
  */
@@ -17,7 +17,7 @@ public interface ConversationRepository {
     Long save(String sessionId, String role, String content, Long userId);
 
     /**
-     * Save a conversation message with citation references.
+     * 保存一条带引用来源的会话消息.
      *
      * @return 保存后的消息 ID（供前端反馈使用）
      */
@@ -25,13 +25,13 @@ public interface ConversationRepository {
                             List<Conversation.CitationRef> references, Long userId);
 
     /**
-     * Get the most recent N messages for a session (chronological order).
+     * 获取会话最近 N 条消息（按时间正序）.
      * 仅返回归属 userId 的消息.
      */
     List<Conversation> getRecentMessages(String sessionId, int limit, Long userId);
 
     /**
-     * Find all messages in a session for the given owner.
+     * 查询指定用户在指定会话中的全部消息.
      */
     List<Conversation> findBySession(String sessionId, Long userId);
 
@@ -48,7 +48,7 @@ public interface ConversationRepository {
     boolean updateFeedback(Long messageId, String feedback, Long userId);
 
     /**
-     * Find a message by ID.
+     * 按 ID 查询消息.
      */
     Optional<Conversation> findById(Long id);
 
@@ -58,12 +58,12 @@ public interface ConversationRepository {
     Long findOwnerIdBySessionId(String sessionId);
 
     /**
-     * Delete all messages owned by userId in a session.
+     * 删除会话中属于 userId 的全部消息.
      */
     void deleteBySession(String sessionId, Long userId);
 
     /**
-     * Count total conversation messages.
+     * 统计会话消息总数.
      */
     long count();
 }

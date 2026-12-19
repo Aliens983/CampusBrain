@@ -9,7 +9,7 @@ import lombok.Data;
 import java.time.LocalDateTime;
 
 /**
- * Conversation Data Object — maps to `conversation` MySQL table.
+ * 会话数据对象 —— 映射 `conversation` 表.
  *
  * @author forever-king
  */

@@ -15,15 +15,15 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
 /**
- * Hybrid retrieval orchestrator.
+ * 混合检索编排器.
  * <p>
- * Executes keyword (ES BM25) and vector (Qdrant ANN) searches in parallel,
- * then fuses results using Reciprocal Rank Fusion (RRF).
+ * 并行执行关键词（ES BM25）与向量（Qdrant ANN）检索，
+ * 再使用倒数排名融合（RRF）合并结果.
  * </p>
  * <p>
- * RRF Formula: score = Σ 1/(k + rank_i)
- * where k is a constant (default 60), rank_i is the position in each result list.
- * This eliminates the need for manual weight tuning between keyword and vector.
+ * RRF 公式：score = Σ 1/(k + rank_i)
+ * 其中 k 为常数（默认 60），rank_i 为各结果列表中的排名位置.
+ * 这样无需手工调校关键词与向量两路的权重.
  * </p>
  *
  * @author forever-king
@@ -75,11 +75,11 @@ public class HybridRetriever implements SearchService {
     }
 
     /**
-     * Execute dual-recall + RRF fusion.
+     * 执行双路召回与 RRF 融合.
      * @param userId 由请求线程解析后显式传入，池线程不再依赖 SecurityContext
      */
     public List<RetrievalResult> hybridRetrieve(String query, Long userId) {
-        // 1. Parallel dual-recall
+        // 1. 并行双路召回
         // userId 是调用方在请求线程解析好的局部变量，被 lambda 捕获后带到池线程，
         // 不依赖任何 ThreadLocal 传播.
         CompletableFuture<List<RetrievalResult>> keywordFuture =
@@ -101,7 +101,7 @@ public class HybridRetriever implements SearchService {
         log.debug("Keyword results: {}, Vector results: {}",
                 keywordResults.size(), vectorResults.size());
 
-        // 2. RRF fusion
+        // 2. RRF 融合
         List<RetrievalResult> fused = rrfFusion(keywordResults, vectorResults);
 
         log.debug("Fused results (after RRF): {}", fused.size());
@@ -130,17 +130,17 @@ public class HybridRetriever implements SearchService {
     }
 
     /**
-     * Reciprocal Rank Fusion.
+     * 倒数排名融合（RRF）.
      * <p>
-     * For each unique chunk, sum 1/(k + rank) from each result list.
-     * Chunks appearing in both lists get a higher combined score.
+     * 对每个唯一分块，累加各结果列表中的 1/(k + rank).
+     * 同时出现在两路结果中的分块会获得更高的综合分数.
      * </p>
      */
     private List<RetrievalResult> rrfFusion(List<RetrievalResult> keywordResults,
                                             List<RetrievalResult> vectorResults) {
         Map<String, RetrievalResult> merged = new LinkedHashMap<>();
 
-        // Score keyword results
+        // 累加关键词检索结果分数
         for (int i = 0; i < keywordResults.size(); i++) {
             RetrievalResult result = keywordResults.get(i);
             String key = result.getChunkId();
@@ -149,7 +149,7 @@ public class HybridRetriever implements SearchService {
             merged.put(key, result);
         }
 
-        // Score vector results — accumulate if same chunk
+        // 累加向量检索结果分数，同一分块则叠加
         for (int i = 0; i < vectorResults.size(); i++) {
             RetrievalResult result = vectorResults.get(i);
             String key = result.getChunkId();
@@ -165,11 +165,11 @@ public class HybridRetriever implements SearchService {
             }
         }
 
-        // Sort by combined RRF score descending
+        // 按综合 RRF 分数降序排序
         List<RetrievalResult> sorted = new ArrayList<>(merged.values());
         sorted.sort(Comparator.comparingDouble(RetrievalResult::getScore).reversed());
 
-        // Return top-K
+        // 返回 Top-K
         return sorted.subList(0, Math.min(finalTopK, sorted.size()));
     }
 }

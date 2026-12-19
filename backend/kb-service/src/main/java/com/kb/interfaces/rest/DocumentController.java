@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * REST controller for document management.
+ * 文档管理 REST 控制器.
  * @author forever-king
  */
 @Tag(name = "文档管理", description = "文档上传、查询、删除等管理接口")

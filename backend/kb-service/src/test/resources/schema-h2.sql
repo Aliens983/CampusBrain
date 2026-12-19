@@ -1,8 +1,8 @@
 -- ============================================================
--- H2 Test Database Schema (MySQL-compatible subset)
+-- H2 测试数据库结构（MySQL 兼容子集）
 -- ============================================================
 
--- Document table
+-- 文档表
 CREATE TABLE IF NOT EXISTS document
 (
     id          BIGINT PRIMARY KEY AUTO_INCREMENT,
@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS document
     updated_at  TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- Document chunk table
+-- 文档分块表
 CREATE TABLE IF NOT EXISTS document_chunk
 (
     id          BIGINT PRIMARY KEY AUTO_INCREMENT,
@@ -35,7 +35,7 @@ CREATE TABLE IF NOT EXISTS document_chunk
         REFERENCES document (id) ON DELETE CASCADE
 );
 
--- Conversation table
+-- 会话表
 CREATE TABLE IF NOT EXISTS conversation
 (
     id              BIGINT PRIMARY KEY AUTO_INCREMENT,

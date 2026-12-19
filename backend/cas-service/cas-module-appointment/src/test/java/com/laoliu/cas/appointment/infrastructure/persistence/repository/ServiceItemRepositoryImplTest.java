@@ -50,7 +50,7 @@ class ServiceItemRepositoryImplTest {
         @Test
         @DisplayName("更新已存在的服务时必须剔除 booked_count，禁止全量 updateById 回写")
         void shouldNotWriteBookedCountWhenUpdating() {
-            // Given：管理端加载到的实体带有读取时的 booked_count=5，
+            // 准备：管理端加载到的实体带有读取时的 booked_count=5，
             // 而并发下单在此刻已将其推进到 6——本次更新不得覆盖该增量
             ServiceItem existing = ServiceItem.builder()
                     .serviceId(1L)
@@ -65,10 +65,10 @@ class ServiceItemRepositoryImplTest {
                     .endDate(LocalDate.of(2026, 12, 31))
                     .build();
 
-            // When
+            // 执行
             repository.save(existing);
 
-            // Then：走选择性更新而非全量 updateById，且写入对象不含 booked_count
+            // 断言：走选择性更新而非全量 updateById，且写入对象不含 booked_count
             ArgumentCaptor<ServiceItemDO> captor = ArgumentCaptor.forClass(ServiceItemDO.class);
             verify(serviceMapper).updateByPrimaryKeySelective(captor.capture());
             verify(serviceMapper, never()).updateById(any(ServiceItemDO.class));

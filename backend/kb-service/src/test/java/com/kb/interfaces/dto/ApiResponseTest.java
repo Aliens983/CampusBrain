@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Unit tests for {@link ApiResponse} unified response wrapper.
+ * {@link ApiResponse} 统一响应包装类的单元测试.
  * @author forever-king
  */
 @DisplayName("ApiResponse 单元测试")

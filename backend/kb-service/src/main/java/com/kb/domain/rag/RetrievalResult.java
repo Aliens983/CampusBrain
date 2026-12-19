@@ -6,8 +6,8 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * Value object representing a single retrieval result from the
- * hybrid search pipeline (keyword + vector → RRF fusion).
+ * 单条检索结果值对象，来自
+ * 混合检索流水线（关键词 + 向量 → RRF 融合）.
  * @author forever-king
  */
 @Data
@@ -44,7 +44,7 @@ public class RetrievalResult {
     private String sectionTitle;
 
     /**
-     * Return a short snippet for citation display.
+     * 返回用于引用展示的短摘要.
      */
     public String getSnippet(int maxLength) {
         if (content == null) return "";

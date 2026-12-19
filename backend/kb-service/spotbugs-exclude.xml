@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <FindBugsFilter>
-    <!-- Exclude generated Lombok code -->
+    <!-- 排除 Lombok 生成的代码 -->
     <Match>
         <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
     </Match>
-    <!-- Exclude MyBatis-Plus generated mapper proxies -->
+    <!-- 排除 MyBatis-Plus 生成的 Mapper 代理 -->
     <Match>
         <Package name="com.kb.infrastructure.persistence.mysql"/>
         <Bug pattern="SQL_INJECTION_MYBATIS"/>

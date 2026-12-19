@@ -5,7 +5,7 @@ import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
 /**
- * User feedback request DTO.
+ * 用户反馈请求 DTO.
  * @author forever-king
  */
 @Data

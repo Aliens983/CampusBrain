@@ -8,7 +8,7 @@ import lombok.NoArgsConstructor;
 import java.util.List;
 
 /**
- * Elasticsearch document entity for full-text + vector search.
+ * 用于全文与向量检索的 Elasticsearch 文档实体.
  *
  * @author forever-king
  */
@@ -20,61 +20,61 @@ public class EsDocumentEntity {
 
     /**
      * 分块唯一ID（与Qdrant中的point ID保持一致）
-     * Chunk unique ID (same as Qdrant point ID)
+     * 分块唯一 ID（与 Qdrant 点位 ID 相同）
      */
     private String chunkId;
 
     /**
      * 所属文档ID
-     * Parent document ID
+     * 所属文档 ID
      */
     private String documentId;
 
     /**
      * 文档显示标题
-     * Document display title
+     * 文档展示标题
      */
     private String documentTitle;
 
     /**
      * 分块文本内容，用于关键词检索
-     * Chunk text content (for keyword search)
+     * 分块文本内容（用于关键词检索）
      */
     private String content;
 
     /**
      * 稠密向量嵌入（1024维，用于ES 8.x的kNN搜索）
-     * Dense vector embedding (1024-dim, for kNN search in ES 8.x)
+     * 稠密向量（1024 维，用于 ES 8.x 的 kNN 检索）
      */
     private List<Float> contentVector;
 
     /**
      * 分块在文档中的顺序索引
-     * Chunk order index within document
+     * 分块在文档中的顺序索引
      */
     private Integer chunkIndex;
 
     /**
      * 源文件类型
-     * Source file type
+     * 源文件类型
      */
     private String fileType;
 
     /**
      * PDF文件中的页码（如适用）
-     * Page number if from PDF
+     * PDF 来源的页码
      */
     private Integer pageNumber;
 
     /**
      * 章节标题
-     * Section/chapter title
+     * 章节标题
      */
     private String sectionTitle;
 
     /**
      * 创建时间，用于排序
-     * Creation timestamp for sorting
+     * 用于排序的创建时间戳
      */
     private String createdAt;
 

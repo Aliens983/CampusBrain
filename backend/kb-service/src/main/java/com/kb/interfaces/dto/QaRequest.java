@@ -6,7 +6,7 @@ import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 /**
- * Q&A request DTO.
+ * 问答请求 DTO.
  * @author forever-king
  */
 @Data

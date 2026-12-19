@@ -1,7 +1,7 @@
 package com.kb.infrastructure.common;
 
 /**
- * Exception thrown when document parsing fails.
+ * 文档解析失败时抛出的异常.
  *
  * @author forever-king
  */

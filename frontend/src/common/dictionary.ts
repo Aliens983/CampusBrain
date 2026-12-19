@@ -2,11 +2,11 @@ import { ref } from 'vue'
 import request from '@/common/utils/request'
 
 /**
- * 校区 / 业务分类字典（全局唯一一份，7.3.11 收敛）。
+ * 校区 / 业务分类字典（全局唯一一份，7.3.11 收敛）.
  * <p>
  * 1.3.1：业务分类统一以后端 {@code GET /app/service-categories} 下发的字典为准，
  * 前端不再在各页面各写一份硬编码；校区目前无独立字典接口，保留前端常量兜底
- * （与后端 AppointmentAssistantServiceImpl 的兜底一致）。
+ * （与后端 AppointmentAssistantServiceImpl 的兜底一致）.
  */
 
 /** 校区编码 → 中文名（后端暂无校区字典接口，前端兜底） */
@@ -34,9 +34,9 @@ export async function fetchServiceCategories(): Promise<ServiceCategoryOption[]>
 }
 
 /**
- * 分类兜底字典：接口未返回 / 请求失败时使用，避免界面出现裸 code。
+ * 分类兜底字典：接口未返回 / 请求失败时使用，避免界面出现裸 code.
  * exam/other 为前端按服务名推断的兜底归类，后端固定 4 类中不存在，
- * 仅出现在老数据场景，故也只在此处保留中文名。
+ * 仅出现在老数据场景，故也只在此处保留中文名.
  */
 const FALLBACK_CATEGORY_LABEL: Record<string, string> = {
   teacher: '教师咨询',
@@ -53,8 +53,8 @@ let inflight: Promise<Record<string, string>> | null = null
 const categoryMapRef = ref<Record<string, string>>({ ...FALLBACK_CATEGORY_LABEL })
 
 /**
- * 拉取后端分类字典（全局只请求一次，多处复用同一个 Promise）。
- * 失败时静默沿用兜底字典，不阻塞页面渲染。
+ * 拉取后端分类字典（全局只请求一次，多处复用同一个 Promise）.
+ * 失败时静默沿用兜底字典，不阻塞页面渲染.
  */
 export function loadCategoryDictionary(): Promise<Record<string, string>> {
   if (inflight) return inflight

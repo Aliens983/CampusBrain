@@ -15,7 +15,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Parse Markdown (.md) files into clean text.
+ * 将 Markdown（.md）文件解析为纯文本.
  *
  * @author forever-king
  */
@@ -36,10 +36,10 @@ public class MarkdownParser implements DocumentParser, DocumentParserSpi {
         try {
             String content = new String(inputStream.readAllBytes(), StandardCharsets.UTF_8);
 
-            // Try to extract title from first H1 heading
+            // 尝试从第一个 H1 标题提取文档标题
             String title = extractTitle(content, fileName);
 
-            // Extract section headings
+            // 提取章节标题
             Map<String, Object> metadata = new HashMap<>();
             metadata.put("sectionCount", countSections(content));
 
@@ -60,7 +60,7 @@ public class MarkdownParser implements DocumentParser, DocumentParserSpi {
         if (matcher.find()) {
             return matcher.group(1).trim();
         }
-        // Fall back to filename without extension
+        // 回退为去扩展名的文件名
         if (defaultTitle != null && defaultTitle.contains(".")) {
             return defaultTitle.substring(0, defaultTitle.lastIndexOf("."));
         }
@@ -74,7 +74,7 @@ public class MarkdownParser implements DocumentParser, DocumentParserSpi {
         return count;
     }
 
-    // ===== DocumentParserSpi methods =====
+    // ===== DocumentParserSpi 接口方法 =====
 
     @Override
     public Set<String> supportedExtensions() {
@@ -88,25 +88,25 @@ public class MarkdownParser implements DocumentParser, DocumentParserSpi {
     public String getName() { return "MarkdownParser"; }
 
     /**
-     * Remove Markdown formatting syntax, keep readable text.
+     * 去除 Markdown 格式语法，保留可读文本.
      */
     private String cleanMarkdown(String content) {
         return content
-                // Remove code blocks but keep content
+                // 去除代码块标记但保留内容
                 .replaceAll("```[\\s\\S]*?```", "")
-                // Remove inline code markers
+                // 去除行内代码标记
                 .replaceAll("`([^`]+)`", "$1")
-                // Remove image syntax
+                // 去除图片语法
                 .replaceAll("!\\[.*?]\\(.*?\\)", "")
-                // Convert links to text
+                // 将链接转换为纯文本
                 .replaceAll("\\[(.*?)]\\(.*?\\)", "$1")
-                // Remove bold/italic markers
+                // 去除加粗/斜体标记
                 .replaceAll("\\*{1,3}([^*]+)\\*{1,3}", "$1")
-                // Remove horizontal rules
+                // 去除水平分割线
                 .replaceAll("^[-*_]{3,}\\s*$", "")
-                // Remove blockquote markers
+                // 去除引用块标记
                 .replaceAll("(?m)^>\\s?", "")
-                // Collapse multiple blank lines
+                // 合并多余空行
                 .replaceAll("\n{3,}", "\n\n")
                 .trim();
     }

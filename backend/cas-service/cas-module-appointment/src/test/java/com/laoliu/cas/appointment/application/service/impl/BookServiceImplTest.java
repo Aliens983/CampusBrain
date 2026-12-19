@@ -82,7 +82,7 @@ class BookServiceImplTest {
         @Test
         @DisplayName("应当成功创建预约")
         void shouldBookServiceSuccessfully() {
-            // Given
+            // 准备
             List<Long> serviceIds = List.of(SERVICE_ID);
             ServiceItem availableService = buildAvailableService(SERVICE_ID);
             UserInfoDTO userInfo = buildUserInfo();
@@ -92,10 +92,10 @@ class BookServiceImplTest {
             when(bookingRepository.insertServices(eq(USER_ID), anyList())).thenReturn(List.of(ORDER_ID));
             when(userInfoApi.getUserById(USER_ID)).thenReturn(userInfo);
 
-            // When
+            // 执行
             BookService.BookingSubmitResult result = bookService.bookService(USER_ID, serviceIds);
 
-            // Then
+            // 断言
             assertNotNull(result);
             assertNotNull(result.userInfo());
             assertEquals("测试用户", result.userInfo().getName());
@@ -108,7 +108,7 @@ class BookServiceImplTest {
         @Test
         @DisplayName("服务ID列表为空时应当抛出 SERVICE_ID_EMPTY 异常")
         void shouldThrowExceptionWhenServiceIdsEmpty() {
-            // When & Then
+            // 执行并断言
             BusinessException exception = assertThrows(BusinessException.class,
                     () -> bookService.bookService(USER_ID, Collections.emptyList()));
             assertEquals(ServiceErrorCode.SERVICE_ID_EMPTY.getCode(), exception.getCode());
@@ -118,7 +118,7 @@ class BookServiceImplTest {
         @Test
         @DisplayName("服务ID列表为 null 时应当抛出 SERVICE_ID_EMPTY 异常")
         void shouldThrowExceptionWhenServiceIdsNull() {
-            // When & Then
+            // 执行并断言
             BusinessException exception = assertThrows(BusinessException.class,
                     () -> bookService.bookService(USER_ID, null));
             assertEquals(ServiceErrorCode.SERVICE_ID_EMPTY.getCode(), exception.getCode());
@@ -127,10 +127,10 @@ class BookServiceImplTest {
         @Test
         @DisplayName("服务不存在时应当抛出 SERVICE_NOT_EXIST 异常")
         void shouldThrowExceptionWhenServiceNotExist() {
-            // Given
+            // 准备
             when(serviceRepository.findById(SERVICE_ID)).thenReturn(Optional.empty());
 
-            // When & Then
+            // 执行并断言
             BusinessException exception = assertThrows(BusinessException.class,
                     () -> bookService.bookService(USER_ID, List.of(SERVICE_ID)));
             assertEquals(ServiceErrorCode.SERVICE_NOT_EXIST.getCode(), exception.getCode());
@@ -139,11 +139,11 @@ class BookServiceImplTest {
         @Test
         @DisplayName("服务已禁用时应当抛出 SERVICE_DISABLED 异常")
         void shouldThrowExceptionWhenServiceDisabled() {
-            // Given
+            // 准备
             ServiceItem disabledService = buildDisabledService(SERVICE_ID);
             when(serviceRepository.findById(SERVICE_ID)).thenReturn(Optional.of(disabledService));
 
-            // When & Then
+            // 执行并断言
             BusinessException exception = assertThrows(BusinessException.class,
                     () -> bookService.bookService(USER_ID, List.of(SERVICE_ID)));
             assertEquals(ServiceErrorCode.SERVICE_DISABLED.getCode(), exception.getCode());
@@ -152,7 +152,7 @@ class BookServiceImplTest {
         @Test
         @DisplayName("教师咨询/教室空间走通用下单应被拒绝（引导专用端点），不扣库存不插单")
         void shouldRejectSlotBasedServiceOnGenericBookingApi() {
-            // Given：两类时段型服务
+            // 准备：两类时段型服务
             for (String slotCategory : List.of("teacher", "space")) {
                 ServiceItem slotService = ServiceItem.builder()
                         .serviceId(SERVICE_ID)
@@ -162,7 +162,7 @@ class BookServiceImplTest {
                         .build();
                 when(serviceRepository.findById(SERVICE_ID)).thenReturn(Optional.of(slotService));
 
-                // When & Then
+                // 执行并断言
                 BusinessException exception = assertThrows(BusinessException.class,
                         () -> bookService.bookService(USER_ID, List.of(SERVICE_ID)));
                 assertEquals(BookErrorCode.SLOT_BASED_REQUIRE_DEDICATED_API.getCode(),
@@ -176,11 +176,11 @@ class BookServiceImplTest {
         @Test
         @DisplayName("容量已满时应当抛出 BOOKING_CAPACITY_FULL 且不插入预约")
         void shouldThrowWhenCapacityFull() {
-            // Given：decrementStock 返回 0（乐观锁扣减失败 = 容量满）
+            // 准备：decrementStock 返回 0（乐观锁扣减失败 = 容量满）
             when(serviceRepository.findById(SERVICE_ID)).thenReturn(Optional.of(buildAvailableService(SERVICE_ID)));
             when(bookingRepository.decrementStock(SERVICE_ID)).thenReturn(0);
 
-            // When & Then
+            // 执行并断言
             BusinessException exception = assertThrows(BusinessException.class,
                     () -> bookService.bookService(USER_ID, List.of(SERVICE_ID)));
             assertEquals(BookErrorCode.BOOKING_CAPACITY_FULL.getCode(), exception.getCode());
@@ -191,16 +191,16 @@ class BookServiceImplTest {
         @Test
         @DisplayName("预约成功时应先乐观锁扣减库存")
         void shouldDecrementStockBeforeInsert() {
-            // Given
+            // 准备
             when(serviceRepository.findById(SERVICE_ID)).thenReturn(Optional.of(buildAvailableService(SERVICE_ID)));
             when(bookingRepository.decrementStock(SERVICE_ID)).thenReturn(1);
             when(bookingRepository.insertServices(eq(USER_ID), anyList())).thenReturn(List.of(ORDER_ID));
             when(userInfoApi.getUserById(USER_ID)).thenReturn(buildUserInfo());
 
-            // When
+            // 执行
             bookService.bookService(USER_ID, List.of(SERVICE_ID));
 
-            // Then：先扣减后插入
+            // 断言：先扣减后插入
             verify(bookingRepository).decrementStock(SERVICE_ID);
             verify(bookingRepository).insertServices(eq(USER_ID), anyList());
         }
@@ -208,7 +208,7 @@ class BookServiceImplTest {
         @Test
         @DisplayName("并发预约同一服务时超出容量上限的请求被拒绝")
         void shouldRejectOverCapacityUnderConcurrentBooking() throws Exception {
-            // Given：模拟 DB 原子条件 UPDATE（decrementStock）——容量充足才 +1，
+            // 准备：模拟 DB 原子条件 UPDATE（decrementStock）——容量充足才 +1，
             // 并发下只有前 capacity 个请求成功，其余触发行=0 抛 BOOKING_CAPACITY_FULL.
             int capacity = 3;
             int threads = 10;
@@ -224,7 +224,7 @@ class BookServiceImplTest {
             });
             when(userInfoApi.getUserById(USER_ID)).thenReturn(buildUserInfo());
 
-            // When：10 个线程同时预约同一服务
+            // 执行：10 个线程同时预约同一服务
             ExecutorService pool = Executors.newFixedThreadPool(threads);
             CountDownLatch ready = new CountDownLatch(1);
             AtomicInteger success = new AtomicInteger();
@@ -249,7 +249,7 @@ class BookServiceImplTest {
             }
             pool.shutdown();
 
-            // Then：恰好 capacity 个成功，其余全部容量满，且 10 次都发起了库存扣减尝试
+            // 断言：恰好 capacity 个成功，其余全部容量满，且 10 次都发起了库存扣减尝试
             assertEquals(capacity, success.get());
             assertEquals(threads - capacity, capacityFull.get());
             assertEquals(threads, bookedAttempts.get());
@@ -263,17 +263,17 @@ class BookServiceImplTest {
         @Test
         @DisplayName("应当成功取消预约")
         void shouldCancelBookingsSuccessfully() {
-            // Given：FOR UPDATE 锁定读返回可取消订单引用，再按实际命中集合执行原子 UPDATE
+            // 准备：FOR UPDATE 锁定读返回可取消订单引用，再按实际命中集合执行原子 UPDATE
             List<Long> bookingIds = List.of(ORDER_ID);
             when(bookingRepository.findCancellableBookings(USER_ID, bookingIds))
                     .thenReturn(List.of(new BookingRef(ORDER_ID, USER_ID, SERVICE_ID)));
             // 多表 UPDATE 取消 1 单返回 2（item + services 各匹配一行）
             when(bookingRepository.cancelByIds(USER_ID, List.of(ORDER_ID))).thenReturn(2);
 
-            // When
+            // 执行
             boolean result = bookService.cancelBookings(USER_ID, bookingIds);
 
-            // Then
+            // 断言
             assertTrue(result);
             verify(bookingRepository).findCancellableBookings(USER_ID, bookingIds);
             verify(bookingRepository).cancelByIds(USER_ID, List.of(ORDER_ID));
@@ -284,16 +284,16 @@ class BookServiceImplTest {
         @Test
         @DisplayName("取消成功时按订单真实 serviceId 发布 CANCELLED（3.5.1：不再错传 orderId）")
         void shouldPublishChangedEventOnCancel() {
-            // Given
+            // 准备
             List<Long> bookingIds = List.of(ORDER_ID);
             when(bookingRepository.findCancellableBookings(USER_ID, bookingIds))
                     .thenReturn(List.of(new BookingRef(ORDER_ID, USER_ID, SERVICE_ID)));
             when(bookingRepository.cancelByIds(USER_ID, List.of(ORDER_ID))).thenReturn(2);
 
-            // When
+            // 执行
             boolean result = bookService.cancelBookings(USER_ID, bookingIds);
 
-            // Then：事件第二参是 serviceId；service 层不单独回补（多表 UPDATE 内原子完成）
+            // 断言：事件第二参是 serviceId；service 层不单独回补（多表 UPDATE 内原子完成）
             assertTrue(result);
             verify(bookingEventPublisher).publishChanged(USER_ID, SERVICE_ID, "CANCELLED");
             verify(bookingEventPublisher, never()).publishChanged(USER_ID, ORDER_ID, "CANCELLED");
@@ -303,15 +303,15 @@ class BookServiceImplTest {
         @Test
         @DisplayName("无可取消订单（全部不属于本人/状态不符）时不执行 UPDATE、不发事件（12-09）")
         void shouldNotPublishEventWhenCancelFailed() {
-            // Given：锁定读命中为空（无待审核单/活动单可取消）
+            // 准备：锁定读命中为空（无待审核单/活动单可取消）
             List<Long> bookingIds = List.of(ORDER_ID);
             when(bookingRepository.findCancellableBookings(USER_ID, bookingIds))
                     .thenReturn(Collections.emptyList());
 
-            // When
+            // 执行
             boolean result = bookService.cancelBookings(USER_ID, bookingIds);
 
-            // Then
+            // 断言
             assertFalse(result);
             verify(bookingRepository, never()).cancelByIds(anyLong(), anyList());
             verify(bookingEventPublisher, never()).publishChanged(anyLong(), anyLong(), anyString());
@@ -320,7 +320,7 @@ class BookServiceImplTest {
         @Test
         @DisplayName("批量取消仅部分命中：只对实际取消的订单按其 serviceId 发 CANCELLED（12-09/3.5）")
         void shouldPublishEventOnlyForActuallyCancelledOrders() {
-            // Given：入参两个订单，只有 ORDER_ID 满足"本人所有 + 待审核/活动已通过"，
+            // 准备：入参两个订单，只有 ORDER_ID 满足"本人所有 + 待审核/活动已通过"，
             // 且两单属于不同服务，未命中订单的 serviceId 绝不能出现在事件里
             Long notOwnedOrNotCancellable = 999L;
             Long otherServiceId = 50L;
@@ -329,10 +329,10 @@ class BookServiceImplTest {
                     .thenReturn(List.of(new BookingRef(ORDER_ID, USER_ID, SERVICE_ID)));
             when(bookingRepository.cancelByIds(USER_ID, List.of(ORDER_ID))).thenReturn(2);
 
-            // When
+            // 执行
             boolean result = bookService.cancelBookings(USER_ID, bookingIds);
 
-            // Then：UPDATE 与事件都只涉及实际命中的 ORDER_ID/SERVICE_ID
+            // 断言：UPDATE 与事件都只涉及实际命中的 ORDER_ID/SERVICE_ID
             assertTrue(result);
             verify(bookingEventPublisher, times(1))
                     .publishChanged(USER_ID, SERVICE_ID, "CANCELLED");
@@ -343,10 +343,10 @@ class BookServiceImplTest {
         @Test
         @DisplayName("预约ID列表为空时应当返回 false")
         void shouldReturnFalseWhenBookingIdsEmpty() {
-            // When
+            // 执行
             boolean result = bookService.cancelBookings(USER_ID, Collections.emptyList());
 
-            // Then
+            // 断言
             assertFalse(result);
             verify(bookingRepository, never()).findCancellableBookings(anyLong(), anyList());
             verify(bookingRepository, never()).cancelByIds(anyLong(), anyList());
@@ -355,10 +355,10 @@ class BookServiceImplTest {
         @Test
         @DisplayName("预约ID列表为 null 时应当返回 false")
         void shouldReturnFalseWhenBookingIdsNull() {
-            // When
+            // 执行
             boolean result = bookService.cancelBookings(USER_ID, null);
 
-            // Then
+            // 断言
             assertFalse(result);
         }
     }
@@ -370,15 +370,15 @@ class BookServiceImplTest {
         @Test
         @DisplayName("应当返回用户的预约列表")
         void shouldReturnUserBookings() {
-            // Given
+            // 准备
             BookingQueryView status = buildStatusResponse();
             when(bookingRepository.getServiceStatusByUserId(USER_ID))
                     .thenReturn(List.of(status));
 
-            // When
+            // 执行
             var bookings = bookService.getAllBookings(USER_ID);
 
-            // Then
+            // 断言
             assertNotNull(bookings);
             assertEquals(1, bookings.size());
             assertEquals(ORDER_ID, bookings.get(0).getOrderId());
@@ -387,14 +387,14 @@ class BookServiceImplTest {
         @Test
         @DisplayName("应当返回单个预约详情")
         void shouldReturnBookingDetail() {
-            // Given
+            // 准备
             BookingQueryView status = buildStatusResponse();
             when(bookingRepository.getServiceStatusByOrderIdAndUserId(USER_ID, ORDER_ID)).thenReturn(status);
 
-            // When
+            // 执行
             var booking = bookService.getBookingById(USER_ID, ORDER_ID);
 
-            // Then
+            // 断言
             assertNotNull(booking);
             assertEquals(ORDER_ID, booking.getOrderId());
         }
@@ -402,13 +402,13 @@ class BookServiceImplTest {
         @Test
         @DisplayName("预约不存在时应当返回 null")
         void shouldReturnNullWhenBookingNotFound() {
-            // Given
+            // 准备
             when(bookingRepository.getServiceStatusByOrderIdAndUserId(USER_ID, ORDER_ID)).thenReturn(null);
 
-            // When
+            // 执行
             var booking = bookService.getBookingById(USER_ID, ORDER_ID);
 
-            // Then
+            // 断言
             assertNull(booking);
         }
     }

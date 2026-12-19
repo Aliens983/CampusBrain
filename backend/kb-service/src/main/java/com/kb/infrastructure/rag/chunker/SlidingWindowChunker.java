@@ -11,12 +11,12 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Sliding window chunking strategy.
+ * 滑动窗口分块策略.
  * <p>
- * Splits text by paragraphs first, then groups paragraphs into chunks
- * up to {@code windowSize} characters. Each chunk overlaps with the
- * previous one by retaining {@code overlap} characters at the end.
- * This produces more semantically coherent chunks than pure fixed-size.
+ * 先将文本按段落切分，再将段落组合为不超过
+ * {@code windowSize} 字符的分块，相邻分块之间保留
+ * 前一个分块末尾的 {@code overlap} 个字符作为重叠.
+ * 这比纯固定大小分块具有更好的语义连贯性.
  * </p>
  *
  * @author forever-king
@@ -40,7 +40,7 @@ public class SlidingWindowChunker implements ChunkStrategy {
             return chunks;
         }
 
-        // Split by paragraphs
+        // 按段落切分
         String[] paragraphs = text.split("\n\n+");
         StringBuilder buffer = new StringBuilder();
         int index = 0;
@@ -49,15 +49,15 @@ public class SlidingWindowChunker implements ChunkStrategy {
             String trimmed = paragraph.trim();
             if (trimmed.isEmpty()) continue;
 
-            // If adding this paragraph exceeds the window, emit the current buffer
+            // 加入当前段落后超出窗口，则输出当前缓冲区
             if (buffer.length() > 0 && buffer.length() + trimmed.length() > windowSize) {
                 chunks.add(buildChunk(buffer.toString(), index++, metadata));
 
-                // Carry over the tail of the previous chunk for context continuity
+                // 保留上一分块尾部内容以维持上下文连续性
                 String prevContent = buffer.toString();
                 if (prevContent.length() > overlap) {
                     String tail = prevContent.substring(prevContent.length() - overlap);
-                    // Start from a clean boundary
+                    // 从干净的边界重新开始
                     int cleanStart = findSentenceStart(tail);
                     buffer = new StringBuilder(tail.substring(cleanStart) + "\n\n" + trimmed);
                 } else {
@@ -69,7 +69,7 @@ public class SlidingWindowChunker implements ChunkStrategy {
             }
         }
 
-        // Don't forget the last chunk
+        // 不要遗漏最后一个分块
         if (buffer.length() > 0) {
             chunks.add(buildChunk(buffer.toString(), index, metadata));
         }
@@ -78,7 +78,7 @@ public class SlidingWindowChunker implements ChunkStrategy {
     }
 
     private int findSentenceStart(String text) {
-        // Try to start from a sentence boundary for cleaner context
+        // 尽量从句子边界开始，使上下文更干净
         int period = text.indexOf("。");
         int newline = text.indexOf("\n");
         int start = 0;

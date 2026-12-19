@@ -22,8 +22,8 @@ import static io.qdrant.client.VectorsFactory.vectors;
 import static io.qdrant.client.WithPayloadSelectorFactory.enable;
 
 /**
- * Qdrant vector store implementation.
- * Uses the Qdrant Java client gRPC API.
+ * Qdrant 向量存储实现.
+ * 使用 Qdrant Java 客户端的 gRPC API.
  *
  * @author forever-king
  */
@@ -69,7 +69,7 @@ public class QdrantVectorStore implements VectorStoreService {
 
         List<PointStruct> qdrantPoints = new ArrayList<>();
         for (VectorPoint p : points) {
-            // Convert Map<String, Object> to Map<String, Value>
+            // 将 Map<String, Object> 转换为 Map<String, Value>
             Map<String, JsonWithInt.Value> payload = new HashMap<>();
             for (Map.Entry<String, Object> entry : p.payload().entrySet()) {
                 payload.put(entry.getKey(), qdrantSupport.toValue(entry.getValue()));
@@ -131,7 +131,7 @@ public class QdrantVectorStore implements VectorStoreService {
 
             List<ScoredVector> svList = new ArrayList<>();
             for (ScoredPoint sp : results) {
-                // Convert protobuf payload values back to plain Map<String, Object>
+                // 将 protobuf payload 还原为普通 Map<String, Object>
                 Map<String, Object> plainPayload = new HashMap<>();
                 for (Map.Entry<String, JsonWithInt.Value> entry :
                         sp.getPayloadMap().entrySet()) {

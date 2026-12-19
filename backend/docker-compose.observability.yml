@@ -6,11 +6,11 @@
 #                  -f docker-compose.observability.yml up -d
 #
 # 职责：Prometheus 指标抓取（容器内网直连各服务 actuator，不经网关）+
-#       告警规则评估（rules/）+ Alertmanager 告警分发（:9093 UI）。
+#       告警规则评估（rules/）+ Alertmanager 告警分发（:9093 UI）.
 # 端口（宿主机）：9090 → Prometheus Web UI / API；9093 → Alertmanager UI
 #
 # 前置：rabbitmq_prometheus 插件在基础设施编排的 kb-rabbitmq 中已启用，
-#       队列积压指标经 kb-rabbitmq:15692/metrics 抓取。
+#       队列积压指标经 kb-rabbitmq:15692/metrics 抓取.
 # ============================================================================
 
 name: ${COMPOSE_PROJECT_NAME:-campus-appointment}

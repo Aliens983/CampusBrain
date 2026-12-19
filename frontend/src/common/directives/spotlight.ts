@@ -5,7 +5,7 @@
  * 命中卡片 / 按钮 / hero / 导航项等宿主时，懒注入两层光效 DOM：
  *   .spot-flood  跟随光标的柔和内发光（位于内容之下，不影响阅读）
  *   .spot-ring   跟随光标的边框辉光（mask 裁剪为 1px 描边）
- * 宿主加 `spot-tilt` class 后，额外获得随光标变化的轻微 3D 倾斜。
+ * 宿主加 `spot-tilt` class 后，额外获得随光标变化的轻微 3D 倾斜.
  *
  * 兼容性：
  * - 仅在 (hover: hover) and (pointer: fine) 的设备启用，触屏自动跳过
@@ -162,8 +162,8 @@ function onScroll(event: Event) {
 /* ============================================================
    鼠标流星拖尾（Meteor Trail）
    全屏固定 Canvas（pointer-events:none），鼠标移动时沿运动方向
-   生成带亮头与渐变尾的流星粒子，加色混合（lighter）产生辉光。
-   与卡片 spotlight 完全独立，互不影响。
+   生成带亮头与渐变尾的流星粒子，加色混合（lighter）产生辉光.
+   与卡片 spotlight 完全独立，互不影响.
    ============================================================ */
 
 interface Meteor {
@@ -396,8 +396,8 @@ export function setupSpotlight(): void {
 
   // 鼠标流星拖尾（独立 Canvas 层，不影响上述卡片光效）
   // 【暂时停用】注释掉初始化调用：setupMeteorTrail 不再执行，
-  // 不会创建全屏 Canvas，也不绑定 pointermove 粒子监听。
-  // 恢复方式：把下面两行换回 setupMeteorTrail() 即可（函数本体完整保留）。
+  // 不会创建全屏 Canvas，也不绑定 pointermove 粒子监听.
+  // 恢复方式：把下面两行换回 setupMeteorTrail() 即可（函数本体完整保留）.
   // setupMeteorTrail()
   void setupMeteorTrail
 }

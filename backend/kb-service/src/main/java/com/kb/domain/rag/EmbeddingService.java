@@ -3,29 +3,29 @@ package com.kb.domain.rag;
 import java.util.List;
 
 /**
- * Domain interface for text-to-vector embedding.
+ * 文本向量化领域接口.
  * <p>
- * Implementations can use OpenAI Embedding API, local BGE models,
- * or any other embedding provider.
+ * 实现可使用 OpenAI Embedding API、本地 BGE 模型，
+ * 或其他任意 Embedding 提供方.
  * </p>
  * @author forever-king
  */
 public interface EmbeddingService {
 
     /**
-     * Convert a single text to a float vector.
+     * 将单条文本转换为浮点向量.
      *
-     * @param text the text to embed
-     * @return float array (dimension depends on the model, e.g., 1024 for bge-large-zh)
+     * @param text 待向量化的文本
+     * @return 浮点数组（维度取决于模型，例如 bge-large-zh 为 1024）.
      */
     float[] embed(String text);
 
     /**
-     * Batch-convert multiple texts to vectors.
-     * <p>Implementations should optimize for batch API calls where possible.</p>
+     * 批量将多条文本转换为向量.
+     * <p>实现类应尽量合并为批量 API 调用.</p>
      *
-     * @param texts list of texts to embed
-     * @return list of float arrays, same order as input
+     * @param texts 待向量化的文本列表
+     * @return 浮点向量列表，顺序与输入一致
      */
     List<float[]> embedBatch(List<String> texts);
 }

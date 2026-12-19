@@ -53,15 +53,15 @@ class WeatherApiImplTest {
         @Test
         @DisplayName("应当成功获取天气信息")
         void shouldGetWeatherSuccessfully() {
-            // Given
+            // 准备
             WeatherResponse mockResponse = buildWeatherResponse();
             when(restTemplate.getForObject(anyString(), eq(WeatherResponse.class)))
                     .thenReturn(mockResponse);
 
-            // When
+            // 执行
             WeatherResponse result = weatherApi.getWeather(PROVINCE, CITY);
 
-            // Then
+            // 断言
             assertNotNull(result);
             assertEquals(200, result.getCode());
             assertEquals("浙江", result.getSheng());
@@ -72,11 +72,11 @@ class WeatherApiImplTest {
         @Test
         @DisplayName("API 返回 null 时应当抛出 WEATHER_QUERY_FAILED 异常")
         void shouldThrowExceptionWhenResponseIsNull() {
-            // Given
+            // 准备
             when(restTemplate.getForObject(anyString(), eq(WeatherResponse.class)))
                     .thenReturn(null);
 
-            // When & Then
+            // 执行并断言
             BusinessException exception = assertThrows(BusinessException.class,
                     () -> weatherApi.getWeather(PROVINCE, CITY));
             assertEquals(CommonErrorCode.WEATHER_QUERY_FAILED.getCode(), exception.getCode());
@@ -85,11 +85,11 @@ class WeatherApiImplTest {
         @Test
         @DisplayName("API 调用异常时应当抛出 WEATHER_QUERY_FAILED 异常")
         void shouldThrowExceptionWhenApiCallFails() {
-            // Given
+            // 准备
             when(restTemplate.getForObject(anyString(), eq(WeatherResponse.class)))
                     .thenThrow(new RuntimeException("Connection refused"));
 
-            // When & Then
+            // 执行并断言
             BusinessException exception = assertThrows(BusinessException.class,
                     () -> weatherApi.getWeather(PROVINCE, CITY));
             assertEquals(CommonErrorCode.WEATHER_QUERY_FAILED.getCode(), exception.getCode());
@@ -98,12 +98,12 @@ class WeatherApiImplTest {
         @Test
         @DisplayName("API 返回异常状态码时应当抛出 WEATHER_QUERY_FAILED 异常")
         void shouldThrowExceptionWhenApiResponseCodeNot200() {
-            // Given
+            // 准备
             WeatherResponse errorResponse = buildErrorWeatherResponse();
             when(restTemplate.getForObject(anyString(), eq(WeatherResponse.class)))
                     .thenReturn(errorResponse);
 
-            // When & Then
+            // 执行并断言
             BusinessException exception = assertThrows(BusinessException.class,
                     () -> weatherApi.getWeather(PROVINCE, CITY));
             assertEquals(CommonErrorCode.WEATHER_QUERY_FAILED.getCode(), exception.getCode());

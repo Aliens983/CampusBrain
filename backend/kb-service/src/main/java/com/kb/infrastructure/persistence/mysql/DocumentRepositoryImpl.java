@@ -25,7 +25,7 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * DocumentRepository implementation backed by MySQL (MyBatis-Plus).
+ * 基于 MySQL（MyBatis-Plus）的 DocumentRepository 实现.
  *
  * @author forever-king
  */
@@ -43,7 +43,7 @@ public class DocumentRepositoryImpl implements DocumentRepository {
     /** JSON序列化/反序列化工具 */
     private final ObjectMapper objectMapper;
 
-    // ========== Document ==========
+    // ========== 文档 ==========
 
     @Override
     public Document save(Document document) {
@@ -136,7 +136,7 @@ public class DocumentRepositoryImpl implements DocumentRepository {
         return documentMapper.selectCount(wrapper);
     }
 
-    // ========== Chunks ==========
+    // ========== 分块 ==========
 
     @Override
     public void saveChunks(List<DocumentChunk> chunks, Long documentId) {
@@ -168,7 +168,7 @@ public class DocumentRepositoryImpl implements DocumentRepository {
         chunkMapper.delete(wrapper);
     }
 
-    // ========== Conversion ==========
+    // ========== 领域对象转换 ==========
 
     private Document toDocument(DocumentDO docDO) {
         return Document.builder()
@@ -219,7 +219,7 @@ public class DocumentRepositoryImpl implements DocumentRepository {
                 .build();
     }
 
-    // ========== Utilities ==========
+    // ========== 工具方法 ==========
 
     /** 存量行（null/空）按 PUBLIC 处理；非法值 fail-closed 为 PRIVATE，避免脏数据泄露. */
     private DocumentVisibility parseVisibility(String value) {

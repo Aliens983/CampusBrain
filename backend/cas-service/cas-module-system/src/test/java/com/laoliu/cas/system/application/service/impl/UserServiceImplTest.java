@@ -46,7 +46,7 @@ class UserServiceImplTest {
         @Test
         @DisplayName("应当成功获取用户信息和预约列表")
         void shouldReturnUserInfoAndBookings() {
-            // Given
+            // 准备
             User user = buildUser(USER_ID);
             when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
 
@@ -57,10 +57,10 @@ class UserServiceImplTest {
             List<BookingRecordResponse> bookings = List.of(b1, b2);
             when(userRepository.getAllBookings(USER_ID)).thenReturn(bookings);
 
-            // When
+            // 执行
             UserInfoAndServicesViaMPResponse result = userService.getUserInfoAndBookings(USER_ID);
 
-            // Then
+            // 断言
             assertNotNull(result);
             assertNotNull(result.getUser());
             assertEquals(USER_ID, result.getUser().getId());
@@ -74,14 +74,14 @@ class UserServiceImplTest {
         @Test
         @DisplayName("用户不存在时应当返回空的用户信息和空预约列表")
         void shouldReturnNullUserWhenUserNotFound() {
-            // Given
+            // 准备
             when(userRepository.findById(USER_ID)).thenReturn(Optional.empty());
             when(userRepository.getAllBookings(USER_ID)).thenReturn(Collections.emptyList());
 
-            // When
+            // 执行
             UserInfoAndServicesViaMPResponse result = userService.getUserInfoAndBookings(USER_ID);
 
-            // Then
+            // 断言
             assertNotNull(result);
             assertNull(result.getUser());
             assertNotNull(result.getBookings());

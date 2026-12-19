@@ -120,7 +120,7 @@
       </div>
     </section>
 
-    <!-- OSS -->
+    <!-- OSS 对象存储 -->
     <div
       id="oss"
       class="tools-card"
@@ -182,7 +182,7 @@ import { Cloudy, Postcard, Sunny, UploadFilled } from '@element-plus/icons-vue'
 import request from '@/common/utils/request'
 import axios from 'axios'
 
-// ====== Weather ======
+// ====== 天气查询 ======
 const weatherSheng = ref('')
 const weatherPlace = ref('')
 const weatherLoading = ref(false)
@@ -207,7 +207,7 @@ function weatherIcon(desc: string) {
   return 'PartlyCloudy'
 }
 
-// ====== QR Code ======
+// ====== 二维码 ======
 const qrContent = ref('')
 const qrLoading = ref(false)
 const qrImage = ref('')
@@ -217,7 +217,7 @@ async function generateQr() {
   qrLoading.value = true
   try {
     const imageUrl = await request.get('/app/qr-code', { params: { content: qrContent.value } }) as string
-    // 二维码图片使用与文件服务一致的同源 /uploads 路径。
+    // 二维码图片使用与文件服务一致的同源 /uploads 路径.
     const path = new URL(imageUrl).pathname.replace('/api/v1', '')
     qrImage.value = path
   } catch { ElMessage.error('二维码生成失败') }
@@ -230,7 +230,7 @@ function downloadQr() {
   const a = document.createElement('a'); a.href = qrImage.value; a.download = 'qrcode.png'; a.click()
 }
 
-// ====== OSS ======
+// ====== OSS 对象存储 ======
 const ossFile = ref<File | null>(null)
 const ossFileList = ref<UploadUserFile[]>([])
 const ossLoading = ref(false)

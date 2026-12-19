@@ -8,7 +8,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * Unified API response wrapper.
+ * 统一 API 响应包装类.
  * @author forever-king
  */
 @Data

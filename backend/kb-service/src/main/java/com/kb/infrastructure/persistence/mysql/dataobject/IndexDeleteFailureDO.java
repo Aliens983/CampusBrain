@@ -21,14 +21,14 @@ public class IndexDeleteFailureDO {
 
     private Long documentId;
 
-    /** QDRANT / ELASTICSEARCH */
+    /** QDRANT / ELASTICSEARCH 索引目标 */
     private String target;
 
     private String failReason;
 
     private Integer retryCount;
 
-    /** PENDING / RESOLVED / GIVE_UP */
+    /** PENDING / RESOLVED / GIVE_UP 处理状态 */
     private String status;
 
     private LocalDateTime createdAt;

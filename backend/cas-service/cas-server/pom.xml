@@ -168,7 +168,7 @@
             <version>1.19.8</version>
             <scope>test</scope>
         </dependency>
-        <!-- 注意：不要再以 test 作用域重复声明 mysql-connector-j。
+        <!-- 注意：不要再以 test 作用域重复声明 mysql-connector-j.
              上方 runtime 作用域对主产物（BOOT-INF/lib）与测试运行期同时生效；
              同坐标重复声明会被 Maven 合并为 test 作用域，反而把驱动挤出生产 jar。 -->
     </dependencies>

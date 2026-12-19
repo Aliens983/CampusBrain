@@ -70,15 +70,15 @@ class QRCodeServiceImplTest {
         @Test
         @DisplayName("应当成功生成二维码并返回本地文件访问地址")
         void shouldGenerateQrCodeSuccessfully() {
-            // Given
+            // 准备
             BufferedImage mockImage = new BufferedImage(300, 300, BufferedImage.TYPE_INT_RGB);
             qrCodeUtilMock.when(() -> QrCodeUtil.generate(CONTENT, 300, 300)).thenReturn(mockImage);
             when(fileService.uploadFile(any(File.class))).thenReturn(FILE_PATH);
 
-            // When
+            // 执行
             String result = qrCodeService.generateQrCode(CONTENT);
 
-            // Then
+            // 断言
             assertNotNull(result);
             String expectedUrl = SERVER_ADDRESS + CONTEXT_PATH + FILE_PATH;
             assertEquals(expectedUrl, result);
@@ -88,7 +88,7 @@ class QRCodeServiceImplTest {
         @Test
         @DisplayName("内容为 null 时应当抛出 BAD_REQUEST 异常")
         void shouldThrowExceptionWhenContentIsNull() {
-            // When & Then
+            // 执行并断言
             BusinessException exception = assertThrows(BusinessException.class,
                     () -> qrCodeService.generateQrCode(null));
             assertEquals(CommonErrorCode.BAD_REQUEST.getCode(), exception.getCode());
@@ -98,7 +98,7 @@ class QRCodeServiceImplTest {
         @Test
         @DisplayName("内容为空字符串时应当抛出 BAD_REQUEST 异常")
         void shouldThrowExceptionWhenContentIsBlank() {
-            // When & Then
+            // 执行并断言
             BusinessException exception = assertThrows(BusinessException.class,
                     () -> qrCodeService.generateQrCode("   "));
             assertEquals(CommonErrorCode.BAD_REQUEST.getCode(), exception.getCode());

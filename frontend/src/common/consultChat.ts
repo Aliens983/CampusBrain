@@ -4,8 +4,8 @@ import request from '@/common/utils/request'
 /**
  * 咨询沟通（学生 ⇄ 教师 1:1 在线留言）API
  *
- * 会话粒度：一个学生与一位咨询教师 = 一条持续会话。
- * 接收方式：打开会话时全量拉取 + 聊天页 ~3s 轮询增量（afterId）。
+ * 会话粒度：一个学生与一位咨询教师 = 一条持续会话.
+ * 接收方式：打开会话时全量拉取 + 聊天页 ~3s 轮询增量（afterId）.
  */
 
 export interface ChatConversation {

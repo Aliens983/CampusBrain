@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 import java.util.Locale;
 
 /**
- * Factory for selecting chunking strategies by name.
+ * 按名称选择分块策略的工厂.
  *
  * @author forever-king
  */
@@ -21,15 +21,14 @@ public class ChunkerFactory {
     private final SlidingWindowChunker slidingWindowChunker;
 
     /**
-     * Get a chunking strategy by name.
+     * 按名称获取分块策略.
      *
-     * @param name "fixed_size" | "sliding_window"
-     * @return the corresponding ChunkStrategy
+     * @param name 策略名称："fixed_size" 或 "sliding_window"
+     * @return 对应的 ChunkStrategy
      */
     public ChunkStrategy getStrategy(String name) {
         return switch (name != null ? name.toLowerCase(Locale.ROOT) : "") {
             case "fixed_size" -> fixedSizeChunker;
-            case "sliding_window" -> slidingWindowChunker;
             default -> slidingWindowChunker;
         };
     }

@@ -45,7 +45,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
 /**
- * LLM service implementation using LangChain4j.
+ * 基于 LangChain4j 的 LLM 服务实现.
  * <p>
  * 支持同步与流式（SSE）两种回答生成方式.流式链路（RAG / Function Calling / 兜底）
  * 均通过 {@link StreamingModelFactory} 创建可取消模型：客户端断连时中止供应商在途请求.
@@ -600,7 +600,7 @@ public class LangChain4jLlmService implements LlmService {
     // ==================== 跨供应商兜底 ====================
 
     /**
-     * Fallback: 使用备选 Provider 同步重试一次.两次尝试都失败时抛
+     * 兜底：使用备选 Provider 同步重试一次.两次尝试都失败时抛
      * {@link LlmUnavailableException}，让熔断器统计失败而非永久返回假成功.
      */
     private String tryFallback(List<dev.langchain4j.data.message.ChatMessage> messages) {

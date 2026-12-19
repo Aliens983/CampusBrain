@@ -8,10 +8,10 @@ import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Component;
 
 /**
- * Producer: sends document processing messages to RabbitMQ.
+ * 生产者：向 RabbitMQ 发送文档处理消息.
  * <p>
- * After a document is saved to local storage, a message is sent to trigger
- * the async processing pipeline: Parse → Chunk → Embed → Store.
+ * 文档保存到本地存储后，发送消息触发
+ * 异步处理流水线：解析 → 分块 → 向量化 → 存储.
  * </p>
  * <p>
  * 本类直接 implements {@link DocumentProcessingDispatcher}
@@ -29,7 +29,7 @@ public class DocumentProcessingProducer implements DocumentProcessingDispatcher 
     private final RabbitTemplate rabbitTemplate;
 
     /**
-     * Enqueue a document for async processing.
+     * 将文档加入异步处理队列.
      */
     @Override
     public void send(Long documentId) {
@@ -37,7 +37,7 @@ public class DocumentProcessingProducer implements DocumentProcessingDispatcher 
     }
 
     /**
-     * Enqueue a document for async processing, optionally forcing re-processing.
+     * 将文档加入异步处理队列，可选择强制重新处理.
      */
     public void send(Long documentId, boolean forceReprocess) {
         DocumentProcessingMessage message = new DocumentProcessingMessage(

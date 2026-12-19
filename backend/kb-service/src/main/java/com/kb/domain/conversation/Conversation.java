@@ -9,10 +9,10 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * Conversation message entity.
+ * 会话消息实体.
  * <p>
- * Each row is one message (user question or assistant answer) in a
- * multi-turn conversation, identified by session_id.
+ * 每行表示一条消息（用户提问或助手回答），属于
+ * 由 session_id 标识的多轮会话.
  * </p>
  * @author forever-king
  */
@@ -47,7 +47,7 @@ public class Conversation {
     private LocalDateTime createdAt;
 
     /**
-     * Citation reference within an answer.
+     * 回答中的引用来源.
      */
     @Getter
     @Builder

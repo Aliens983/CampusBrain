@@ -11,7 +11,7 @@ import ServiceCreateDrawer from './components/ServiceCreateDrawer.vue'
  * 服务治理页
  * <p>
  * 本文件只负责组装子组件；列表查询（服务端分页/筛选）、统计计数、编辑与新增
- * 等逻辑全部收敛在 {@link useServiceManage} 中（原为 580 行单文件）。
+ * 等逻辑全部收敛在 {@link useServiceManage} 中（原为 580 行单文件）.
  */
 const {
   services, listTotal, total, keyword, statusFilter, campusFilter, pageNo, pageSize, loading,

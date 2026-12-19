@@ -143,7 +143,7 @@ services:
       - ES_JAVA_OPTS=-Xms512m -Xmx512m
     ports:
       # ES 未启用 xpack 安全模块（演示单机部署），故只绑回环，不向宿主机所在网络暴露；
-      # 业务流量走容器内网。需要跨主机访问时必须先开启 xpack 安全与 HTTPS
+      # 业务流量走容器内网.需要跨主机访问时必须先开启 xpack 安全与 HTTPS
       - "127.0.0.1:9200:9200"
     volumes:
       - kb-es-data:/usr/share/elasticsearch/data
@@ -208,7 +208,7 @@ volumes:
   kb-rabbitmq-data:
 
 # 固定子网，避开宿主机可能所在的 172.16~31 段（iPhone 热点固定 172.20.10.x，
-# 曾与 Docker 默认分配的 172.20.0.0/16 冲突导致容器端口全部超时）。
+# 曾与 Docker 默认分配的 172.20.0.0/16 冲突导致容器端口全部超时）.
 networks:
   default:
     ipam:

@@ -13,9 +13,9 @@ import ChatComposer from '../components/ChatComposer.vue'
  * AI 助手页（知识库 RAG + 预约代办）
  * <p>
  * 本文件只负责组装子组件与布局；SSE、会话持久化、文档管理等逻辑全部收敛在
- * {@link useQaPortal} 中，避免单文件既管布局又管协议（原为 401 行的大文件）。
+ * {@link useQaPortal} 中，避免单文件既管布局又管协议（原为 401 行的大文件）.
  * 该页面同时被 /assistant（用户端）与 /admin/assistant（管理端）复用，
- * 管理员额外的知识库管理能力通过 isAdmin 决定是否渲染。
+ * 管理员额外的知识库管理能力通过 isAdmin 决定是否渲染.
  */
 const {
   isAdmin, query, messages, streaming, slotChips, pendingIndex,

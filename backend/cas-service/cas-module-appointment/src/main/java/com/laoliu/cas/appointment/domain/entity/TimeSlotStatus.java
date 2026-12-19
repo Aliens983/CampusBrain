@@ -1,7 +1,7 @@
 package com.laoliu.cas.appointment.domain.entity;
 
 /**
- * Persisted time-slot state. The booking flow continues to use its existing boolean contract.
+ * 持久化的时段状态. 预约流程继续使用原有的布尔契约.
  *
  * @author forever-king
  */

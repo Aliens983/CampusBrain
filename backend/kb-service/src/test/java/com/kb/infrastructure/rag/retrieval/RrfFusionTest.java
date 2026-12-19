@@ -21,9 +21,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 /**
- * Unit tests for RRF fusion logic in {@link HybridRetriever}.
- * Uses Mockito to stub keyword/vector retrievers so fusion logic
- * is exercised in isolation.
+ * {@link HybridRetriever} 中 RRF 融合逻辑的单元测试.
+ * 使用 Mockito stub 关键词/向量检索器，使融合逻辑
+ * 能够被隔离验证.
  * @author forever-king
  */
 @ExtendWith(MockitoExtension.class)
@@ -169,7 +169,7 @@ class RrfFusionTest {
         }
     }
 
-    // ---- helpers ----
+    // ---- 辅助方法 ----
 
     private static RetrievalResult result(String chunkId, String documentId, String source) {
         return RetrievalResult.builder()

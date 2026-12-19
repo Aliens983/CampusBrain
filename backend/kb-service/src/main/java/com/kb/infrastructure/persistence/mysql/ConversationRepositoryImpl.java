@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * ConversationRepository implementation backed by MySQL.
+ * 基于 MySQL 的 ConversationRepository 实现.
  *
  * @author forever-king
  */
@@ -128,7 +128,7 @@ public class ConversationRepositoryImpl implements ConversationRepository {
         return conversationMapper.selectCount(null);
     }
 
-    // ========== Conversion ==========
+    // ========== 领域对象转换 ==========
 
     private Conversation toConversation(ConversationDO convDO) {
         return Conversation.builder()

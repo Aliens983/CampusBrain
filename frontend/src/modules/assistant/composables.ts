@@ -34,10 +34,10 @@ const BASE = '/api/v1/kb'
 const SSE_WATCHDOG_MS = 120_000
 
 /**
- * AI 助手页的全部逻辑。
+ * AI 助手页的全部逻辑.
  * <p>
  * 原集中在 QaPortal.vue（401 行）内，页面既管布局又管 SSE、会话持久化与文档管理，
- * 难以定位问题。这里按职责收敛为单一 composable，页面只负责组装组件。
+ * 难以定位问题.这里按职责收敛为单一 composable，页面只负责组装组件.
  */
 export function useQaPortal() {
   const userStore = useUserStore()
@@ -69,7 +69,7 @@ export function useQaPortal() {
   const stickToBottom = ref(true)
   let scrollFrame = 0
 
-  // ===== SSE =====
+  // ===== SSE 流式问答 =====
   /** 保存引用是为了在组件卸载 / 超时 / 出错时能主动关闭，否则切路由后连接仍在跑 */
   let streamAbort: AbortController | null = null
   let streamWatchdog = 0
@@ -135,7 +135,7 @@ export function useQaPortal() {
   async function fetchRaw(path: string, init?: RequestInit) {
     // headers 必须合并而不是被 init 覆盖：此前 `...init` 在 headers 之后展开，
     // 调用方传的 { 'Content-Type': ... } 会整体顶掉 authHeaders()，请求不带
-    // Authorization，网关返回 401——点赞/点踩 100% 失败。
+    // Authorization，网关返回 401——点赞/点踩 100% 失败.
     const resp = await fetch(`${BASE}${path}`, {
       ...init,
       headers: { ...authHeaders(), ...(init?.headers ?? {}) }
@@ -273,7 +273,7 @@ export function useQaPortal() {
 
   // ==================== 流式问答 ====================
 
-  /** 结束流式：关连接、清看门狗、复位状态。正常结束 / 出错 / 超时 / 卸载共用一条收尾路径 */
+  /** 结束流式：关连接、清看门狗、复位状态.正常结束 / 出错 / 超时 / 卸载共用一条收尾路径 */
   function stopStream(aiMsg?: ChatMsg, title?: string, hint?: string) {
     if (streamWatchdog) { clearTimeout(streamWatchdog); streamWatchdog = 0 }
     streamAbort?.abort(); streamAbort = null
@@ -304,7 +304,7 @@ export function useQaPortal() {
     messages.value.push({ role: 'user', content: q })
     // 必须用 reactive 包裹：ref 数组 push 进去的若是普通对象，Vue 的响应式代理只在
     // "读取元素"时才套一层，直接改这个原始对象不会触发依赖——逐个 token 的追加就不会
-    // 重渲染，表现是转圈半天后整段答案突然蹦出来（常被误报为"流式卡死"）。
+    // 重渲染，表现是转圈半天后整段答案突然蹦出来（常被误报为"流式卡死"）.
     const aiMsg: ChatMsg = reactive({ role: 'assistant', content: '' })
     messages.value.push(aiMsg)
     query.value = ''
@@ -321,7 +321,7 @@ export function useQaPortal() {
     const controller = new AbortController()
     streamAbort = controller
     // 看门狗：服务端既不返回也不关闭连接时（LLM 挂起、网关丢连接），
-    // streaming 会永远为 true，输入框被永久锁死，只能刷新页面。
+    // streaming 会永远为 true，输入框被永久锁死，只能刷新页面.
     streamWatchdog = window.setTimeout(() => {
       ElMessage.warning('响应超时，已中断本次生成，请重试')
       stopStream(aiMsg, q, '（响应超时（120 秒无数据），已中断，请重试）')

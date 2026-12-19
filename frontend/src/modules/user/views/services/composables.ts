@@ -37,7 +37,7 @@ export interface RoomLite {
   seats?: number
 }
 
-/** 保持文件服务返回的同源 /uploads 路径。 */
+/** 保持文件服务返回的同源 /uploads 路径. */
 export { assetUrl } from '@/common/utils/asset'
 
 /** 本地时区 yyyy-MM-dd（统一收敛到 common/utils/date，避免各处重复实现） */
@@ -53,7 +53,7 @@ export function disablePastDate(date: Date) {
 /**
  * 咨询预约日期可选范围：与后端排班口径保持一致——
  * TeacherScheduleGenerateTask 只生成「今天起 14 天内的工作日」固定时段，
- * 故禁用过去日期、超出第 14 天的日期以及周末（选了也只会得到空排班）。
+ * 故禁用过去日期、超出第 14 天的日期以及周末（选了也只会得到空排班）.
  */
 export function disableConsultDate(date: Date) {
   const today = new Date()
@@ -83,7 +83,7 @@ export function useServiceDetail() {
    * 缺了它，"请求失败"与"该服务确实没有咨询师"同为 consultants=[]，
    * 模板 v-if 判定会从「选咨询师+时段」掉成「普通服务立即预约」——
    * 后端通用下单已只放行活动报名，用户点确认只会拿到不可理解的
-   * "请使用专用接口"类错误。有此标志后加载失败会明确呈现错误态。
+   * "请使用专用接口"类错误.有此标志后加载失败会明确呈现错误态.
    */
   const consultantsLoaded = ref(false)
   const consultantsFailed = ref(false)

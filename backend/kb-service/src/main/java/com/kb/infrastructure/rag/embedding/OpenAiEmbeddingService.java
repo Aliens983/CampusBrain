@@ -20,9 +20,9 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 
 /**
- * OpenAI Embedding service implementation via LangChain4j.
+ * 基于 LangChain4j 的 OpenAI Embedding 服务实现.
  * <p>
- * Uses text-embedding-3-small (default) or text-embedding-3-large.
+ * 默认使用 text-embedding-3-small，也可使用 text-embedding-3-large.
  * 文本按可配置批次切分后，在 embeddingExecutor 上并发调用模型 API，
  * 各批次结果按提交顺序回填，保证返回向量与输入文本严格对齐.
  * </p>

@@ -9,7 +9,7 @@ import java.util.Collection;
 import java.util.List;
 
 /**
- * MyBatis-Plus mapper for document table.
+ * document 表的 MyBatis-Plus Mapper.
  *
  * @author forever-king
  */

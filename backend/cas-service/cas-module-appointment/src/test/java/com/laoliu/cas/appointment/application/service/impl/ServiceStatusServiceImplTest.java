@@ -73,7 +73,7 @@ class ServiceStatusServiceImplTest {
         @Test
         @DisplayName("应当成功审核通过并发送邮件（无备注）")
         void shouldApproveAndSendEmailWithoutReason() {
-            // Given
+            // 准备
             BookingQueryView status = buildPendingStatus();
             when(bookingRepository.getServiceStatusByOrderId(VALID_ORDER_ID)).thenReturn(status);
             when(bookingRepository.auditService(eq(VALID_ORDER_ID), eq(ManageStatus.APPROVED.getCode()), isNull(),
@@ -81,10 +81,10 @@ class ServiceStatusServiceImplTest {
                     .thenReturn(true);
             when(bookingRepository.getUserEmailByOrderId(VALID_ORDER_ID)).thenReturn("test@example.com");
 
-            // When
+            // 执行
             assertDoesNotThrow(() -> serviceStatusService.auditPass(VALID_ORDER_ID, null, AuditSource.ADMIN));
 
-            // Then
+            // 断言
             verify(bookingRepository).auditService(eq(VALID_ORDER_ID), eq(ManageStatus.APPROVED.getCode()), isNull(),
                     eq(List.of(ManageStatus.SUBMIT)));
             verify(bookingRepository).getUserEmailByOrderId(VALID_ORDER_ID);
@@ -97,7 +97,7 @@ class ServiceStatusServiceImplTest {
         @Test
         @DisplayName("应当成功审核通过并发送邮件（含备注）")
         void shouldApproveAndSendEmailWithReason() {
-            // Given
+            // 准备
             BookingQueryView status = buildPendingStatus();
             String reason = "预约信息完整，予以通过";
             when(bookingRepository.getServiceStatusByOrderId(VALID_ORDER_ID)).thenReturn(status);
@@ -106,10 +106,10 @@ class ServiceStatusServiceImplTest {
                     .thenReturn(true);
             when(bookingRepository.getUserEmailByOrderId(VALID_ORDER_ID)).thenReturn("test@example.com");
 
-            // When
+            // 执行
             assertDoesNotThrow(() -> serviceStatusService.auditPass(VALID_ORDER_ID, reason, AuditSource.ADMIN));
 
-            // Then
+            // 断言
             verify(bookingRepository).auditService(eq(VALID_ORDER_ID), eq(ManageStatus.APPROVED.getCode()), eq(reason),
                     eq(List.of(ManageStatus.SUBMIT)));
             verify(emailService).sendEmail(eq("test@example.com"), contains("通过"), contains(reason));
@@ -118,10 +118,10 @@ class ServiceStatusServiceImplTest {
         @Test
         @DisplayName("订单不存在时应当抛出 STATUS_NOT_FOUND 异常")
         void shouldThrowExceptionWhenOrderNotFound() {
-            // Given
+            // 准备
             when(bookingRepository.getServiceStatusByOrderId(INVALID_ORDER_ID)).thenReturn(null);
 
-            // When & Then
+            // 执行并断言
             BusinessException exception = assertThrows(BusinessException.class,
                     () -> serviceStatusService.auditPass(INVALID_ORDER_ID, null, AuditSource.ADMIN));
             assertEquals(BookErrorCode.STATUS_NOT_FOUND.getCode(), exception.getCode());
@@ -131,12 +131,12 @@ class ServiceStatusServiceImplTest {
         @Test
         @DisplayName("审核更新失败时按状态冲突返回，而不是模糊的审核失败")
         void shouldThrowExceptionWhenAuditUpdateFails() {
-            // Given
+            // 准备
             BookingQueryView status = buildPendingStatus();
             when(bookingRepository.getServiceStatusByOrderId(VALID_ORDER_ID)).thenReturn(status);
             when(bookingRepository.auditService(eq(VALID_ORDER_ID), anyInt(), any(), anyList())).thenReturn(false);
 
-            // When & Then
+            // 执行并断言
             BusinessException exception = assertThrows(BusinessException.class,
                     () -> serviceStatusService.auditPass(VALID_ORDER_ID, null, AuditSource.ADMIN));
             assertEquals(BookErrorCode.AUDIT_TRANSITION_INVALID.getCode(), exception.getCode());
@@ -168,7 +168,7 @@ class ServiceStatusServiceImplTest {
         @Test
         @DisplayName("应当成功驳回并发送含拒绝原因的邮件")
         void shouldRejectAndSendEmailWithReason() {
-            // Given
+            // 准备
             BookingQueryView status = buildPendingStatus();
             String reason = "预约时间与其他安排冲突";
             when(bookingRepository.getServiceStatusByOrderId(VALID_ORDER_ID)).thenReturn(status);
@@ -177,10 +177,10 @@ class ServiceStatusServiceImplTest {
                     .thenReturn(true);
             when(bookingRepository.getUserEmailByOrderId(VALID_ORDER_ID)).thenReturn("student@example.com");
 
-            // When
+            // 执行
             assertDoesNotThrow(() -> serviceStatusService.auditReject(VALID_ORDER_ID, reason, AuditSource.ADMIN));
 
-            // Then
+            // 断言
             verify(bookingRepository).auditService(eq(VALID_ORDER_ID), eq(ManageStatus.REJECTED.getCode()), eq(reason),
                     eq(List.of(ManageStatus.SUBMIT, ManageStatus.APPROVED)));
             verify(emailService).sendEmail(eq("student@example.com"), contains("未通过"), contains(reason));
@@ -192,7 +192,7 @@ class ServiceStatusServiceImplTest {
         @Test
         @DisplayName("驳回成功时按订单释放库存（仅通用类预约在 SQL 层命中）")
         void shouldReleaseStockOnReject() {
-            // Given
+            // 准备
             BookingQueryView status = buildPendingStatus();
             String reason = "预约信息不完整";
             when(bookingRepository.getServiceStatusByOrderId(VALID_ORDER_ID)).thenReturn(status);
@@ -200,10 +200,10 @@ class ServiceStatusServiceImplTest {
                     eq(List.of(ManageStatus.SUBMIT, ManageStatus.APPROVED))))
                     .thenReturn(true);
 
-            // When
+            // 执行
             assertDoesNotThrow(() -> serviceStatusService.auditReject(VALID_ORDER_ID, reason, AuditSource.ADMIN));
 
-            // Then：按订单维度释放（是否真扣减由 SQL 中资源外键 IS NULL 判定），并释放咨询时段
+            // 断言：按订单维度释放（是否真扣减由 SQL 中资源外键 IS NULL 判定），并释放咨询时段
             verify(bookingRepository).releaseStockByOrderId(VALID_ORDER_ID);
             verify(bookingRepository).releaseSlotByOrderId(VALID_ORDER_ID);
             verify(bookingRepository, never()).releaseStock(anyLong());
@@ -212,7 +212,7 @@ class ServiceStatusServiceImplTest {
         @Test
         @DisplayName("驳回原因为 null 时应当抛出 AUDIT_REASON_REQUIRED 异常")
         void shouldThrowExceptionWhenReasonIsNull() {
-            // When & Then
+            // 执行并断言
             BusinessException exception = assertThrows(BusinessException.class,
                     () -> serviceStatusService.auditReject(VALID_ORDER_ID, null, AuditSource.ADMIN));
             assertEquals(BookErrorCode.AUDIT_REASON_REQUIRED.getCode(), exception.getCode());
@@ -222,7 +222,7 @@ class ServiceStatusServiceImplTest {
         @Test
         @DisplayName("驳回原因为空字符串时应当抛出 AUDIT_REASON_REQUIRED 异常")
         void shouldThrowExceptionWhenReasonIsEmpty() {
-            // When & Then
+            // 执行并断言
             BusinessException exception = assertThrows(BusinessException.class,
                     () -> serviceStatusService.auditReject(VALID_ORDER_ID, "", AuditSource.ADMIN));
             assertEquals(BookErrorCode.AUDIT_REASON_REQUIRED.getCode(), exception.getCode());
@@ -231,7 +231,7 @@ class ServiceStatusServiceImplTest {
         @Test
         @DisplayName("驳回原因为纯空格时应当抛出 AUDIT_REASON_REQUIRED 异常")
         void shouldThrowExceptionWhenReasonIsBlank() {
-            // When & Then
+            // 执行并断言
             BusinessException exception = assertThrows(BusinessException.class,
                     () -> serviceStatusService.auditReject(VALID_ORDER_ID, "   ", AuditSource.ADMIN));
             assertEquals(BookErrorCode.AUDIT_REASON_REQUIRED.getCode(), exception.getCode());
@@ -254,10 +254,10 @@ class ServiceStatusServiceImplTest {
         @Test
         @DisplayName("驳回时订单不存在应当抛出 STATUS_NOT_FOUND 异常")
         void shouldThrowExceptionWhenOrderNotFoundOnReject() {
-            // Given
+            // 准备
             when(bookingRepository.getServiceStatusByOrderId(INVALID_ORDER_ID)).thenReturn(null);
 
-            // When & Then
+            // 执行并断言
             BusinessException exception = assertThrows(BusinessException.class,
                     () -> serviceStatusService.auditReject(INVALID_ORDER_ID, "有原因但订单不存在", AuditSource.ADMIN));
             assertEquals(BookErrorCode.STATUS_NOT_FOUND.getCode(), exception.getCode());
@@ -274,15 +274,15 @@ class ServiceStatusServiceImplTest {
         @Test
         @DisplayName("已通过单强制取消成功：调用仓储释放占用并发送通知")
         void shouldForceCancelApprovedBooking() {
-            // Given：用户侧无法取消的已通过通用单
+            // 准备：用户侧无法取消的已通过通用单
             when(bookingRepository.getServiceStatusByOrderId(VALID_ORDER_ID)).thenReturn(buildApprovedStatus());
             when(bookingRepository.adminCancelAndRelease(VALID_ORDER_ID, null)).thenReturn(true);
             when(bookingRepository.getUserEmailByOrderId(VALID_ORDER_ID)).thenReturn("test@example.com");
 
-            // When
+            // 执行
             assertDoesNotThrow(() -> serviceStatusService.adminForceCancel(VALID_ORDER_ID, null));
 
-            // Then
+            // 断言
             verify(bookingRepository).adminCancelAndRelease(VALID_ORDER_ID, null);
             verify(emailService).sendEmail(eq("test@example.com"), contains("取消"), anyString());
             // 强制取消按订单真实归属发布 CANCELLED 事件

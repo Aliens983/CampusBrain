@@ -1,26 +1,26 @@
 package com.kb.domain.document;
 
 /**
- * Document processing lifecycle status.
+ * 文档处理生命周期状态.
  * @author forever-king
  */
 public enum DocumentStatus {
 
-    /** Initial state after upload, before processing starts */
+    /** 上传后的初始状态，尚未开始处理 */
     UPLOADED,
 
-    /** Document is being parsed by Tika */
+    /** 文档正在由 Tika 解析 */
     PARSING,
 
-    /** Document text is being split into chunks */
+    /** 文档文本正在切分为分块 */
     CHUNKING,
 
-    /** Chunks are being embedded into vectors */
+    /** 分块正在向量化 */
     EMBEDDING,
 
-    /** Document is fully processed and searchable */
+    /** 文档已处理完成并可检索 */
     READY,
 
-    /** Processing failed */
+    /** 处理失败 */
     FAILED
 }

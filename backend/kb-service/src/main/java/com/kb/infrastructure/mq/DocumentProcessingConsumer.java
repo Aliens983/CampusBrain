@@ -30,15 +30,15 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 /**
- * Consumer: processes documents asynchronously from RabbitMQ.
+ * 消费者：从 RabbitMQ 异步处理文档.
  * <p>
- * Full ingestion pipeline:
+ * 完整入库流水线：
  * <ol>
  *   <li>从本地存储目录读取文件（文档保存目录由 app.file-storage-path 指定）</li>
- *   <li>Parse: extract clean text via Tika</li>
- *   <li>Chunk: split into segments</li>
- *   <li>Embed: convert chunks to vectors</li>
- *   <li>Store: persist to Qdrant (vectors) + ES (keywords)</li>
+ *   <li>解析：通过 Tika 提取纯文本</li>
+ *   <li>分块：切分为文本片段</li>
+ *   <li>向量化：将分块转换为向量</li>
+ *   <li>存储：写入 Qdrant（向量）+ ES（关键词）</li>
  * </ol>
  * </p>
  * <p>
@@ -104,7 +104,7 @@ public class DocumentProcessingConsumer {
     }
 
     /**
-     * Consume document processing messages from the queue.
+     * 消费队列中的文档处理消息.
      */
     @RabbitListener(queues = "kb.document.processing.queue")
     public void processDocument(DocumentProcessingMessage message) {
@@ -121,7 +121,7 @@ public class DocumentProcessingConsumer {
 
         Document doc = docOpt.get();
 
-        // Skip already-processed documents unless forced
+        // 已处理完成的文档直接跳过，除非强制重处理
         if (doc.isReady() && !message.isForceReprocess()) {
             log.info("Document already processed: id={}", documentId);
             return;
@@ -136,7 +136,7 @@ public class DocumentProcessingConsumer {
         }
 
         try {
-            // Step 0: 幂等——处理前清理该文档的旧向量/ES 索引/分块，避免失败重试时重复写入
+            // 步骤 0: 幂等——处理前清理该文档的旧向量/ES 索引/分块，避免失败重试时重复写入
             String docIdStr = String.valueOf(documentId);
             try {
                 vectorStore.deleteByDocumentId(docIdStr);
@@ -148,7 +148,7 @@ public class DocumentProcessingConsumer {
                 log.warn("清理旧数据失败（继续处理）: id={}", documentId, e);
             }
 
-            // === Step 1: Parse（解析失败视为永久性失败：损坏/加密/不支持的文件不会因重试变好）===
+            // === 步骤 1：解析（解析失败视为永久性失败：损坏/加密/不支持的文件不会因重试变好）===
             updateStatus(doc, DocumentStatus.PARSING);
             ParsedDocument parsed;
             try {
@@ -159,16 +159,16 @@ public class DocumentProcessingConsumer {
             }
             log.info("Parsed document: id={}, chars={}", documentId, parsed.getCharCount());
 
-            // === Step 2: Chunk ===
+            // === 步骤 2：分块 ===
             updateStatus(doc, DocumentStatus.CHUNKING);
             List<DocumentChunk> chunks = chunk(parsed, doc.getTitle());
             log.info("Chunked document: id={}, chunks={}", documentId, chunks.size());
 
-            // === Step 3: Embed（失败可重试：模型限流/超时）===
+            // === 步骤 3：向量化（失败可重试：模型限流/超时）===
             updateStatus(doc, DocumentStatus.EMBEDDING);
             List<float[]> embeddings = embed(chunks);
 
-            // === Build knowledge graph（best-effort：
+            // === 构建知识图谱（best-effort：
             // 图谱是检索增强能力，抽取失败不能拖垮文档入库主链路.
             // 受 kb.graph.enabled 开关控制（默认关）：关闭时 ingestChunk 直接短路，
             // 不产生逐分块 LLM 调用；开启时每个分块同步抽取一次实体 ===
@@ -183,14 +183,14 @@ public class DocumentProcessingConsumer {
                 }
             }
 
-            // === Step 4: Save chunks to MySQL first（让 chunk 拿到 documentId）===
+            // === 步骤 4：先将分块保存到 MySQL（让 chunk 拿到 documentId）===
             // 整批分块在单个事务内写入，中途失败整体回滚，不留半成品分块
             chunkTransactionService.saveChunksAtomically(chunks, documentId);
 
-            // === Step 5: Store (Qdrant + ES) — 用正确的 documentId（失败可重试）===
+            // === 步骤 5：存储到 Qdrant + ES — 使用正确的 documentId（失败可重试）===
             // 删除与在途处理竞态防护：删除接口是"硬删 DB 行 + afterCommit 清外部存储"，
             // 若删除恰在本步之前提交，此刻写出的向量/ES 没有任何路径再清理，
-            // 已删文档的内容会继续被检索召回。写入前复查文档行存在性，
+            // 已删文档的内容会继续被检索召回.写入前复查文档行存在性，
             // 已删除则直接收尾跳过（分块行有 FK CASCADE 不会成孤儿）
             if (documentRepository.findById(documentId).isEmpty()) {
                 log.warn("文档在处理过程中被删除，跳过向量/索引写入: id={}", documentId);
@@ -200,7 +200,7 @@ public class DocumentProcessingConsumer {
             // 写入归属用户与可见范围，检索端据此过滤
             store(chunks, embeddings, documentId, doc.getOwnerId(), doc.getVisibility());
 
-            // === Step 6: Mark READY ===
+            // === 步骤 6：标记 READY ===
             documentRepository.markReady(documentId, chunks.size());
             log.info("Document processing complete: id={}, chunks={}",
                     documentId, chunks.size());
@@ -239,13 +239,13 @@ public class DocumentProcessingConsumer {
             // 可重试路径在此取消"在途"标记，Spring retry 下一轮（token 仍在 Redis）可重新入场
             processingLock.markTaskFinished(documentId);
         }
-    } // end processDocument
+    } // processDocument 结束
 
-    // ========== Pipeline Steps ==========
+    // ========== 流水线步骤 ==========
 
     private ParsedDocument parse(Document doc) throws Exception {
         try (InputStream fileStream = new FileInputStream(doc.getFilePath())) {
-            // Use ParserChain: tries primary parser first, auto-fallbacks on failure
+            // 使用 ParserChain：优先主解析器，失败时自动回退
             return parserChain.parseAuto(fileStream, doc.getTitle());
         } catch (FileNotFoundException fnf) {
             // 错误信息不得携带服务器绝对路径——
@@ -285,7 +285,7 @@ public class DocumentProcessingConsumer {
                 .toList();
         List<float[]> embeddings = embeddingService.embedBatch(texts);
 
-        // Assign Qdrant point IDs
+        // 为每个分块分配 Qdrant 点位 ID
         for (int i = 0; i < chunks.size(); i++) {
             String pointId = UUID.randomUUID().toString();
             chunks.get(i).assignQdrantId(pointId);
@@ -335,12 +335,12 @@ public class DocumentProcessingConsumer {
                     .build());
         }
 
-        // Batch write
+        // 批量写入
         vectorStore.upsert(qdrantPoints);
         esRepository.bulkIndex(esDocs);
     }
 
-    // ========== Helpers ==========
+    // ========== 辅助方法 ==========
 
     private void updateStatus(Document doc, DocumentStatus status) {
         documentRepository.updateStatus(doc.getId(), status, null);

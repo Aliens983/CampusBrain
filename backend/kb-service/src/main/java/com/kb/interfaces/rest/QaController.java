@@ -36,7 +36,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * REST controller for Q&A with SSE streaming.
+ * 支持 SSE 流式输出的问答 REST 控制器.
  * @author forever-king
  */
 @Tag(name = "智能问答", description = "基于 RAG 的文档问答，支持同步和 SSE 流式两种模式")
@@ -68,9 +68,9 @@ public class QaController {
     private final StringRedisTemplate redisTemplate;
 
     /**
-     * Streaming Q&A via Server-Sent Events.
+     * 通过 Server-Sent Events（SSE）进行流式问答.
      * <p>
-     * Frontend usage:
+     * 前端调用示例：
      * <pre>
      * const eventSource = new EventSource(
      *     '/api/qa/ask/stream?query=xxx&sessionId=yyy'
@@ -278,7 +278,7 @@ public class QaController {
         String answer = qaService.ask(request.getQuery(), sessionId);
         List<Conversation> history = qaService.getConversationHistory(sessionId);
 
-        // Extract citations from the last assistant message
+        // 从最后一条助手消息中提取引用
         List<CitationRef> citations = List.of();
         if (!history.isEmpty()) {
             Conversation lastMsg = history.get(history.size() - 1);

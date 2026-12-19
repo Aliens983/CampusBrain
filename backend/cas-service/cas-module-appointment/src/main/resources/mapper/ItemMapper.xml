@@ -50,7 +50,7 @@
         </constructor>
     </resultMap>
 
-    <!-- 「容量型预约」唯一判据（3.6）：consultant/slot/room/equipment 四个资源外键全空。
+    <!-- 「容量型预约」唯一判据（3.6）：consultant/slot/room/equipment 四个资源外键全空.
          只有容量型预约下单时真实扣减过 services.booked_count，取消/完结才允许回补。
          cancelByIdsAndRelease / adminCancelAndRelease / adminCompleteAndRelease /
          autoCompleteExpired 四条写语句必须共用同一片段，别名通过 include property 传入，
@@ -86,7 +86,7 @@
         order_id,user_id,service_id,create_time,update_time,manage_status
     </sql>
 
-    <!-- 幂等插入：同一用户对同一服务只要还有生效预约（待审核 / 已通过）就不重复插入。
+    <!-- 幂等插入：同一用户对同一服务只要还有生效预约（待审核 / 已通过）就不重复插入.
          主键 order_id 通过 useGeneratedKeys 回填到入参 ItemDO，调用方据此拿到真实订单号，
          不再使用"查用户最新一单"这种存在竞态的绕行方案。
          并发兜底：NOT EXISTS 子查询为快照读，双事务并发窗口可能同时通过；
@@ -105,7 +105,7 @@
         )
     </insert>
 
-    <!-- 咨询时段预约：幂等插入（同一咨询师同一时段 dedupeSeconds 秒内待审核不重复）。
+    <!-- 咨询时段预约：幂等插入（同一咨询师同一时段 dedupeSeconds 秒内待审核不重复）.
          时段占用在业务事务内完成，本插入失败回滚即自动释放时段。
          INSERT IGNORE 作第二道防线——资源类单不参与
          uk_item_active_general（active_dedup 恒为 NULL），此处兜底任何
@@ -162,7 +162,7 @@
         WHERE i.user_id = #{userId}
     </select>
 
-    <!-- 先筛出真正可取消的订单（12-09 + 3.5）：归属本人 + 待审核单/已通过活动单。
+    <!-- 先筛出真正可取消的订单（12-09 + 3.5）：归属本人 + 待审核单/已通过活动单.
          同时取回 user_id/service_id：CANCELLED 事件必须按订单真实 serviceId 发布，
          不能拿 orderId 顶替（3.5.1）。
          FOR UPDATE（3.5.2）：在取消事务内对命中的 item 行加写锁意向，
@@ -235,7 +235,7 @@
           AND item.manage_status IN (#{pendingCode}, #{approvedCode})
     </update>
 
-    <!-- 管理员强制完结（3.4 僵尸单兜底）：待审核/已通过单置为已完成。
+    <!-- 管理员强制完结（3.4 僵尸单兜底）：待审核/已通过单置为已完成.
          用于清理 autoCompleteExpired 无法自动覆盖的僵尸单
          （end_time 为 NULL 且 services.end_date 也为 NULL 的长期有效通用单）。
          容量型单（四资源外键全空）回补 booked_count，否则名额被永久占死；
@@ -256,7 +256,7 @@
           AND item.manage_status IN (#{pendingCode}, #{approvedCode})
     </update>
 
-    <!-- P1-06：超时候审单自动拒绝并释放资源。
+    <!-- P1-06：超时候审单自动拒绝并释放资源.
          背景：老师不审、用户也不取消的待审咨询单，下单时已把 time_slot.available 置 0，
          会永久锁住该时段；待审的教室/设备单则永久计入 overlap，后来者永远看到"冲突"。
          而自动完结任务只扫「已通过」，待审单永远等不到清理 → 资源被僵尸单慢慢锁死。
@@ -267,7 +267,7 @@
          注意：只处理「待审核」且创建时间已超过 staleHours 的单，
          不影响刚提交、正在等待审核的正常单。 -->
 
-    <!-- 自动拒绝前置查询：选出本次将被拒绝的订单引用，供任务层发布事件。WHERE 与更新条件一致 -->
+    <!-- 自动拒绝前置查询：选出本次将被拒绝的订单引用，供任务层发布事件.WHERE 与更新条件一致 -->
     <select id="selectStalePendingForAutoReject"
             resultType="com.laoliu.cas.appointment.domain.view.BookingRef">
         SELECT i.order_id AS orderId, i.user_id AS userId, i.service_id AS serviceId
@@ -319,7 +319,7 @@
           AND (capacity = -1 OR booked_count &lt; capacity)
     </update>
 
-    <!-- 释放库存：通用下单去重回滚时 -1（最低到 0）。
+    <!-- 释放库存：通用下单去重回滚时 -1（最低到 0）.
          取消/审核拒绝场景请用按订单维度的 releaseStockByOrderId，避免资源单误扣。 -->
     <update id="releaseStock">
         UPDATE services
@@ -339,7 +339,7 @@
           AND i.equipment_id IS NULL
     </update>
 
-    <!-- 释放单个预约单占用的咨询时段（审核拒绝时调用；仅咨询预约命中）。
+    <!-- 释放单个预约单占用的咨询时段（审核拒绝时调用；仅咨询预约命中）.
          available=0 才允许释放：停诊(-1)与本就可约(1)的时段不得被预约链路改动，
          防御异常/重复释放把已停诊时段"复活"。 -->
     <update id="releaseSlotByOrderId">
@@ -357,7 +357,7 @@
           AND manage_status IN (#{pendingCode}, #{approvedCode})
     </select>
 
-    <!-- 设备借用：幂等插入（同一用户同一设备同一窗口 dedupeSeconds 秒内待审核不重复）。
+    <!-- 设备借用：幂等插入（同一用户同一设备同一窗口 dedupeSeconds 秒内待审核不重复）.
          INSERT IGNORE 兜底唯一键冲突为 0 行，上层按重复提交处理。 -->
     <insert id="insertEquipmentBooking"
             useGeneratedKeys="true" keyProperty="item.orderId">
@@ -390,7 +390,7 @@
           AND end_time &gt; #{startTime}
     </select>
 
-    <!-- 到点自动完结：已通过的单置为已完成。
+    <!-- 到点自动完结：已通过的单置为已完成.
          两类完结依据：
          1) 有时段的预约（咨询/设备/教室）：slot_date 已过，或当天且 end_time 已过；
          2) 无时段的通用/活动预约：所属服务设置了 end_date（活动结束日期）且已过；
@@ -435,7 +435,7 @@
               )
     </update>
 
-    <!-- 教室时段预约：幂等插入（同一用户同一教室同一窗口 dedupeSeconds 秒内待审核不重复）。
+    <!-- 教室时段预约：幂等插入（同一用户同一教室同一窗口 dedupeSeconds 秒内待审核不重复）.
          INSERT IGNORE 兜底唯一键冲突为 0 行，上层按重复提交处理；
          同一服务的不同教室可各自下单（active_dedup 为 NULL，互不冲突）。 -->
     <insert id="insertRoomBooking"
@@ -532,7 +532,7 @@
         ORDER BY i.create_time DESC
     </select>
 
-    <!-- 教师：其名下咨询师(c.user_id=教师账号)档期的申请列表（可仅看某状态）。
+    <!-- 教师：其名下咨询师(c.user_id=教师账号)档期的申请列表（可仅看某状态）.
          c.user_id 条件会把未挂咨询师的单自然排除，共用 LEFT JOIN 版本即可 -->
     <select id="getTeacherBookingsWithPage" resultMap="ServiceStatusResultMap">
         SELECT

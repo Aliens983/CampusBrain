@@ -9,8 +9,8 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Value object representing a parsed document after extraction.
- * Contains clean text content and metadata extracted by the parser.
+ * 解析抽取后的文档值对象.
+ * 包含解析器提取的纯文本内容与元数据.
  * @author forever-king
  */
 @Getter
@@ -33,14 +33,14 @@ public class ParsedDocument {
     private Map<String, Object> metadata = new HashMap<>();
 
     /**
-     * Get a metadata value safely.
+     * 安全获取元数据字段值.
      */
     public Object getMetadataValue(String key) {
         return metadata != null ? metadata.get(key) : null;
     }
 
     /**
-     * Estimated character count.
+     * 估算的字符数.
      */
     public int getCharCount() {
         return content != null ? content.length() : 0;

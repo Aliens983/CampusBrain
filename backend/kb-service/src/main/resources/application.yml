@@ -1,5 +1,5 @@
 # ============================================================
-# Knowledge Base Platform — Application Configuration
+# 知识库平台 —— 应用配置
 # ============================================================
 
 # 与网关共享的内网签名密钥（校验 X-Internal-Sign）
@@ -22,12 +22,12 @@ spring:
         # Nacos 开启鉴权时由 NACOS_USERNAME/NACOS_PASSWORD 注入；未开启时留空即可
         username: ${NACOS_USERNAME:}
         password: ${NACOS_PASSWORD:}
-    # Feign 超时：默认是连接 10s / 读取 60s。
+    # Feign 超时：默认是连接 10s / 读取 60s.
     # 预约确认链路是「SSE → LLM → Feign → CAS」，60s 的读超时在 SSE 场景根本等不到结果，
-    # 只会让 Tomcat 线程一直挂到容器超时；这里按交互式操作收紧。
+    # 只会让 Tomcat 线程一直挂到容器超时；这里按交互式操作收紧.
     openfeign:
       # 启用 Feign 熔断器支持：否则 @FeignClient 上配置的 fallbackFactory 不会生效，
-      # CAS 不可用时调用方会一直等到读超时（8s），SSE 链路被慢调用占满。
+      # CAS 不可用时调用方会一直等到读超时（8s），SSE 链路被慢调用占满.
       circuitbreaker:
         enabled: true
       client:
@@ -40,15 +40,15 @@ spring:
             connect-timeout: 3000
             read-timeout: 8000
   # SSE 问答是异步请求：不配的话回落到容器默认（Tomcat 30s），
-  # 而 LLM 与 Feign 的超时都大于 30s，回答稍长就会被容器掐断，前端只拿到半截答案。
+  # 而 LLM 与 Feign 的超时都大于 30s，回答稍长就会被容器掐断，前端只拿到半截答案.
   mvc:
     async:
       request-timeout: 120s
 
   # 不在 jar 内写死 spring.profiles.active：容器由 SPRING_PROFILES_ACTIVE=docker 注入，
-  # 本地开发 source scripts/load-env.sh 时默认 dev（见脚本）。未指定时走 default（INFO 日志）。
+  # 本地开发 source scripts/load-env.sh 时默认 dev（见脚本）.未指定时走 default（INFO 日志）.
 
-  # ---------- MySQL Datasource ----------
+  # ---------- MySQL 数据源 ----------
   datasource:
     url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3307}/knowledge_base?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&allowMultiQueries=true&allowPublicKeyRetrieval=true
     username: ${DB_USERNAME:root}
@@ -61,7 +61,7 @@ spring:
       max-lifetime: 1200000
       connection-timeout: 30000
 
-  # ---------- Redis ----------
+  # ---------- Redis 缓存 ----------
   data:
     redis:
       host: ${REDIS_HOST:localhost}
@@ -75,7 +75,7 @@ spring:
           max-idle: 8
           min-idle: 4
 
-  # ---------- RabbitMQ ----------
+  # ---------- RabbitMQ 消息队列 ----------
   rabbitmq:
     host: ${RABBITMQ_HOST:localhost}
     port: ${RABBITMQ_PORT:5672}
@@ -84,9 +84,9 @@ spring:
     listener:
       simple:
         # 消费端并发：并发数 3、最多扩展 5（1.7：注释口径与值对齐）；单文档的
-        # embedding 批次另在 embeddingExecutor（默认 4 线程）内并发。
+        # embedding 批次另在 embeddingExecutor（默认 4 线程）内并发.
         # prefetch 从 1 提到 2：消费者处理当前大文档时可预取下一条，减少队列空转，
-        # 同时避免预取过多把大文档批量压在单个消费者本地。
+        # 同时避免预取过多把大文档批量压在单个消费者本地.
         concurrency: 3
         max-concurrency: 5
         prefetch: 2
@@ -95,14 +95,14 @@ spring:
           initial-interval: 3000ms
           max-attempts: 3
 
-  # ---------- File Upload ----------
+  # ---------- 文件上传 ----------
   servlet:
     multipart:
       enabled: true
       max-file-size: 50MB
       max-request-size: 100MB
 
-  # ---------- Jackson ----------
+  # ---------- Jackson 序列化 ----------
   jackson:
     date-format: yyyy-MM-dd HH:mm:ss
     time-zone: Asia/Shanghai
@@ -110,7 +110,7 @@ spring:
     serialization:
       write-dates-as-timestamps: false
 
-  # ---------- Flyway ----------
+  # ---------- Flyway 数据库迁移 ----------
   flyway:
     enabled: true
     locations: classpath:db/migration
@@ -122,15 +122,15 @@ spring:
     # 避免误设 APP_DB_RESET_ON_STARTUP 就无声清空生产库
     clean-disabled: ${FLYWAY_CLEAN_DISABLED:true}
 
-  # ---------- Graceful Shutdown ----------
+  # ---------- 优雅停机 ----------
   lifecycle:
     timeout-per-shutdown-phase: 30s
 
-# ---------- Server ----------
+# ---------- 服务端 ----------
 server:
   port: 8081
-  # 与 CAS 一致：服务自带完整上下文前缀，网关原样转发、不剥前缀。
-  # Controller 一律映射相对路径（/qa、/documents、/health），外部访问路径为 /api/v1/kb/**。
+  # 与 CAS 一致：服务自带完整上下文前缀，网关原样转发、不剥前缀.
+  # Controller 一律映射相对路径（/qa、/documents、/health），外部访问路径为 /api/v1/kb/**.
   servlet:
     context-path: /api/v1/kb
   shutdown: graceful
@@ -140,7 +140,7 @@ server:
     enabled: true
     mime-types: text/plain,text/html,text/css,application/json,text/event-stream
 
-# ---------- MyBatis-Plus ----------
+# ---------- MyBatis-Plus 配置 ----------
 mybatis-plus:
   configuration:
     map-underscore-to-camel-case: true
@@ -151,13 +151,13 @@ mybatis-plus:
       id-type: auto
   mapper-locations: classpath*:/mapper/**/*.xml
 
-# ---------- Elasticsearch ----------
+# ---------- Elasticsearch 搜索引擎 ----------
 elasticsearch:
   host: ${ES_HOST:localhost}
   port: ${ES_PORT:9200}
   index-name: kb_documents
 
-# ---------- Qdrant Vector Database ----------
+# ---------- Qdrant 向量数据库 ----------
 qdrant:
   host: ${QDRANT_HOST:localhost}
   port: ${QDRANT_PORT:6334}
@@ -168,7 +168,7 @@ qdrant:
   vector-size: 1024
   distance: Cosine
 
-# ---------- LangChain4j / LLM ----------
+# ---------- LangChain4j / LLM 大模型 ----------
 # Chat 用 DeepSeek，Embedding 用硅基流动（不同服务，key 分开）
 langchain4j:
   openai:
@@ -197,13 +197,13 @@ llm:
     # 未配置 SILICONFLOW_API_KEY 时才向后兼容复用 EMBEDDING_API_KEY（同账号 key 可用于 chat）
     siliconflow-api-key: ${SILICONFLOW_API_KEY:${EMBEDDING_API_KEY:}}
 
-# ---------- Chunking Strategy ----------
+# ---------- 分块策略 ----------
 chunking:
   default-size: 512
   default-overlap: 50
   strategy: sliding_window     # Options: fixed_size | sliding_window | semantic
 
-# ---------- Retrieval Strategy ----------
+# ---------- 检索策略 ----------
 retrieval:
   top-k-keyword: 10
   top-k-vector: 10
@@ -211,7 +211,7 @@ retrieval:
   similarity-threshold: 0.7
   rrf-k: 60                    # RRF constant k value
 
-# ---------- Actuator ----------
+# ---------- Actuator 监控 ----------
 management:
   # Actuator 独立管理端口：业务 8081 上不再暴露任何 /actuator 端点，
   # Prometheus 走容器内网 9102（compose 不发布到宿主机），无需放开安全链
@@ -238,7 +238,7 @@ management:
     tags:
       application: ${spring.application.name}
 
-# ---------- Resilience4j Circuit Breaker ----------
+# ---------- Resilience4j 熔断器 ----------
 resilience4j:
   circuitbreaker:
     instances:
@@ -260,9 +260,9 @@ resilience4j:
 # ---------- 问答缓存 ----------
 kb:
   cache:
-    # 开关同时控制精确缓存（Caffeine+Redis）与语义缓存（向量相似度 0.95）。
+    # 开关同时控制精确缓存（Caffeine+Redis）与语义缓存（向量相似度 0.95）.
     # 仅纯知识类问题（未命中预约意图且会话无预约槽位、本地资料有命中）读写缓存；
-    # 余量/档期/我的预约等实时数据绝不缓存。预约变更事件会整体淘汰存量缓存。
+    # 余量/档期/我的预约等实时数据绝不缓存.预约变更事件会整体淘汰存量缓存.
     enabled: ${KB_CACHE_ENABLED:true}
     # 语义缓存（Qdrant 独立 collection，12-02）
     semantic-collection: ${KB_SEMANTIC_CACHE_COLLECTION:qa_semantic_cache}
@@ -312,14 +312,14 @@ kb:
   # 内存知识图谱（12-10；中期落图存储后移除）
   graph:
     # 构建总开关，默认关闭：开启后文档入库会对每个分块同步调用一次 LLM 做实体抽取，
-    # 大文档意味着数十~上百次串行付费调用，且与在线问答共用 llmService 熔断器。
-    # 关闭时检索退化为普通混合检索（图谱为空，expandQuery 返回空集）。
+    # 大文档意味着数十~上百次串行付费调用，且与在线问答共用 llmService 熔断器.
+    # 关闭时检索退化为普通混合检索（图谱为空，expandQuery 返回空集）.
     enabled: ${KB_GRAPH_ENABLED:false}
     max-entities: ${KB_GRAPH_MAX_ENTITIES:50000}
     max-relations: ${KB_GRAPH_MAX_RELATIONS:200000}
   sse:
-    # 单实例同时在途的流式问答连接上限；超限新请求在响应建立前直接收到 503。
-    # 50 路并发 × 单轮约 30s ≈ 100 QPM 的持续吞吐，配合单用户频控与 boundedElastic 使用。
+    # 单实例同时在途的流式问答连接上限；超限新请求在响应建立前直接收到 503.
+    # 50 路并发 × 单轮约 30s ≈ 100 QPM 的持续吞吐，配合单用户频控与 boundedElastic 使用.
     max-concurrent: ${KB_SSE_MAX_CONCURRENT:50}
   embedding:
     # 单次 embedding API 请求携带的分块条数；文档内按此切批并发请求
@@ -327,7 +327,7 @@ kb:
     # 单文档内 embedding 批次的并发线程数（对模型 API 的并发预算）
     parallelism: ${KB_EMBEDDING_PARALLELISM:4}
 
-# ---------- App Config ----------
+# ---------- 应用配置 ----------
 app:
   file-storage-path: ${FILE_STORAGE_PATH:../file}
   security:
@@ -335,7 +335,7 @@ app:
     access-token-validity-seconds: 7200
     refresh-token-validity-seconds: 604800
 
-# ---------- SpringDoc / Knife4j ----------
+# ---------- SpringDoc / Knife4j 接口文档 ----------
 springdoc:
   swagger-ui:
     path: /swagger-ui.html
@@ -346,8 +346,8 @@ springdoc:
   group-configs:
     - group: default
       # 不能写 /api/**：context-path 是 /api/v1/kb，springdoc 按"不含 context-path 的
-      # servlet 路径"匹配，Controller 实际映射的是 /qa/**、/documents/**、/health/**。
-      # 写 /api/** 会过滤出空文档（打开 swagger 一个接口都看不到）。
+      # servlet 路径"匹配，Controller 实际映射的是 /qa/**、/documents/**、/health/**.
+      # 写 /api/** 会过滤出空文档（打开 swagger 一个接口都看不到）.
       paths-to-match: /qa/**,/documents/**,/health/**
   default-flat-param-object: true
 
@@ -358,7 +358,7 @@ knife4j:
     enable-swagger-models: true
     enable-footer: false
 
-# ---------- Logging ----------
+# ---------- 日志 ----------
 logging:
   pattern:
     # 5.2.1：[%X{traceId}] 与网关、CAS 对齐；traceId 由 TraceIdFilter

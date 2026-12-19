@@ -19,9 +19,9 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * Repository for Elasticsearch operations on document chunks.
+ * 文档分块的 Elasticsearch 操作仓储.
  * <p>
- * Used for keyword-based full-text search (BM25) in the hybrid retrieval pipeline.
+ * 在混合检索流水线中承担基于关键词的全文检索（BM25）.
  * </p>
  *
  * @author forever-king
@@ -39,7 +39,7 @@ public class EsDocumentRepository implements DocumentIndexCleaner {
     private String indexName;
 
     /**
-     * Bulk index a list of document chunks.
+     * 批量索引文档分块列表.
      */
     public void bulkIndex(List<EsDocumentEntity> documents) {
         BulkRequest.Builder bulkBuilder = new BulkRequest.Builder();
@@ -81,7 +81,7 @@ public class EsDocumentRepository implements DocumentIndexCleaner {
     }
 
     /**
-     * Keyword (BM25) search on document chunk content.
+     * 对文档分块内容执行关键词（BM25）检索.
      * 按归属过滤——可见 = 全局共享（ownerId 缺失/未知）OR 当前用户私有.
      *
      * @param ownerId 当前登录用户 ID；null 表示匿名/系统检索，仅返回共享文档
@@ -131,7 +131,7 @@ public class EsDocumentRepository implements DocumentIndexCleaner {
     }
 
     /**
-     * Delete a document chunk from ES by ID.
+     * 按 ID 从 ES 删除单个文档分块.
      */
     public void deleteByChunkId(String chunkId) {
         try {
@@ -142,7 +142,7 @@ public class EsDocumentRepository implements DocumentIndexCleaner {
     }
 
     /**
-     * Delete all chunks belonging to a document.
+     * 删除某文档的全部 chunk.
      */
     @Override
     public void deleteByDocumentId(String documentId) {

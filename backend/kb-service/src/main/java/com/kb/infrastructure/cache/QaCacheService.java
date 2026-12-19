@@ -45,7 +45,7 @@ public class QaCacheService {
             .expireAfterWrite(L1_TTL)
             .build();
 
-    /** L2 Redis TTL */
+    /** L2 级 Redis 过期时间（TTL） */
     private static final Duration REDIS_TTL = Duration.ofHours(1);
 
     /**

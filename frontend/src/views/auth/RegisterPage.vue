@@ -271,7 +271,7 @@ async function sendCode() {
 async function refreshCaptcha() {
   try {
     const response = await request.get('/captcha') as unknown as { uuid: string; imageUrl: string }
-    // 验证码图片使用与文件服务一致的同源 /uploads 路径。
+    // 验证码图片使用与文件服务一致的同源 /uploads 路径.
     const path = new URL(response.imageUrl).pathname.replace('/api/v1', '')
     captchaImage.value = path
   } catch {

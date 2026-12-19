@@ -4,34 +4,34 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * Domain interface for LLM-powered answer generation.
+ * LLM 回答生成的领域接口.
  * <p>
- * Supports both synchronous and streaming (SSE) response modes.
+ * 支持同步与流式（SSE）两种响应模式.
  * </p>
  * @author forever-king
  */
 public interface LlmService {
 
     /**
-     * Generate an answer synchronously.
+     * 同步生成回答.
      *
-     * @param query               the user's question
-     * @param retrievedDocs       relevant document chunks from retrieval
-     * @param conversationHistory previous messages in this session
-     * @return the generated answer text
+     * @param query               用户的问题
+     * @param retrievedDocs       检索返回的相关文档分块
+     * @param conversationHistory 当前会话的历史消息
+     * @return 生成的回答文本
      */
     String generateAnswer(String query, List<RetrievalResult> retrievedDocs,
                           List<ChatMessage> conversationHistory);
 
     /**
-     * Generate an answer with streaming (token-by-token via callback).
+     * 流式生成回答（通过回调逐 token 输出）.
      * 3 参版零业务调用，改 default 委托 4 参可取消版，避免“未实现即掩盖签名漂移”.
      *
-     * @param query               the user's question
-     * @param retrievedDocs       relevant document chunks from retrieval
-     * @param conversationHistory previous messages in this session
-     * @param tokenConsumer       callback invoked for each generated token
-     * @return the complete generated answer text
+     * @param query               用户的问题
+     * @param retrievedDocs       检索返回的相关文档分块
+     * @param conversationHistory 当前会话的历史消息
+     * @param tokenConsumer       每个生成 token 的回调
+     * @return 完整的生成回答文本
      */
     default String generateAnswerStreaming(String query, List<RetrievalResult> retrievedDocs,
                                            List<ChatMessage> conversationHistory,
@@ -48,14 +48,14 @@ public interface LlmService {
                                    Consumer<String> tokenConsumer, CancellationToken cancellationToken);
 
     /**
-     * Generate an answer with real-time tool (Function Calling) enhancement.
+     * 使用实时工具（Function Calling）增强生成回答.
      * LLM 可在回答时自主调用预约查询工具获取实时数据
      *
-     * @param query               the user's question
-     * @param retrievedDocs       relevant document chunks from retrieval
-     * @param conversationHistory previous messages in this session
-     * @param tokenConsumer       callback invoked with the generated answer
-     * @return the generated answer text
+     * @param query               用户的问题
+     * @param retrievedDocs       检索返回的相关文档分块
+     * @param conversationHistory 当前会话的历史消息
+     * @param tokenConsumer       接收生成回答的回调
+     * @return 生成的回答文本
      */
     default String generateAnswerWithTools(String query, List<RetrievalResult> retrievedDocs,
                                            List<ChatMessage> conversationHistory,
@@ -64,14 +64,14 @@ public interface LlmService {
     }
 
     /**
-     * Generate an answer with real-time tool (Function Calling) enhancement.
+     * 使用实时工具（Function Calling）增强生成回答.
      *
-     * @param query               the user's question
-     * @param retrievedDocs       relevant document chunks from retrieval
-     * @param conversationHistory previous messages in this session
-     * @param tokenConsumer       callback invoked with the generated answer
+     * @param query               用户的问题
+     * @param retrievedDocs       检索返回的相关文档分块
+     * @param conversationHistory 当前会话的历史消息
+     * @param tokenConsumer       接收生成回答的回调
      * @param contextHint         本轮已知的预约上下文（槽位摘要），用于帮助 LLM 正确填工具参数；无则传 null
-     * @return the generated answer text
+     * @return 生成的回答文本
      */
     String generateAnswerWithTools(String query, List<RetrievalResult> retrievedDocs,
                                    List<ChatMessage> conversationHistory,
@@ -89,9 +89,9 @@ public interface LlmService {
      * 本地资料库未检索到相关内容时的兜底回答：直接用大模型（DeepSeek）对话，
      * 不携带 RAG 上下文
      *
-     * @param query               the user's question
-     * @param conversationHistory previous messages in this session
-     * @return the generated answer text
+     * @param query               用户的问题
+     * @param conversationHistory 当前会话的历史消息
+     * @return 生成的回答文本
      */
     String generateAnswerDirect(String query, List<ChatMessage> conversationHistory);
 
@@ -113,7 +113,7 @@ public interface LlmService {
                                          CancellationToken cancellationToken);
 
     /**
-     * A simplified chat message for domain use (no LangChain4j dependency).
+     * 供领域层使用的简化聊天消息（不依赖 LangChain4j）.
      */
     record ChatMessage(String role, String content) {
         public static ChatMessage user(String content) {

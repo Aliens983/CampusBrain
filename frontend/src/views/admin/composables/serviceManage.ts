@@ -13,10 +13,10 @@ const CAMPUS_OPTIONS = [
 ]
 
 /**
- * 服务治理页逻辑：列表查询（服务端分页/筛选）、统计计数、编辑与新增。
+ * 服务治理页逻辑：列表查询（服务端分页/筛选）、统计计数、编辑与新增.
  * <p>
  * 原集中在 ServiceManage.vue（580 行）内，页面既管布局又管四个请求，
- * 这里收敛为单一 composable，页面只负责组装。
+ * 这里收敛为单一 composable，页面只负责组装.
  */
 export function useServiceManage() {
   // ===== 列表与筛选 =====

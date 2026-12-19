@@ -63,14 +63,14 @@ class EmailVerificationServiceImplTest {
         @Test
         @DisplayName("应当成功发送验证码")
         void shouldSendVerificationCodeSuccessfully() {
-            // Given
+            // 准备
             when(redisUtil.getVerificationCode(RATE_LIMIT_KEY)).thenReturn(null);
             codeGeneratorMock.when(CodeGenerator::generateCode).thenReturn(CODE);
 
-            // When
+            // 执行
             emailVerificationService.sendVerificationCode(EMAIL);
 
-            // Then
+            // 断言
             verify(redisUtil).setVerificationCode(REDIS_KEY, CODE, 300);
             verify(redisUtil).setVerificationCode(RATE_LIMIT_KEY, "1", 60);
             verify(emailService).sendEmail(eq(EMAIL), eq(SUBJECT), contains(CODE));
@@ -79,7 +79,7 @@ class EmailVerificationServiceImplTest {
         @Test
         @DisplayName("邮箱为空时应当抛出 EMAIL_NOT_PROVIDED 异常")
         void shouldThrowExceptionWhenEmailEmpty() {
-            // When & Then
+            // 执行并断言
             BusinessException exception = assertThrows(BusinessException.class,
                     () -> emailVerificationService.sendVerificationCode(null));
             assertEquals(UserErrorCode.EMAIL_NOT_PROVIDED.getCode(), exception.getCode());
@@ -95,10 +95,10 @@ class EmailVerificationServiceImplTest {
         @Test
         @DisplayName("发送频率限制时应当抛出 EMAIL_SEND_TOO_FREQUENTLY 异常")
         void shouldThrowExceptionWhenTooFrequent() {
-            // Given
+            // 准备
             when(redisUtil.getVerificationCode(RATE_LIMIT_KEY)).thenReturn("1");
 
-            // When & Then
+            // 执行并断言
             BusinessException exception = assertThrows(BusinessException.class,
                     () -> emailVerificationService.sendVerificationCode(EMAIL));
             assertEquals(UserErrorCode.EMAIL_SEND_TOO_FREQUENTLY.getCode(), exception.getCode());

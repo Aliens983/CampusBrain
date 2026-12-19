@@ -9,11 +9,11 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * No-operation reranker for MVP.
+ * MVP 阶段的空重排实现.
  * <p>
- * Simply returns the candidate list as-is, keeping the RRF scores.
- * Replace with CrossEncoderReranker when integrating a rerank model
- * (e.g., Jina Reranker API, bge-reranker-large, Cohere Rerank).
+ * 原样返回候选列表，保留 RRF 分数.
+ * 接入重排模型时可替换为 CrossEncoderReranker
+ * （例如 Jina Reranker API、bge-reranker-large、Cohere Rerank）.
  * </p>
  *
  * @author forever-king
@@ -28,7 +28,7 @@ public class NoOpReranker implements RerankerService {
             return List.of();
         }
 
-        // Sort by existing score (from RRF fusion)
+        // 按现有分数（来自 RRF 融合）排序
         candidates.sort(Comparator.comparingDouble(RetrievalResult::getScore).reversed());
 
         log.debug("Reranker (no-op): returning {} candidates", candidates.size());

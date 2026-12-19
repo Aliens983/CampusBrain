@@ -9,10 +9,10 @@ import java.time.LocalDateTime;
 import java.util.Map;
 
 /**
- * Document chunk entity.
+ * 文档分块实体.
  * <p>
- * A segment of document text after splitting, stored in both
- * MySQL (for reference) and Qdrant/ES (for vector/keyword search).
+ * 分块后的文档文本片段，同时存储于
+ * MySQL（用于引用展示）与 Qdrant/ES（用于向量/关键词检索）.
  * </p>
  * @author forever-king
  */
@@ -50,14 +50,14 @@ public class DocumentChunk {
     private LocalDateTime createdAt;
 
     /**
-     * Associate this chunk with a Qdrant point after vector storage.
+     * 向量写入后将当前分块关联到 Qdrant 点位.
      */
     public void assignQdrantId(String qdrantId) {
         this.qdrantId = qdrantId;
     }
 
     /**
-     * Get a metadata value by key.
+     * 按键获取元数据值.
      */
     public Object getMetadataValue(String key) {
         return metadata != null ? metadata.get(key) : null;

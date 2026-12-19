@@ -9,7 +9,7 @@ import org.springframework.context.annotation.Configuration;
 import java.time.Duration;
 
 /**
- * Qdrant vector database client configuration.
+ * Qdrant 向量数据库客户端配置.
  *
  * @author forever-king
  */

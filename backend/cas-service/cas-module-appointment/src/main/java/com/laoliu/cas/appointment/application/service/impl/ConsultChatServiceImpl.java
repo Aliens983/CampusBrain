@@ -161,7 +161,7 @@ public class ConsultChatServiceImpl implements ConsultChatService {
         return consultChatRepository.countTotalUnread(userId);
     }
 
-    // ------------------------------------------------------------------ helpers
+    // ------------------------------------------------------------------ 辅助方法
 
     private void requireChatRole(Integer role) {
         if (role == null) {

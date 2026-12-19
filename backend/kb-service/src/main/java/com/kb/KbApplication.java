@@ -7,11 +7,11 @@ import org.springframework.context.annotation.ComponentScan;
 import org.springframework.scheduling.annotation.EnableAsync;
 
 /**
- * Knowledge Base Platform — Main Application Entry
+ * 知识库平台 —— 应用启动入口
  *
- * <p>An enterprise-grade intelligent Q&A platform powered by RAG
- * (Retrieval-Augmented Generation), enabling semantic search and
- * precise answers over private enterprise documents.</p>
+ * <p>基于 RAG（检索增强生成）的企业级智能问答平台，
+ * 支持对私有企业文档进行语义搜索并给出
+ * 精准回答.</p>
  * @author forever-king
  */
 @SpringBootApplication

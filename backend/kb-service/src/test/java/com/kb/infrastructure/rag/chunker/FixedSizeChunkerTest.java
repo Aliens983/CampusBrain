@@ -13,7 +13,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Unit tests for {@link FixedSizeChunker}.
+ * {@link FixedSizeChunker} 的单元测试.
  * @author forever-king
  */
 @DisplayName("FixedSizeChunker 单元测试")

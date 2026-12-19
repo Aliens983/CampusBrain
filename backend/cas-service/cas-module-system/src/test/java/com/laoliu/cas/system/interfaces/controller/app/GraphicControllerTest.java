@@ -22,7 +22,7 @@ import static org.mockito.Mockito.when;
  * <p>
  * 背景：验证码生成频控此前取 X-Forwarded-For 首段，而 nginx 以
  * $proxy_add_x_forwarded_for 追加式透传，客户端自带值排在首位——频控可被
- * 轮换伪造头无限绕过。现改为信任 nginx 覆盖式设置的 X-Real-IP.
+ * 轮换伪造头无限绕过.现改为信任 nginx 覆盖式设置的 X-Real-IP.
  *
  * @author forever-king
  */

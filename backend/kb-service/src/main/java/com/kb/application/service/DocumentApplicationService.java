@@ -33,10 +33,10 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Application service for document lifecycle management.
+ * 文档生命周期管理的应用服务.
  * <p>
- * Coordinates the document upload workflow:
- * Local Disk → MySQL → RabbitMQ (after commit) → Async Processing
+ * 编排文档上传流程：
+ * 本地磁盘 → MySQL → RabbitMQ（事务提交后）→ 异步处理
  * </p>
  * @author forever-king
  */
@@ -94,14 +94,14 @@ public class DocumentApplicationService implements IDocumentApplicationService {
     private String fileStoragePath;
 
     /**
-     * Upload a document and trigger async processing.
+     * 上传文档并触发异步处理.
      * <p>
      * 顺序：先落盘 → 再写 DB（事务）→ 事务提交后才发 MQ.
      * 落盘之后任一步失败都补偿删除本地文件，避免无主文件；
      * MQ 在提交后发送，避免消费者在旧事务未提交时查不到文档行.
      *
-     * @param file the uploaded multipart file
-     * @return the created document ID
+     * @param file 上传的 multipart 文件
+     * @return 创建的文档 ID
      */
     @Override
     @Transactional
@@ -177,7 +177,7 @@ public class DocumentApplicationService implements IDocumentApplicationService {
     }
 
     /**
-     * Get document by ID（仅本人可访问）
+     * 按 ID 获取文档（仅本人可访问）
      */
     @Override
     public Document getDocument(Long id) {
@@ -271,7 +271,7 @@ public class DocumentApplicationService implements IDocumentApplicationService {
     }
 
     /**
-     * Get document processing status.
+     * 获取文档处理状态.
      */
     @Override
     public DocumentStatus getDocumentStatus(Long id) {

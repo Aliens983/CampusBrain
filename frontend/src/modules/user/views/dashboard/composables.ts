@@ -25,7 +25,7 @@ export interface DashboardTodo {
   path: string
 }
 
-/** 保持文件服务返回的同源 /uploads 路径。 */
+/** 保持文件服务返回的同源 /uploads 路径. */
 export { assetUrl }
 
 function bannerUrl(p: string) {

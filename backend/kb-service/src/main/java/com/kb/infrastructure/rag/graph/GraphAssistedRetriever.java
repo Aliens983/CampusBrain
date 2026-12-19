@@ -38,10 +38,10 @@ public class GraphAssistedRetriever {
      * @return 融合后的检索结果
      */
     public List<RetrievalResult> retrieve(String query, Long userId) {
-        // Step 1: 实体扩展
+        // 步骤 1: 实体扩展
         Set<String> expansions = kgService.expandQuery(query);
 
-        // Step 2: 构建增强查询（原始 query + 扩展实体作为关键词）
+        // 步骤 2: 构建增强查询（原始 query + 扩展实体作为关键词）
         String enhancedQuery = query;
         if (!expansions.isEmpty()) {
             String keywords = String.join(" ", expansions);
@@ -49,7 +49,7 @@ public class GraphAssistedRetriever {
             log.debug("Graph-assisted query: [{}] → [{}]", query, enhancedQuery);
         }
 
-        // Step 3: 委托标准混合检索（把 userId 透传下去）
+        // 步骤 3: 委托标准混合检索（把 userId 透传下去）
         return searchService.search(enhancedQuery, userId);
     }
 

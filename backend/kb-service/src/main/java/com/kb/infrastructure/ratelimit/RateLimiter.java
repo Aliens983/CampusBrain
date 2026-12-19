@@ -56,7 +56,7 @@ public class RateLimiter {
     /**
      * 检查是否允许访问
      *
-     * @param redisKey Redis Key
+     * @param redisKey Redis 键
      * @param permits 允许次数
      * @param seconds 时间窗口（秒）
      * @return true=允许，false=限流

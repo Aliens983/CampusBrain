@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * 输入区：问题输入 + 发送 + 反馈按钮。
- * 反馈必须带 Authorization，已由父组件经 fetchRaw 统一处理（此处只上报意图）。
+ * 输入区：问题输入 + 发送 + 反馈按钮.
+ * 反馈必须带 Authorization，已由父组件经 fetchRaw 统一处理（此处只上报意图）.
  */
 const props = defineProps<{
   /** 输入内容，双向绑定 */

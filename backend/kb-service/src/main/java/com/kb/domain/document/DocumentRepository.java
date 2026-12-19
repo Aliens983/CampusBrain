@@ -5,31 +5,31 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Repository interface for Document aggregate root.
- * Implemented in infrastructure layer with MyBatis-Plus.
+ * Document 聚合根的仓储接口.
+ * 由基础设施层使用 MyBatis-Plus 实现.
  * @author forever-king
  */
 public interface DocumentRepository {
 
     /**
-     * Save or update a document.
+     * 保存或更新文档.
      */
     Document save(Document document);
 
     /**
-     * Find a document by ID.
+     * 按 ID 查询文档.
      */
     Optional<Document> findById(Long id);
 
     /**
-     * Find documents with pagination, ordered by creation time descending.
-     * @param page 0-based page number
-     * @param size page size
+     * 分页查询文档，按创建时间倒序.
+     * @param page 从 0 开始的页码
+     * @param size 每页条数
      */
     List<Document> findAll(int page, int size);
 
     /**
-     * Find documents by processing status.
+     * 按处理状态查询文档.
      */
     List<Document> findByStatus(DocumentStatus status);
 
@@ -72,27 +72,27 @@ public interface DocumentRepository {
     List<Document> searchAllByTitle(String keyword, int page, int size);
 
     /**
-     * Update document status only.
+     * 仅更新文档状态.
      */
     void updateStatus(Long id, DocumentStatus status, String errorMsg);
 
     /**
-     * Update chunk count and set status to READY.
+     * 更新分块数量并将状态置为 READY.
      */
     void markReady(Long id, int chunkCount);
 
     /**
-     * Save chunk records in batch.
+     * 批量保存分块记录.
      */
     void saveChunks(List<DocumentChunk> chunks, Long documentId);
 
     /**
-     * Find chunks by document ID.
+     * 按文档 ID 查询分块.
      */
     List<DocumentChunk> findChunksByDocumentId(Long documentId);
 
     /**
-     * Delete a document and its chunks (cascade).
+     * 删除文档及其分块（级联）.
      */
     void delete(Long id);
 
@@ -102,12 +102,12 @@ public interface DocumentRepository {
     void deleteChunksByDocumentId(Long documentId);
 
     /**
-     * Count total documents.
+     * 统计文档总数.
      */
     long count();
 
     /**
-     * Count documents by status.
+     * 按状态统计文档数.
      */
     long countByStatus(DocumentStatus status);
 }

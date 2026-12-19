@@ -4,10 +4,11 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.io.Serial;
 import java.io.Serializable;
 
 /**
- * Message payload for asynchronous document processing.
+ * 异步文档处理的消息载荷.
  *
  * @author forever-king
  */
@@ -17,6 +18,7 @@ import java.io.Serializable;
 public class DocumentProcessingMessage implements Serializable {
 
     /** 序列化版本UID */
+    @Serial
     private static final long serialVersionUID = 1L;
 
     /** 待处理的文档ID */

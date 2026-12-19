@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 
 /**
- * Vector-based semantic retrieval via Qdrant approximate nearest neighbor search.
+ * 基于 Qdrant 近似最近邻搜索的向量语义检索.
  *
  * @author forever-king
  */
@@ -33,7 +33,7 @@ public class VectorRetriever {
     private double similarityThreshold;
 
     /**
-     * Convert query to embedding and search Qdrant for similar vectors.
+     * 将查询转换为向量并在 Qdrant 中检索相似向量.
      */
     /**
      * @param query   检索词
@@ -43,14 +43,14 @@ public class VectorRetriever {
      *                ownerId 必须由调用方显式传入，不能在池线程内取 SecurityContext.
      */
     public List<RetrievalResult> retrieve(String query, Long ownerId) {
-        // 1. Embed the query
+        // 1. 将查询向量化
         float[] queryVector = embeddingService.embed(query);
 
         // 2. Search Qdrant（带归属过滤）
         List<VectorStoreService.ScoredVector> results =
                 vectorStore.search(queryVector, topK, similarityThreshold, ownerId);
 
-        // 3. Map to domain results
+        // 3. 映射为领域结果
         return results.stream()
                 .map(sv -> RetrievalResult.builder()
                         .chunkId(sv.payload() != null

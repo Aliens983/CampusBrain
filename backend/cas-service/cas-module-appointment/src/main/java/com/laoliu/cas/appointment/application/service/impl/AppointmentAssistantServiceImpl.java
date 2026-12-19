@@ -339,7 +339,7 @@ public class AppointmentAssistantServiceImpl implements AppointmentAssistantServ
     @Override
     public AssistantBookingResult confirmDraft(Long userId, String draftId) {
         AssistantBookingDraft stored = loadDraft(userId, draftId);
-        // 并发/重试保护：原子占位确认流程。双击、EventSource 重连重发、客户端
+        // 并发/重试保护：原子占位确认流程.双击、EventSource 重连重发、客户端
         // 超时重试都会让同一草稿进入多个执行流；占位失败即说明已有人在确认中，
         // 直接拦下，避免同一草稿重复下单（或订单已生成却对外报告失败）
         if (!redisUtil.setIfAbsent(claimKey(userId, draftId), "1",
@@ -553,9 +553,9 @@ public class AppointmentAssistantServiceImpl implements AppointmentAssistantServ
                                                        AssistantBookingDraftRequest request) {
         // 分类白名单与通用下单（BookServiceImpl.bookService）保持一致：
         // 通用下单只承载容量型预约（当前仅活动报名），时段/资源型服务必须带
-        // 专用资源参数走对应校验分支。此处若不拦，草稿虽判有效，确认时必被
+        // 专用资源参数走对应校验分支.此处若不拦，草稿虽判有效，确认时必被
         // 下单链路以"需使用专用接口"拒绝，违背"草稿=可确认预览"的两段式契约；
-        // 未知/缺失分类一并 fail-closed，不允许生成无资源外键的空壳单。
+        // 未知/缺失分类一并 fail-closed，不允许生成无资源外键的空壳单.
         String code = category == null ? null : category.getCode();
         if (CategoryCode.EQUIPMENT.is(code)) {
             return invalid(service, category, "设备借用请提供设备ID、日期时段与数量后再预约");

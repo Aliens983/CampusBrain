@@ -56,15 +56,15 @@ class ServiceItemServiceImplTest {
         @Test
         @DisplayName("应当返回所有服务列表")
         void shouldReturnAllServices() {
-            // Given
+            // 准备
             ServiceItem service1 = buildService(SERVICE_ID_1, "自习室预约", "图书馆自习室", 1);
             ServiceItem service2 = buildService(SERVICE_ID_2, "心理咨询", "心理健康咨询", 1);
             when(serviceRepository.findAll()).thenReturn(List.of(service1, service2));
 
-            // When
+            // 执行
             List<ServiceItem> result = serviceService.getAllServices();
 
-            // Then
+            // 断言
             assertNotNull(result);
             assertEquals(2, result.size());
             assertEquals("自习室预约", result.get(0).getServiceName());
@@ -74,13 +74,13 @@ class ServiceItemServiceImplTest {
         @Test
         @DisplayName("没有服务时应当返回空列表")
         void shouldReturnEmptyListWhenNoServices() {
-            // Given
+            // 准备
             when(serviceRepository.findAll()).thenReturn(List.of());
 
-            // When
+            // 执行
             List<ServiceItem> result = serviceService.getAllServices();
 
-            // Then
+            // 断言
             assertNotNull(result);
             assertTrue(result.isEmpty());
         }
@@ -93,15 +93,15 @@ class ServiceItemServiceImplTest {
         @Test
         @DisplayName("应当只返回启用状态的服务")
         void shouldReturnOnlyAvailableServices() {
-            // Given
+            // 准备
             ServiceItem available1 = buildService(SERVICE_ID_1, "自习室预约", "图书馆自习室", 1);
             ServiceItem disabled = buildService(SERVICE_ID_2, "已下架服务", "已下架", 0);
             when(serviceRepository.findAll()).thenReturn(List.of(available1, disabled));
 
-            // When
+            // 执行
             List<ServiceItem> result = serviceService.getAvailableServices();
 
-            // Then
+            // 断言
             assertNotNull(result);
             assertEquals(1, result.size());
             assertEquals("自习室预约", result.get(0).getServiceName());
@@ -111,15 +111,15 @@ class ServiceItemServiceImplTest {
         @Test
         @DisplayName("所有服务都已禁用时应当返回空列表")
         void shouldReturnEmptyListWhenAllDisabled() {
-            // Given
+            // 准备
             ServiceItem disabled1 = buildService(SERVICE_ID_1, "已禁用1", "已禁用", 0);
             ServiceItem disabled2 = buildService(SERVICE_ID_2, "已禁用2", "已禁用", 0);
             when(serviceRepository.findAll()).thenReturn(List.of(disabled1, disabled2));
 
-            // When
+            // 执行
             List<ServiceItem> result = serviceService.getAvailableServices();
 
-            // Then
+            // 断言
             assertNotNull(result);
             assertTrue(result.isEmpty());
         }
@@ -132,14 +132,14 @@ class ServiceItemServiceImplTest {
         @Test
         @DisplayName("应当返回指定 ID 的服务")
         void shouldReturnServiceById() {
-            // Given
+            // 准备
             ServiceItem service = buildService(SERVICE_ID_1, "自习室预约", "图书馆自习室", 1);
             when(serviceRepository.findById(SERVICE_ID_1)).thenReturn(Optional.of(service));
 
-            // When
+            // 执行
             Optional<ServiceItem> result = serviceService.getServiceById(SERVICE_ID_1);
 
-            // Then
+            // 断言
             assertTrue(result.isPresent());
             assertEquals(SERVICE_ID_1, result.get().getServiceId());
             assertEquals("自习室预约", result.get().getServiceName());
@@ -148,13 +148,13 @@ class ServiceItemServiceImplTest {
         @Test
         @DisplayName("服务不存在时应当返回空 Optional")
         void shouldReturnEmptyOptionalWhenNotFound() {
-            // Given
+            // 准备
             when(serviceRepository.findById(SERVICE_ID_1)).thenReturn(Optional.empty());
 
-            // When
+            // 执行
             Optional<ServiceItem> result = serviceService.getServiceById(SERVICE_ID_1);
 
-            // Then
+            // 断言
             assertTrue(result.isEmpty());
         }
     }
@@ -166,15 +166,15 @@ class ServiceItemServiceImplTest {
         @Test
         @DisplayName("应当成功添加服务并返回 true")
         void shouldAddServiceSuccessfully() {
-            // Given
+            // 准备
             ServiceAddRequest request = buildServiceAddRequest("新服务", "新服务描述", 1);
             when(serviceCategoryRepository.findAll()).thenReturn(List.of(buildCategory()));
             when(serviceRepository.save(any(ServiceItem.class))).thenReturn(buildService(3L, "新服务", "新服务描述", 1));
 
-            // When
+            // 执行
             boolean result = serviceService.addService(request);
 
-            // Then
+            // 断言
             assertTrue(result);
             verify(serviceRepository).save(any(ServiceItem.class));
         }
@@ -182,15 +182,15 @@ class ServiceItemServiceImplTest {
         @Test
         @DisplayName("分类 ID 不存在（非法外键）时应当返回 false")
         void shouldReturnFalseWhenCategoryMissing() {
-            // Given
+            // 准备
             ServiceAddRequest request = buildServiceAddRequest("新服务", "新服务描述", 1);
             request.setCategoryId(999L); // 库里不存在的分类
             when(serviceCategoryRepository.findAll()).thenReturn(List.of(buildCategory()));
 
-            // When
+            // 执行
             boolean result = serviceService.addService(request);
 
-            // Then
+            // 断言
             assertFalse(result);
             verify(serviceRepository, never()).save(any(ServiceItem.class));
         }

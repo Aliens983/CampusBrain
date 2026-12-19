@@ -53,17 +53,17 @@ class CarouselServiceImplTest {
     @Test
     @DisplayName("1.5 未达上限：字节内容上传成功，sort 取最大值 + 1，默认启用")
     void shouldUploadAndSaveWhenBelowLimit() {
-        // Given：已有两张，sort 为 1、3（验证取最大而非 size）
+        // 准备：已有两张，sort 为 1、3（验证取最大而非 size）
         when(carouselRepository.findAllOrdered()).thenReturn(List.of(
                 Carousel.builder().id(1L).imageUrl("/u1.png").sort(1).enabled(1).build(),
                 Carousel.builder().id(2L).imageUrl("/u2.png").sort(3).enabled(1).build()));
         when(fileService.uploadFile(any(byte[].class), eq("a.png"), eq("carousel")))
                 .thenReturn("/uploads/carousel/xxx.png");
 
-        // When
+        // 执行
         Carousel saved = carouselService.add(new CarouselImage("a.png", new byte[]{1, 2, 3}));
 
-        // Then
+        // 断言
         assertEquals("/uploads/carousel/xxx.png", saved.getImageUrl());
         assertEquals(4, saved.getSort());
         assertEquals(1, saved.getEnabled());
@@ -73,14 +73,14 @@ class CarouselServiceImplTest {
     @Test
     @DisplayName("1.5 达到上限：抛 40030 CAROUSEL_LIMIT_EXCEEDED，不上传不落库")
     void shouldRejectWhenLimitReached() {
-        // Given：存量已达上限
+        // 准备：存量已达上限
         List<Carousel> existing = new ArrayList<>();
         for (long i = 1; i <= MAX_COUNT; i++) {
             existing.add(Carousel.builder().id(i).imageUrl("/u" + i + ".png").sort((int) i).enabled(1).build());
         }
         when(carouselRepository.findAllOrdered()).thenReturn(existing);
 
-        // When / Then
+        // 执行并断言
         BusinessException ex = assertThrows(BusinessException.class,
                 () -> carouselService.add(new CarouselImage("a.png", new byte[]{1})));
         assertEquals(40030, ex.getCode());
@@ -104,14 +104,14 @@ class CarouselServiceImplTest {
     @Test
     @DisplayName("2.11 删除存在的轮播图：先删库记录，再按记录 URL 清理物理文件")
     void shouldDeleteRecordAndThenPhysicalFile() {
-        // Given
+        // 准备
         Carousel carousel = Carousel.builder().id(7L).imageUrl("/uploads/carousel/old.png").sort(2).enabled(1).build();
         when(carouselRepository.findById(7L)).thenReturn(carousel);
 
-        // When
+        // 执行
         carouselService.delete(7L);
 
-        // Then
+        // 断言
         verify(carouselRepository).deleteById(7L);
         verify(fileService).deleteByUrl("/uploads/carousel/old.png");
     }

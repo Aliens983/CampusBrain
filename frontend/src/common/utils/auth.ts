@@ -1,11 +1,11 @@
 import type { UserRole } from '@/common/types'
 
 /**
- * 角色/用户信息归一化 —— 全项目唯一实现。
+ * 角色/用户信息归一化 —— 全项目唯一实现.
  *
  * 曾存在两份：src/utils/auth.ts（legacy）与本文件，逻辑不一致：
  * legacy 版用字符串匹配，normalizeRole(1) 会误判为 'user'（管理员被降级）；
- * 本版改为同时兼容数字(0/1/2/3)与字符串('admin'/'teacher'...)两种后端返回形态。
+ * 本版改为同时兼容数字(0/1/2/3)与字符串('admin'/'teacher'...)两种后端返回形态.
  */
 
 export function normalizeRole(role: unknown): UserRole {

@@ -53,14 +53,14 @@ class EmailServiceImplTest {
         @Test
         @DisplayName("应当成功发送邮件")
         void shouldSendEmailSuccessfully() {
-            // Given
+            // 准备
             when(environment.getProperty(SPRING_MAIL_USERNAME)).thenReturn(FROM);
             doNothing().when(javaMailSender).send(any(SimpleMailMessage.class));
 
-            // When
+            // 执行
             emailService.sendEmail(TO, SUBJECT, CONTENT);
 
-            // Then
+            // 断言
             verify(environment).getProperty(SPRING_MAIL_USERNAME);
             verify(javaMailSender).send(any(SimpleMailMessage.class));
         }
@@ -68,12 +68,12 @@ class EmailServiceImplTest {
         @Test
         @DisplayName("邮件发送失败时不应向上抛出异常（异步通知失败不影响主流程）")
         void shouldNotThrowWhenSendFails() {
-            // Given
+            // 准备
             when(environment.getProperty(SPRING_MAIL_USERNAME)).thenReturn(FROM);
             doThrow(new RuntimeException("SMTP connection failed"))
                     .when(javaMailSender).send(any(SimpleMailMessage.class));
 
-            // When & Then
+            // 执行并断言
             // 邮件是 @Async 旁路通知，发送失败仅记录日志，绝不能把异常抛回
             // 调用方（否则会让"审核通过"等主事务因邮件故障而回滚）.
             assertDoesNotThrow(() -> emailService.sendEmail(TO, SUBJECT, CONTENT));

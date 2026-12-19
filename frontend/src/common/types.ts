@@ -1,9 +1,9 @@
 /**
- * 统一类型定义 —— 全项目唯一真源。
+ * 统一类型定义 —— 全项目唯一真源.
  *
  * 收敛说明（2026-09-12）：此前类型分散在 types/index.ts 与 common/types.ts，
- * 且后者只是前者的转发壳（方向是反的）。现把真源迁到此处，
- * types/index.ts 反向转发，保证 common 层为唯一类型/数据层。
+ * 且后者只是前者的转发壳（方向是反的）.现把真源迁到此处，
+ * types/index.ts 反向转发，保证 common 层为唯一类型/数据层.
  */
 
 export type UserRole = 'user' | 'teacher' | 'admin' | 'super_admin'

@@ -31,9 +31,9 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 /**
- * Application service for the Q&A (RAG) workflow orchestration.
+ * 问答（RAG）流程编排的应用服务.
  * <p>
- * Online pipeline:
+ * 在线问答流水线：
  * <ol>
  *   <li>载入会话上下文（槽位 + 待确认动作）</li>
  *   <li>上下文感知改写：把追问补全成独立问题（"换成下沙校区呢？"）</li>
@@ -79,15 +79,15 @@ public class QaApplicationService implements IQaApplicationService {
     // ==================== 流式问答 ====================
 
     /**
-     * Execute a Q&A request with streaming response.
+     * 执行流式问答请求.
      *
-     * @param query       user's question
-     * @param sessionId   conversation session ID (auto-generated if empty)
-     * @param onToken     callback for each generated token (SSE push)
-     * @param onCitations callback with citation list after generation completes
-     * @param onMessageId callback with persisted assistant message id (for feedback)
-     * @param onEvent     callback for structured assistant events (slots / confirm / action)
-     * @return the complete answer text
+     * @param query       用户的问题
+     * @param sessionId   会话 ID（为空时自动生成）
+     * @param onToken     每个生成 token 的回调（SSE 推送）
+     * @param onCitations 生成完成后的引用列表回调
+     * @param onMessageId 已持久化的助手消息 ID 回调（用于反馈）
+     * @param onEvent     结构化助手事件回调（slots / confirm / action）
+     * @return 完整的回答文本
      */
     @Override
     public String askStreaming(String query, String sessionId,
@@ -138,25 +138,25 @@ public class QaApplicationService implements IQaApplicationService {
         try {
             session = chatSessionRepository.loadForUser(sid, userId);
 
-            // 会话上下文必须在 Step 0 之前绑定：待确认动作（确认/取消）在 Step 0 就会发起
+            // 会话上下文必须在 步骤 0 之前绑定：待确认动作（确认/取消）在 步骤 0 就会发起
             // Feign 调用，CasFeignConfig 靠 ChatContextHolder 透传真实用户 ID；此前上下文
-            // 到 Step 1 才设置，导致确认下单以服务身份(0)读取草稿，CAS 查不到 key 误报"已过期"
+            // 到 步骤 1 才设置，导致确认下单以服务身份(0)读取草稿，CAS 查不到 key 误报"已过期"
             ChatContextHolder.set(
                     new ChatContextHolder.ChatContext(sid, userId, session.slotsOrEmpty()));
 
-            // ---- Step 0: 上一轮遗留的"待确认动作"优先处理 ----
+            // ---- 步骤 0: 上一轮遗留的"待确认动作"优先处理 ----
             String handledAction = handlePendingBookingAction(query, sid, userId, session,
                     tokenCollector, onCitations, onMessageId, onEvent, startTime);
             if (handledAction != null) {
                 return handledAction;
             }
 
-            // ---- Step 1: 上下文感知改写（追问补全 + 槽位继承），并透传会话槽位给 @Tool ----
+            // ---- 步骤 1: 上下文感知改写（追问补全 + 槽位继承），并透传会话槽位给 @Tool ----
             RewriteOutcome outcome = rewriteWithContext(query, sid, userId, session);
             String rewritten = outcome.query();
             List<LlmService.ChatMessage> history = outcome.history();
 
-            // ---- Step 1.5: 纯知识类问题先查问答缓存 ----
+            // ---- 步骤 1.5: 纯知识类问题先查问答缓存 ----
             // 预约实时类（命中预约意图或会话已带槽位）一律不查不写，避免余量/档期过期；
             // 精确缓存未命中再查语义缓存（相似度阈值 0.95）.
             String cached = tryServeFromCache(query, rewritten, sid, userId, session,
@@ -165,13 +165,13 @@ public class QaApplicationService implements IQaApplicationService {
                 return cached;
             }
 
-            // ---- Step 2: 混合检索 + 重排（SSE 链路走图谱增强检索）----
+            // ---- 步骤 2: 混合检索 + 重排（SSE 链路走图谱增强检索）----
             List<RetrievalResult> reranked = pipeline.retrieveAndRerank(rewritten, true, userId);
 
-            // ---- Step 3: 保存用户消息 ----
+            // ---- 步骤 3: 保存用户消息 ----
             conversationRepository.save(sid, "user", query, userId);
 
-            // ---- Step 4: 生成回答（流式链路在客户端断连时抛 StreamCancelledException）----
+            // ---- 步骤 4: 生成回答（流式链路在客户端断连时抛 StreamCancelledException）----
             String fullAnswer = pipeline.generate(rewritten, reranked, history, session,
                     tokenCollector, cancellationToken);
             if (cancellationToken.isCancelled()) {
@@ -182,7 +182,7 @@ public class QaApplicationService implements IQaApplicationService {
             // 本地资料命中的知识类回答写缓存（精确 + 语义），预约/兜底类不写
             populateKnowledgeCacheIfApplicable(rewritten, session, reranked, fullAnswer, userId);
 
-            // ---- Step 5: 回读会话（工具可能更新了槽位与待确认草稿）+ 引用落库 + 回调 + 指标 ----
+            // ---- 步骤 5: 回读会话（工具可能更新了槽位与待确认草稿）+ 引用落库 + 回调 + 指标 ----
             return persistAndNotify(sid, userId, fullAnswer, reranked, session,
                     onCitations, onMessageId, onEvent, startTime);
 
@@ -228,7 +228,7 @@ public class QaApplicationService implements IQaApplicationService {
     // ==================== 同步问答 ====================
 
     /**
-     * Execute a Q&A request synchronously (non-streaming).
+     * 同步执行问答请求（非流式）.
      */
     @Override
     public String ask(String query, String sessionId) {
@@ -238,7 +238,7 @@ public class QaApplicationService implements IQaApplicationService {
         ChatSession session = chatSessionRepository.loadForUser(sid, userId);
 
         try {
-            // 与 SSE 链路同口径：Step 0 的待确认动作执行前先绑定会话上下文，
+            // 与 SSE 链路同口径：步骤 0 的待确认动作执行前先绑定会话上下文，
             // 保证 CasFeignConfig 在任何线程模型下都能透传真实用户 ID
             ChatContextHolder.set(
                     new ChatContextHolder.ChatContext(sid, userId, session.slotsOrEmpty()));
@@ -296,7 +296,7 @@ public class QaApplicationService implements IQaApplicationService {
     // ==================== 其余接口 ====================
 
     /**
-     * Get conversation history for a session.
+     * 获取会话的对话历史.
      * 归属校验：仅返回当前登录用户自己的消息；他人会话一律返回空，
      * 不暴露会话是否存在.
      */
@@ -316,7 +316,7 @@ public class QaApplicationService implements IQaApplicationService {
     }
 
     /**
-     * Record user feedback on an answer.
+     * 记录用户对回答的反馈.
      * 归属校验：消息必须属于当前登录用户，否则按"不存在或无权操作"拒绝.
      */
     @Override
@@ -358,7 +358,7 @@ public class QaApplicationService implements IQaApplicationService {
     }
 
     /**
-     * Step 0：处理上一轮遗留的"待确认预约动作".
+     * 步骤 0：处理上一轮遗留的"待确认预约动作".
      * 返回非 null 表示已代为处理完成（确认/取消已执行），调用方直接返回该结果；
      * null 表示继续主线（草稿已过期则清掉，转移话题则丢弃旧草稿）.
      */
@@ -392,7 +392,7 @@ public class QaApplicationService implements IQaApplicationService {
     }
 
     /**
-     * Step 1：上下文感知改写（追问补全 + 槽位继承），并透传会话槽位给 @Tool 回退使用.
+     * 步骤 1：上下文感知改写（追问补全 + 槽位继承），并透传会话槽位给 @Tool 回退使用.
      */
     private RewriteOutcome rewriteWithContext(String query, String sid, Long userId, ChatSession session) {
         List<LlmService.ChatMessage> history = pipeline.loadHistory(sid, userId);
@@ -408,7 +408,7 @@ public class QaApplicationService implements IQaApplicationService {
     }
 
     /**
-     * Step 1.5：纯知识类问题先查问答缓存（精确 + 语义）.
+     * 步骤 1.5：纯知识类问题先查问答缓存（精确 + 语义）.
      * 命中返回缓存答案；未命中返回 null 并记录 miss 指标.预约实时类由
      * isKnowledgeOnlyQuery 排除（命中预约意图或会话已带槽位一律不查不写）.
      */
@@ -442,7 +442,7 @@ public class QaApplicationService implements IQaApplicationService {
     }
 
     /**
-     * Step 5：回读会话（工具可能更新了槽位与待确认草稿）、引用落库、前端回调与指标收尾.
+     * 步骤 5：回读会话（工具可能更新了槽位与待确认草稿）、引用落库、前端回调与指标收尾.
      */
     private String persistAndNotify(String sid, Long userId, String fullAnswer,
                                     List<RetrievalResult> reranked, ChatSession session,
@@ -452,7 +452,7 @@ public class QaApplicationService implements IQaApplicationService {
                                     long startTime) {
         // 只接受归属本用户的会话快照：find 不做归属校验，若在 sessionId 冒用窗口
         // 拿到他人会话，会把对方的槽位/待确认草稿经 SSE 推给当前用户，并在 save 时
-        // 以对方身份回写。归属不一致时回退到 loadForUser 加载的隔离会话
+        // 以对方身份回写.归属不一致时回退到 loadForUser 加载的隔离会话
         ChatSession latest = chatSessionRepository.find(sid)
                 .filter(s -> userId != null && userId.equals(s.getUserId()))
                 .orElse(session);
@@ -483,7 +483,7 @@ public class QaApplicationService implements IQaApplicationService {
         return fullAnswer;
     }
 
-    // ========== Private Helpers ==========
+    // ========== 私有辅助方法 ==========
 
     /**
      * 每日请求计数：按自然日累计，TTL 25 小时保证次日零点后自动过期.

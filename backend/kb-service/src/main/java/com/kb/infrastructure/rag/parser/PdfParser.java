@@ -15,7 +15,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Parse PDF files using Apache Tika.
+ * 使用 Apache Tika 解析 PDF 文件.
  *
  * @author forever-king
  */
@@ -40,14 +40,14 @@ public class PdfParser implements DocumentParser, DocumentParserSpi {
 
             String content = handler.toString().trim();
 
-            // Extract metadata
+            // 提取元数据
             Map<String, Object> meta = new HashMap<>();
             meta.put("author", metadata.get("Author"));
             meta.put("creator", metadata.get("creator"));
             meta.put("pageCount", parsePageCount(metadata.get("xmpTPg:NPages")));
             meta.put("creationDate", metadata.get("Creation-Date"));
 
-            // Extract title
+            // 提取标题
             String title = metadata.get("title");
             if (title == null || title.isEmpty()) {
                 title = fileName != null && fileName.contains(".")
@@ -70,7 +70,7 @@ public class PdfParser implements DocumentParser, DocumentParserSpi {
         }
     }
 
-    // ===== DocumentParserSpi methods =====
+    // ===== DocumentParserSpi 接口方法 =====
 
     @Override
     public Set<String> supportedExtensions() {

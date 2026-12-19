@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.*;
 
 /**
- * Unit tests for {@link Document} aggregate root — state transitions.
+ * {@link Document} 聚合根状态流转的单元测试.
  * @author forever-king
  */
 @DisplayName("Document 聚合根状态机测试")

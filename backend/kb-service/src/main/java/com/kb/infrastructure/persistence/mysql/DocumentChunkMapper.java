@@ -10,7 +10,7 @@ import org.apache.ibatis.annotations.Select;
 import java.util.List;
 
 /**
- * MyBatis-Plus mapper for document_chunk table.
+ * document_chunk 表的 MyBatis-Plus Mapper.
  *
  * @author forever-king
  */

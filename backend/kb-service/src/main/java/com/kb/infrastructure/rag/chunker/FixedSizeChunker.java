@@ -11,12 +11,12 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Fixed-size chunking strategy with intelligent break-point detection.
+ * 带智能断点检测的固定大小分块策略.
  * <p>
- * Splits text into chunks of approximately {@code chunkSize} characters,
- * with {@code overlap} characters of context shared between adjacent chunks.
- * Tries to break at natural boundaries (sentence endings, line breaks)
- * rather than mid-word.
+ * 将文本切分为约 {@code chunkSize} 个字符的分块，
+ * 相邻分块之间保留 {@code overlap} 个字符的上下文重叠.
+ * 尽量在自然边界处断开（句末、换行），
+ * 而不是在单词中间切断.
  * </p>
  *
  * @author forever-king
@@ -46,7 +46,7 @@ public class FixedSizeChunker implements ChunkStrategy {
         while (start < text.length()) {
             int end = Math.min(start + chunkSize, text.length());
 
-            // If we're not at the end, try to find a natural break point
+            // 如果还没到文本末尾，尝试寻找自然断点
             if (end < text.length()) {
                 end = findBestBreakPoint(text, end);
             }
@@ -82,45 +82,45 @@ public class FixedSizeChunker implements ChunkStrategy {
     }
 
     /**
-     * Search near the ideal end position for the best natural break point.
-     * Priority: paragraph break > line break > sentence end > comma > space.
+     * 在理想结束位置附近寻找最佳自然断点.
+     * 优先级：段落分隔 > 换行 > 句末 > 逗号 > 空格.
      */
     private int findBestBreakPoint(String text, int idealEnd) {
         int searchStart = Math.max(0, idealEnd - 100);
         int searchEnd = Math.min(text.length(), idealEnd + 50);
         String window = text.substring(searchStart, searchEnd);
 
-        // Priority 1: Double line break (paragraph)
+        // 优先级 1：两个连续换行（段落）
         int best = window.lastIndexOf("\n\n");
         if (best >= 20) return searchStart + best + 2;
 
-        // Priority 2: Single line break
+        // 优先级 2：单个换行
         best = window.lastIndexOf("\n");
         if (best >= 20) return searchStart + best + 1;
 
-        // Priority 3: Chinese period
+        // 优先级 3：中文句号
         best = window.lastIndexOf("。");
         if (best >= 20) return searchStart + best + 1;
 
-        // Priority 4: English period + space
+        // 优先级 4：英文句点 + 空格
         best = window.lastIndexOf(". ");
         if (best >= 20) return searchStart + best + 2;
 
-        // Priority 5: Comma
+        // 优先级 5：逗号
         best = window.lastIndexOf("，");
         if (best >= 20) return searchStart + best + 1;
 
-        // Fallback: use the ideal end
+        // 兜底：直接使用理想结束位置
         return idealEnd;
     }
 
     /**
-     * Rough token estimation.
-     * Chinese characters ~0.5 tokens each, English words ~1.3 tokens each.
+     * 粗略估算 Token 数量.
+     * 中文字符约 0.5 token/字，英文单词约 1.3 token/词.
      */
     private int estimateTokens(String text) {
         if (text == null || text.isEmpty()) return 0;
-        // Simplified: count Chinese chars + English word count
+        // 简化估算：统计中文字符数 + 英文单词数
         int chineseChars = 0;
         int englishWords = 0;
         for (char c : text.toCharArray()) {

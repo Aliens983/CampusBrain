@@ -39,7 +39,7 @@ class RoleServiceImplTest {
         roleService = new RoleServiceImpl(userRepository);
     }
 
-    // ======================== getRoleByUserId ========================
+    // ======================== 按用户 ID 查询角色（getRoleByUserId） ========================
 
     @Nested
     @DisplayName("获取用户角色 - getRoleByUserId")
@@ -95,7 +95,7 @@ class RoleServiceImplTest {
         }
     }
 
-    // ======================== setRoleById ========================
+    // ======================== 按用户 ID 设置角色（setRoleById） ========================
 
     @Nested
     @DisplayName("设置用户角色 - setRoleById")
