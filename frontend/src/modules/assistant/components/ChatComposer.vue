@@ -1,109 +1,166 @@
+<template>
+  <footer class="chat-composer">
+    <div class="composer-inner">
+      <div class="composer-box" :class="{ 'is-disabled': props.streaming }">
+        <el-input
+          :model-value="props.modelValue"
+          type="textarea"
+          :autosize="{ minRows: 2, maxRows: 6 }"
+          resize="none"
+          :disabled="props.streaming"
+          placeholder="给 AI 助手发送消息，例如：帮我预约勤园6号楼明天第一节课…"
+          @update:model-value="emit('update:modelValue', $event as string)"
+          @keydown.enter.exact.prevent="onEnter"
+        />
+        <div class="composer-bar">
+          <div class="composer-tags">
+            <span class="cap-pill">知识库问答</span>
+            <span class="cap-pill">实时预约</span>
+          </div>
+          <button
+            v-if="props.streaming"
+            type="button"
+            class="send-circle is-stop"
+            title="停止生成"
+            @click="emit('stop')"
+          >
+            <span class="stop-square" />
+          </button>
+          <button
+            v-else
+            type="button"
+            class="send-circle"
+            :disabled="!props.modelValue.trim()"
+            title="发送"
+            @click="emit('send')"
+          >
+            <el-icon :size="17"><Top /></el-icon>
+          </button>
+        </div>
+      </div>
+      <p class="composer-hint">内容由 AI 生成，重要信息请核对 · Enter 发送，Shift+Enter 换行</p>
+    </div>
+  </footer>
+</template>
+
 <script setup lang="ts">
-/**
- * 输入区：问题输入 + 发送 + 反馈按钮.
- * 反馈必须带 Authorization，已由父组件经 fetchRaw 统一处理（此处只上报意图）.
- */
+import { Top } from '@element-plus/icons-vue'
+
 const props = defineProps<{
-  /** 输入内容，双向绑定 */
   modelValue: string
   streaming: boolean
-  canFeedback: boolean
 }>()
 
 const emit = defineEmits<{
   (e: 'update:modelValue', value: string): void
   (e: 'send'): void
-  (e: 'feedback', type: 'like' | 'dislike'): void
+  (e: 'stop'): void
 }>()
-</script>
 
-<template>
-  <footer class="chat-composer">
-    <div class="qa-input">
-      <el-input
-        :model-value="props.modelValue"
-        type="textarea"
-        :autosize="{ minRows: 1, maxRows: 5 }"
-        resize="none"
-        placeholder="输入你的问题，按 Enter 发送"
-        :disabled="props.streaming"
-        clearable
-        @update:model-value="emit('update:modelValue', $event as string)"
-        @keydown.enter.exact.prevent="emit('send')"
-      />
-      <el-button
-        type="primary"
-        class="qa-input__btn"
-        :loading="props.streaming"
-        @click="emit('send')"
-      >
-        {{ props.streaming ? '生成中…' : '发送' }}
-      </el-button>
-    </div>
-    <div class="composer-hint">
-      <span>回答由知识库与实时数据生成，请核对重要信息</span>
-      <template v-if="props.canFeedback">
-        <el-button text size="small" @click="emit('feedback', 'like')">有帮助</el-button>
-        <el-button text size="small" @click="emit('feedback', 'dislike')">没帮助</el-button>
-      </template>
-    </div>
-  </footer>
-</template>
+function onEnter() {
+  if (!props.modelValue.trim() || props.streaming) return
+  emit('send')
+}
+</script>
 
 <style scoped>
 .chat-composer {
   flex-shrink: 0;
-  padding: 16px clamp(18px, 7vw, 110px) 18px;
-  border-top: 1px solid var(--line);
-  background: var(--surface);
+  padding: 8px 24px 14px;
+  background: #ffffff;
 }
 
-.qa-input {
+.composer-inner {
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.composer-box {
+  padding: 12px 16px 10px;
+  border: 1px solid #cfdcec;
+  border-radius: 18px;
+  background: #ffffff;
+  box-shadow: 0 6px 24px -12px rgba(0, 91, 172, 0.16);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.composer-box:focus-within {
+  border-color: #005bac;
+  box-shadow: 0 8px 28px -12px rgba(0, 91, 172, 0.24);
+}
+
+.composer-box.is-disabled {
+  background: #fafbfc;
+}
+
+.composer-box :deep(.el-textarea__inner) {
+  padding: 2px 0;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  font-family: var(--font-sans);
+  font-size: 14.5px;
+  line-height: 1.65;
+  color: #1f2937;
+}
+
+.composer-bar {
   display: flex;
-  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
 }
 
-.qa-input .el-input {
-  flex: 1;
+.composer-tags {
+  display: flex;
+  gap: 6px;
 }
 
-.qa-input .el-textarea :deep(.el-textarea__inner) {
-  min-height: 44px !important;
-  padding: 12px 14px;
-  border-radius: var(--radius-sm);
+.cap-pill {
+  padding: 2px 8px;
+  border-radius: 5px;
+  background: #f4f6f9;
+  color: #8a94a6;
+  font-size: 11px;
 }
 
-.qa-input__btn {
-  flex-shrink: 0;
-  min-width: 96px;
-  margin: 0;
-  border-radius: var(--radius-sm);
+.send-circle {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 10px;
+  background: #005bac;
+  color: #ffffff;
+  cursor: pointer;
+  transition: background-color 0.16s ease, opacity 0.16s ease;
+}
+
+.send-circle:hover:not(:disabled) {
+  background: #004b8d;
+}
+
+.send-circle:disabled {
+  background: #c9d6e5;
+  cursor: not-allowed;
+}
+
+.send-circle.is-stop {
+  background: #1f2937;
+}
+
+.stop-square {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: #ffffff;
 }
 
 .composer-hint {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-top: 7px;
-  color: var(--ink-4);
-  font-size: 10.5px;
-}
-
-.composer-hint > span {
-  margin-right: auto;
-}
-
-.composer-hint .el-button {
-  padding: 2px 5px;
-}
-
-@media (max-width: 720px) {
-  .chat-composer {
-    padding: 12px 14px;
-  }
-
-  .composer-hint > span {
-    display: none;
-  }
+  margin: 8px 0 0;
+  text-align: center;
+  font-size: 11.5px;
+  color: #a0a8b8;
 }
 </style>

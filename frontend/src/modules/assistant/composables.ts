@@ -39,7 +39,7 @@ const SSE_WATCHDOG_MS = 120_000
  * 原集中在 QaPortal.vue（401 行）内，页面既管布局又管 SSE、会话持久化与文档管理，
  * 难以定位问题.这里按职责收敛为单一 composable，页面只负责组装组件.
  */
-export function useQaPortal() {
+export function useQaPortal(chatOnly = false) {
   const userStore = useUserStore()
   const isAdmin = computed(() => ['admin', 'super_admin'].includes(userStore.userInfo?.role || ''))
 
@@ -292,6 +292,20 @@ export function useQaPortal() {
     scrollToBottom()
   }
 
+  /** 用户主动点击「停止生成」：保留已生成内容或标记已停止，避免留下空白气泡壳 */
+  function stopUserStream() {
+    if (!streaming.value) return
+    const lastAi = [...messages.value].reverse().find(m => m.role === 'assistant')
+    if (lastAi) {
+      if (!lastAi.content || !lastAi.content.trim()) {
+        lastAi.content = '（已停止生成）'
+      } else if (!lastAi.content.includes('（已停止生成）')) {
+        lastAi.content += '\n\n*（已停止生成）*'
+      }
+    }
+    stopStream()
+  }
+
   function askQuestion() {
     const q = query.value.trim()
     if (!q || streaming.value) return
@@ -513,7 +527,7 @@ export function useQaPortal() {
   onMounted(async () => {
     // 分类中文名以后端字典为准（全局只拉一次，失败用兜底）
     void loadCategoryDictionary()
-    if (isAdmin.value) refreshDocuments()
+    if (isAdmin.value && !chatOnly) refreshDocuments()
     // 旧版本地会话列表是死链来源，清库后也不消失：进入页面一次性清除
     localStorage.removeItem(legacySessionsKey())
     // 会话列表以服务端为准，再决定恢复哪个上次打开的会话
@@ -540,7 +554,7 @@ export function useQaPortal() {
     // 会话
     onSwitchSession, startNewSession, sessionLabel, formatSessionDate, resetContext,
     // 问答
-    askQuestion, reply, onBodyScroll, recordFeedback,
+    askQuestion, reply, onBodyScroll, recordFeedback, stopStream, stopUserStream,
     // 文档
     refreshDocuments, deleteDocument, statusType, statusLabel, uploadFile
   }

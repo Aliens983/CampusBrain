@@ -20,7 +20,7 @@ Vue 3.4 · TypeScript 5.6 · Vite 5 · Element Plus 2.8 · Pinia（+ persistedst
 | `/bookings/:id` | 预约详情 | 单条详情 / 取消；咨询类提供「联系咨询老师」在线留言 |
 | `/chat` | 咨询消息 | 与咨询教师的会话列表（未读徽标）；也可从选咨询师卡片/预约详情发起 |
 | `/chat/:id` | 咨询沟通 | 单条会话，气泡消息，~3s 轮询接收新消息 |
-| `/assistant` | AI 助手 | KB 知识库问答（QaPortal）；对话按会话持久化，可新建/切换/回看历史；文档上传仅管理员 |
+| `/assistant` | AI 助手 | DeepSeek 风双栏 AI 对话（QaPortal + SessionSidebar 左栏会话列表 + ChatComposer 悬浮输入框/停止生成 + ChatMessage 裸排版与确认卡）；文档上传仅管理员（顶栏紧凑入口） |
 | `/profile` | 个人中心 | 资料编辑、**修改密码**（旧密码校验）、邮件通知偏好 |
 
 **教师端**（布局 `src/layout/TeacherLayoutShell.vue`，需教师角色，`/teacher/*`，登录即咨询师本人）
@@ -56,15 +56,15 @@ frontend/
 │   │   ├── user/              # 用户端：router + views/{dashboard,services,bookings,profile}
 │   │   ├── admin/             # 管理端：router（视图在 src/views/admin/*）
 │   │   ├── teacher/           # 教师端：router + views/{Review,Consultations} + composables
-│   │   ├── chat/              # 咨询沟通：ConversationList / ChatThread（学生端与教师端共用）
-│   │   └── assistant/views/QaPortal.vue   # AI 助手（/assistant 与 /admin/assistant 共用）
+│   │   ├── chat/              # 咨询消息：ConversationList（企业微信风双栏外壳，接管 /chat 与 /chat/:id）+ ChatThread（右侧内嵌聊天面板，两角色共用）
+│   │   └── assistant/views/QaPortal.vue   # AI 助手（/assistant、/admin/assistant 与 /teacher/assistant 共用）
 │   ├── views/
 │   │   ├── auth/              # LoginPage.vue / RegisterPage.vue（旧版 Login.vue、Register.vue 已于 2026-09-12 删除）
 │   │   ├── errors/NotFound.vue
 │   │   └── admin/             # 管理概览/服务治理/预约审核/用户权限/系统设置/工具箱
 │   ├── layout/                # UserLayoutShell / AdminLayoutShell / TeacherLayoutShell / index
-│   ├── common/                # 唯一数据/类型层：types、dictionary、campus、consultChat、stores/user、utils/{request,auth,date,asset}、directives/spotlight
-│   ├── components/            # 通用组件：CampusStory / RouteLoading
+│   ├── common/                # 唯一数据/类型层：types、dictionary、campus、consultChat、serviceIcon、stores/user、utils/{request,auth,date,asset}、directives/spotlight
+│   ├── components/            # 通用组件：RouteLoading、CampusStory（校园风光实景拼图）
 │   ├── mock/                  # 前端 mock 数据
 │   └── assets/styles/         # global.css（Tailwind 指令 + 主题变量）+ variables.scss（自动注入）
 ├── vite.config.ts
