@@ -5,8 +5,8 @@
 -- 不以 ALTER 增量脚本演进；确需改表就直接改这里（全新库重建生效）。
 -- 将来上线、存在不可丢弃的存量数据后，再恢复「新增 Vn 只追加不改旧文件」规范。
 --
--- 删除语义：文档/分块/会话均为物理删除，表结构不设逻辑删除列；
--- 文档删除时由外键 ON DELETE CASCADE 级联清理分块。
+-- 删除语义：文档/分块为物理删除（文档删除时由外键 ON DELETE CASCADE 级联清理分块）；
+-- conversation 采用 deleted_at 软删除，所有查询默认排除已删除行，保留历史审计数据。
 -- ============================================================
 
 -- Document table: stores uploaded document metadata
@@ -67,10 +67,12 @@ CREATE TABLE IF NOT EXISTS conversation
     references_json JSON COMMENT 'Citation references in JSON format',
     feedback        VARCHAR(10) COMMENT 'User feedback: like/dislike',
     created_at      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    deleted_at      DATETIME     NULL COMMENT '软删除时间，NULL 表示未删除',
     INDEX idx_session_id (session_id),
     INDEX idx_user_session (user_id, session_id),
     INDEX idx_created_at (created_at),
-    INDEX idx_session_created (session_id, created_at)
+    INDEX idx_session_created (session_id, created_at),
+    INDEX idx_deleted_at (deleted_at)
 ) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4
   COLLATE = utf8mb4_unicode_ci

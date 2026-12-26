@@ -351,6 +351,32 @@ public class QaApplicationService implements IQaApplicationService {
         chatSessionRepository.clear(sessionId, userId);
     }
 
+    /**
+     * 软删除当前用户的会话历史（conversation 行写入 deleted_at，不做物理删除）.
+     * 归属校验与 resetSession 同口径：仅允许操作当前登录用户自己的会话；
+     * 软删除成功后同步清理 Redis 会话上下文，避免残留槽位/待确认草稿.
+     */
+    @Override
+    public void deleteSession(String sessionId) {
+        if (sessionId == null || sessionId.isBlank()) {
+            return;
+        }
+        Long userId = SecurityFrameworkUtils.getLoginUserId();
+        Long owner = conversationRepository.findOwnerIdBySessionId(sessionId);
+        if (owner != null && !owner.equals(userId)) {
+            log.warn("拒绝跨用户删除会话: sessionId={}, owner={}, currentUser={}",
+                    sessionId, owner, userId);
+            throw new BusinessException.QaException(ErrorCode.QA_SESSION_FORBIDDEN,
+                    "sessionId=" + sessionId);
+        }
+        boolean deleted = conversationRepository.softDeleteBySession(sessionId, userId);
+        if (!deleted) {
+            throw new BusinessException.QaException(ErrorCode.QA_MESSAGE_NOT_FOUND,
+                    "sessionId=" + sessionId);
+        }
+        chatSessionRepository.clear(sessionId, userId);
+    }
+
     // ========== 编排模板（ask / askStreaming 共用，收敛重复） ==========
 
     /** 改写结果：改写后的问题 + 会话历史（生成回答仍需历史，故随结果一并返回）. */

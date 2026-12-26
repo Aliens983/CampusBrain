@@ -67,4 +67,7 @@ public interface IQaApplicationService {
 
     /** 清空会话上下文（槽位与待确认草稿），不影响消息历史 */
     void resetSession(String sessionId);
+
+    /** 软删除当前登录用户的历史会话，并同步清理 Redis 会话上下文 */
+    void deleteSession(String sessionId);
 }

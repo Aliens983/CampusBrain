@@ -58,9 +58,11 @@ public interface ConversationRepository {
     Long findOwnerIdBySessionId(String sessionId);
 
     /**
-     * 删除会话中属于 userId 的全部消息.
+     * 软删除会话中属于 userId 的全部未删除消息.
+     *
+     * @return true 表示本次确有消息被软删除；false 表示会话不存在、已删除或不属于该用户
      */
-    void deleteBySession(String sessionId, Long userId);
+    boolean softDeleteBySession(String sessionId, Long userId);
 
     /**
      * 统计会话消息总数.

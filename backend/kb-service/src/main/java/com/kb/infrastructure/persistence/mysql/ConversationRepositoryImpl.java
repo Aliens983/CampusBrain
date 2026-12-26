@@ -1,5 +1,6 @@
 package com.kb.infrastructure.persistence.mysql;
 
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -110,7 +111,9 @@ public class ConversationRepositoryImpl implements ConversationRepository {
     @Override
     public Optional<Conversation> findById(Long id) {
         ConversationDO convDO = conversationMapper.selectById(id);
-        return Optional.ofNullable(convDO).map(this::toConversation);
+        return Optional.ofNullable(convDO)
+                .filter(c -> c.getDeletedAt() == null)
+                .map(this::toConversation);
     }
 
     @Override
@@ -119,13 +122,15 @@ public class ConversationRepositoryImpl implements ConversationRepository {
     }
 
     @Override
-    public void deleteBySession(String sessionId, Long userId) {
-        conversationMapper.deleteBySessionId(sessionId, userId);
+    @Transactional
+    public boolean softDeleteBySession(String sessionId, Long userId) {
+        return conversationMapper.softDeleteBySessionId(sessionId, userId) > 0;
     }
 
     @Override
     public long count() {
-        return conversationMapper.selectCount(null);
+        return conversationMapper.selectCount(
+                Wrappers.<ConversationDO>lambdaQuery().isNull(ConversationDO::getDeletedAt));
     }
 
     // ========== 领域对象转换 ==========

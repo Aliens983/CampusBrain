@@ -328,4 +328,13 @@ public class QaController {
         qaService.resetSession(sessionId);
         return ApiResponse.success();
     }
+
+    @Operation(summary = "删除历史会话（软删除）",
+            description = "将当前用户该会话的全部消息标记 deleted_at，并从历史列表与对话记录中隐藏")
+    @DeleteMapping("/session/{sessionId}")
+    public ApiResponse<Void> deleteSession(
+            @Parameter(description = "会话 ID") @PathVariable String sessionId) {
+        qaService.deleteSession(sessionId);
+        return ApiResponse.success();
+    }
 }

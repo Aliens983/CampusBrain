@@ -42,4 +42,7 @@ public class ConversationDO {
 
     /** 创建时间 */
     private LocalDateTime createdAt;
+
+    /** 软删除时间，NULL 表示未删除 */
+    private LocalDateTime deletedAt;
 }
