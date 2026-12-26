@@ -7,7 +7,7 @@
           {{ peerRole === 'teacher' ? '咨询教师' : '学生' }}
         </span>
       </div>
-      <span class="chat-titlebar__hint">在线留言 · 实时接收</span>
+      <span class="chat-titlebar__hint">留言沟通 · 实时接收</span>
     </header>
 
     <div ref="bodyRef" class="chat-messages">
@@ -34,7 +34,10 @@
       <div class="composer-tools">
         <el-popover placement="top-start" :width="252" trigger="click">
           <template #reference>
-            <button type="button" class="emoji-trigger" title="插入表情">😊</button>
+            <button type="button" class="tool-trigger" title="插入表情">
+              <span class="emoji-face">😊</span>
+              <span>表情</span>
+            </button>
           </template>
           <div class="emoji-grid">
             <button
@@ -47,28 +50,28 @@
             </button>
           </div>
         </el-popover>
+        <span class="composer-tools__hint">Enter 发送，Shift+Enter 换行</span>
       </div>
       <div class="composer-body">
         <el-input
           ref="inputRef"
           v-model="text"
           type="textarea"
-          :autosize="{ minRows: 2, maxRows: 5 }"
+          :autosize="{ minRows: 3, maxRows: 6 }"
           resize="none"
           maxlength="2000"
           placeholder="输入消息…"
           @keydown.enter.exact.prevent="send"
+          @keydown.alt.s.prevent="send"
         />
         <div class="composer-send">
-          <span class="send-hint">Enter 发送</span>
           <el-button
-            type="primary"
             class="send-btn"
             :disabled="!text.trim() || sending"
             :loading="sending"
             @click="send"
           >
-            发送
+            发送(S)
           </el-button>
         </div>
       </div>
@@ -223,12 +226,13 @@ function fmtDividerTime(t?: string) {
 </script>
 
 <style scoped lang="scss">
+/* 配色复用 global.css 的 --wecom-* 变量，对齐企业微信官方色值表 */
 .chat-window {
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  background: #f3f5f8;
+  background: var(--wecom-chat-bg);
 }
 
 .chat-titlebar {
@@ -236,9 +240,9 @@ function fmtDividerTime(t?: string) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 56px;
+  height: 58px;
   padding: 0 22px;
-  border-bottom: 1px solid #e5e7eb;
+  border-bottom: 1px solid var(--wecom-line);
   background: #ffffff;
 }
 
@@ -249,55 +253,53 @@ function fmtDividerTime(t?: string) {
 }
 
 .chat-titlebar__left strong {
-  font-size: 15.5px;
+  font-size: 16px;
   font-weight: 600;
-  color: #1f2329;
+  color: var(--wecom-text);
 }
 
 .role-tag {
-  padding: 2px 8px;
-  border-radius: 4px;
+  padding: 2px 7px;
+  border-radius: 3px;
   font-size: 11px;
 }
 
 .role-tag.is-teacher {
-  background: #e8f3ff;
-  color: #1677ff;
+  background: var(--wecom-teacher-bg);
+  color: var(--wecom-blue);
 }
 
 .role-tag.is-student {
-  background: #e6f7ee;
-  color: #16a34a;
+  background: var(--wecom-student-bg);
+  color: var(--wecom-green);
 }
 
 .chat-titlebar__hint {
   font-size: 12px;
-  color: #9aa0a8;
+  color: var(--wecom-muted);
 }
 
 .chat-messages {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 18px 24px 20px;
+  padding: 16px 26px 20px;
 }
 
 .time-divider {
-  margin: 10px auto 16px;
+  margin: 8px auto 16px;
   width: fit-content;
-  padding: 2px 10px;
-  border-radius: 10px;
-  background: #e4e7ed;
-  color: #6b7280;
-  font-size: 11.5px;
-  line-height: 1.6;
+  color: var(--wecom-time);
+  font-size: 11px;
+  line-height: 1.5;
+  user-select: none;
 }
 
 .msg-row {
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  margin-bottom: 16px;
+  margin-bottom: 18px;
 }
 
 .msg-row.is-mine {
@@ -310,58 +312,62 @@ function fmtDividerTime(t?: string) {
   width: 36px;
   height: 36px;
   flex-shrink: 0;
-  border-radius: 6px;
+  border-radius: 4px;
   font-size: 14px;
   font-weight: 600;
 }
 
 .msg-avatar.peer {
-  background: #e0edff;
-  color: #1677ff;
+  background: var(--wecom-teacher-bg);
+  color: var(--wecom-blue);
 }
 
 .msg-avatar.peer.student {
-  background: #e2f5ec;
-  color: #16a34a;
+  background: var(--wecom-student-bg);
+  color: var(--wecom-green);
 }
 
 .msg-avatar.mine {
-  background: #0082ef;
+  background: var(--wecom-blue-nav);
   color: #ffffff;
 }
 
 .bubble {
   position: relative;
-  max-width: min(66%, 620px);
-  padding: 9px 13px;
-  border-radius: 6px;
+  max-width: min(64%, 620px);
+  padding: 9px 12px;
+  border: 1px solid var(--wecom-line);
+  border-radius: 4px;
   background: #ffffff;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
-  color: #1f2329;
-  font-size: 13.5px;
-  line-height: 1.65;
+  color: var(--wecom-text);
+  font-size: 14px;
+  line-height: 1.6;
 }
 
+/* 实心小三角尖角：双层描边会拼出空心「>」伪影，这里只用单层填充 */
 .bubble::before {
   content: "";
   position: absolute;
   top: 12px;
-  left: -5px;
-  border-width: 5px 6px 5px 0;
-  border-style: solid;
-  border-color: transparent #ffffff transparent transparent;
+  left: -6px;
+  width: 0;
+  height: 0;
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+  border-right: 6px solid #ffffff;
 }
 
 .bubble.mine {
-  background: #0082ef;
-  color: #ffffff;
+  border-color: var(--wecom-self-border);
+  background: var(--wecom-self-bubble);
+  color: var(--wecom-text);
 }
 
 .bubble.mine::before {
   left: auto;
-  right: -5px;
-  border-width: 5px 0 5px 6px;
-  border-color: transparent transparent transparent #0082ef;
+  right: -6px;
+  border-right: 0;
+  border-left: 6px solid var(--wecom-self-bubble);
 }
 
 .bubble p {
@@ -376,31 +382,46 @@ function fmtDividerTime(t?: string) {
 
 .chat-composer {
   flex-shrink: 0;
-  border-top: 1px solid #e5e7eb;
+  border-top: 1px solid var(--wecom-line);
   background: #ffffff;
 }
 
 .composer-tools {
   display: flex;
   align-items: center;
-  padding: 8px 16px 0;
+  justify-content: space-between;
+  padding: 8px 18px 0;
 }
 
-.emoji-trigger {
-  width: 30px;
+.tool-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   height: 28px;
-  padding: 0;
+  padding: 0 7px;
   border: 0;
   border-radius: 4px;
   background: transparent;
-  font-size: 20px;
-  line-height: 1;
+  color: var(--wecom-tab);
+  font-family: var(--font-sans);
+  font-size: 12px;
   cursor: pointer;
-  transition: background-color 0.15s ease;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.emoji-trigger:hover {
+.tool-trigger:hover {
   background: #f2f4f7;
+  color: var(--wecom-blue);
+}
+
+.emoji-face {
+  font-size: 17px;
+  line-height: 1;
+}
+
+.composer-tools__hint {
+  font-size: 11px;
+  color: var(--wecom-time);
 }
 
 .emoji-grid {
@@ -426,7 +447,7 @@ function fmtDividerTime(t?: string) {
   display: flex;
   align-items: flex-end;
   gap: 14px;
-  padding: 4px 18px 14px;
+  padding: 2px 18px 14px;
 }
 
 .composer-body .el-textarea {
@@ -436,34 +457,30 @@ function fmtDividerTime(t?: string) {
 .composer-body :deep(.el-textarea__inner) {
   padding: 4px 0;
   border: 0;
-  box-shadow: none;
+  /* 覆盖 global.css 的 .el-textarea__inner:focus 内阴影，避免聚焦时出现双层框 */
+  box-shadow: none !important;
   background: transparent;
   font-family: var(--font-sans);
   font-size: 14px;
   line-height: 1.6;
-  color: #1f2329;
+  color: var(--wecom-text);
 }
 
-.composer-send {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
-}
-
-.send-hint {
-  font-size: 11px;
-  color: #b0b6bf;
+.composer-body :deep(.el-textarea__inner::placeholder) {
+  color: var(--wecom-placeholder);
 }
 
 .send-btn {
-  min-width: 82px;
-  background: #0082ef;
-  border-color: #0082ef;
+  min-width: 84px;
+  height: 30px;
+  border-color: var(--wecom-blue);
+  background: var(--wecom-blue);
+  color: #ffffff;
+  font-size: 12.5px;
 }
 
 .send-btn:hover {
-  background: #1a90f2;
-  border-color: #1a90f2;
+  background: #3d8bf2;
+  border-color: #3d8bf2;
 }
 </style>

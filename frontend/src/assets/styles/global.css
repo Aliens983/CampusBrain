@@ -52,6 +52,26 @@
   --warning-500: #c97a10;
   --danger-500: #c9362b;
 
+  /* 企业微信消息界面色值（对齐官方浅色模式色值表） */
+  --wecom-blue: #267ef0;
+  --wecom-blue-nav: #3975c6;
+  --wecom-side-bg: #f5f6f7;
+  --wecom-chat-bg: #ebedf0;
+  --wecom-line: #e5e6eb;
+  --wecom-text: #191919;
+  --wecom-muted: #8f959e;
+  --wecom-tab: #646a73;
+  --wecom-time: #b2b2b2;
+  --wecom-placeholder: #c0c7d1;
+  --wecom-green: #26bf4c;
+  --wecom-red: #ff4650;
+  --wecom-active: #dcebfb;
+  --wecom-hover: #e9ebee;
+  --wecom-self-bubble: #c9e7ff;
+  --wecom-self-border: #b6d9f7;
+  --wecom-teacher-bg: #d6e9ff;
+  --wecom-student-bg: #ddf3e6;
+
   /* 阴影与圆角 */
   --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04);
   --shadow-card-hover: 0 4px 12px rgba(0, 91, 172, 0.08);

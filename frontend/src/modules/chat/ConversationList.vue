@@ -3,7 +3,7 @@
     <aside class="conv-side">
       <div class="conv-side__top">
         <div class="conv-side__title-row">
-          <h1>咨询消息</h1>
+          <h1>消息</h1>
           <button
             type="button"
             class="icon-btn"
@@ -17,10 +17,29 @@
           v-model="keyword"
           class="conv-search"
           size="small"
-          placeholder="搜索联系人或聊天内容"
+          placeholder="搜索"
           clearable
           :prefix-icon="Search"
         />
+        <div class="conv-tabs">
+          <button
+            type="button"
+            class="conv-tab"
+            :class="{ 'is-active': filter === 'all' }"
+            @click="filter = 'all'"
+          >
+            全部
+          </button>
+          <button
+            type="button"
+            class="conv-tab"
+            :class="{ 'is-active': filter === 'unread' }"
+            @click="filter = 'unread'"
+          >
+            未读
+            <span v-if="unreadTotal" class="conv-tab__count">{{ unreadTotal > 99 ? '99+' : unreadTotal }}</span>
+          </button>
+        </div>
       </div>
 
       <div
@@ -56,6 +75,9 @@
           <template v-if="keyword.trim()">
             <p>没有匹配的会话</p>
           </template>
+          <template v-else-if="filter === 'unread'">
+            <p>暂无未读消息</p>
+          </template>
           <template v-else>
             <p>暂无咨询会话</p>
             <el-button type="primary" size="small" plain @click="router.push('/services?category=teacher')">
@@ -66,7 +88,7 @@
       </div>
 
       <div class="conv-side__foot">
-        仅「教师咨询」业务开放师生在线沟通
+        <span class="conv-side__dot" />仅「教师咨询」开放师生在线沟通
       </div>
     </aside>
 
@@ -95,6 +117,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Plus, Search, ChatDotRound } from '@element-plus/icons-vue'
 import { fetchChatConversations, refreshChatUnread, type ChatConversation } from '@/common/consultChat'
+import { countUnreadConversations, filterConversations } from './conversationFilter'
 import ChatThread from './ChatThread.vue'
 
 const route = useRoute()
@@ -103,18 +126,13 @@ const router = useRouter()
 const list = ref<ChatConversation[]>([])
 const loading = ref(false)
 const keyword = ref('')
+const filter = ref<'all' | 'unread'>('all')
 let listTimer: number | undefined
 
 const activeId = computed(() => Number(route.params.id) || null)
 const activeConversation = computed(() => list.value.find(c => c.id === activeId.value) || null)
-
-const filteredList = computed(() => {
-  const kw = keyword.value.trim().toLowerCase()
-  if (!kw) return list.value
-  return list.value.filter(c =>
-    (c.peerName || '').toLowerCase().includes(kw) || (c.lastMessage || '').toLowerCase().includes(kw),
-  )
-})
+const unreadTotal = computed(() => countUnreadConversations(list.value))
+const filteredList = computed(() => filterConversations(list.value, keyword.value, filter.value))
 
 function threadRoute(id: number) {
   return route.path.startsWith('/teacher') ? `/teacher/messages/${id}` : `/chat/${id}`
@@ -177,29 +195,28 @@ onUnmounted(() => {
 </script>
 
 <style scoped lang="scss">
+/* 配色复用 global.css 的 --wecom-* 变量，对齐企业微信官方色值表 */
 .wecom-workspace {
   display: flex;
   height: calc(100vh - 178px);
   min-height: 520px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: #ffffff;
-  box-shadow: var(--shadow-card);
+  border: 1px solid var(--wecom-line);
+  border-radius: 6px;
+  background: var(--wecom-side-bg);
   overflow: hidden;
 }
 
 .conv-side {
   display: flex;
   flex-direction: column;
-  width: 292px;
+  width: 280px;
   flex-shrink: 0;
-  border-right: 1px solid #e5e7eb;
-  background: #f7f8fa;
+  border-right: 1px solid var(--wecom-line);
+  background: var(--wecom-side-bg);
 }
 
 .conv-side__top {
-  padding: 14px 14px 12px;
-  border-bottom: 1px solid #eceef1;
+  padding: 16px 14px 0;
 }
 
 .conv-side__title-row {
@@ -211,9 +228,9 @@ onUnmounted(() => {
 
 .conv-side__title-row h1 {
   margin: 0;
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 600;
-  color: #1f2329;
+  color: var(--wecom-text);
 }
 
 .icon-btn {
@@ -221,34 +238,98 @@ onUnmounted(() => {
   place-items: center;
   width: 28px;
   height: 28px;
-  border: 1px solid #dfe3e8;
-  border-radius: 6px;
-  background: #ffffff;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
   color: #4e5969;
   cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .icon-btn:hover {
-  background: #e8f2fe;
-  color: #0082ef;
+  background: var(--wecom-line);
+  color: var(--wecom-blue);
 }
 
 .conv-search :deep(.el-input__wrapper) {
-  border-radius: 6px;
-  background: #ffffff;
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 5px;
+  background: var(--wecom-chat-bg);
+  box-shadow: none;
+}
+
+.conv-search :deep(.el-input__inner) {
+  font-size: 12.5px;
+  color: var(--wecom-text);
+}
+
+.conv-search :deep(.el-input__inner::placeholder) {
+  color: var(--wecom-placeholder);
+}
+
+.conv-tabs {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-top: 12px;
+  border-bottom: 1px solid var(--wecom-line);
+}
+
+.conv-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 2px 9px;
+  border: 0;
+  background: transparent;
+  color: var(--wecom-tab);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.conv-tab:hover {
+  color: var(--wecom-blue);
+}
+
+.conv-tab.is-active {
+  color: var(--wecom-blue);
+  font-weight: 600;
+}
+
+.conv-tab.is-active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--wecom-blue);
+}
+
+.conv-tab__count {
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--wecom-red);
+  color: #ffffff;
+  font-size: 10px;
+  line-height: 16px;
 }
 
 .conv-items {
   flex: 1;
   overflow-y: auto;
-  padding: 6px 0;
+  padding: 4px 0;
 }
 
 .conv-item {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 11px;
   width: 100%;
   padding: 11px 14px;
   border: 0;
@@ -260,39 +341,39 @@ onUnmounted(() => {
 }
 
 .conv-item:hover {
-  background: #eef1f5;
+  background: var(--wecom-hover);
 }
 
 .conv-item.is-active {
-  background: #dcebfb;
+  background: var(--wecom-active);
 }
 
 .conv-avatar {
   display: grid;
   place-items: center;
-  width: 42px;
-  height: 42px;
+  width: 40px;
+  height: 40px;
   flex-shrink: 0;
-  border-radius: 7px;
-  font-size: 16px;
+  border-radius: 5px;
+  font-size: 15px;
   font-weight: 600;
 }
 
 .conv-avatar.is-teacher {
-  background: #e0edff;
-  color: #1677ff;
+  background: var(--wecom-teacher-bg);
+  color: var(--wecom-blue);
 }
 
 .conv-avatar.is-student {
-  background: #e2f5ec;
-  color: #16a34a;
+  background: var(--wecom-student-bg);
+  color: var(--wecom-green);
 }
 
 .conv-item__main {
   flex: 1;
   min-width: 0;
   display: grid;
-  gap: 5px;
+  gap: 6px;
 }
 
 .conv-item__row1 {
@@ -306,15 +387,15 @@ onUnmounted(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 500;
-  color: #1f2329;
+  color: var(--wecom-text);
 }
 
 .conv-item__row1 time {
   flex-shrink: 0;
-  font-size: 11.5px;
-  color: #8f959e;
+  font-size: 11px;
+  color: var(--wecom-time);
 }
 
 .conv-item__row2 {
@@ -329,28 +410,28 @@ onUnmounted(() => {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 12px;
-  color: #8f959e;
+  color: var(--wecom-muted);
 }
 
 .unread-pill {
-  min-width: 18px;
-  height: 18px;
+  min-width: 17px;
+  height: 17px;
   padding: 0 5px;
   flex-shrink: 0;
   border-radius: 9px;
-  background: #f54a45;
+  background: var(--wecom-red);
   color: #ffffff;
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 18px;
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 17px;
   text-align: center;
 }
 
 .conv-empty {
   padding: 40px 16px;
   text-align: center;
-  color: #8f959e;
-  font-size: 13px;
+  color: var(--wecom-muted);
+  font-size: 12.5px;
 }
 
 .conv-empty p {
@@ -358,11 +439,21 @@ onUnmounted(() => {
 }
 
 .conv-side__foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   padding: 10px 14px;
-  border-top: 1px solid #eceef1;
+  border-top: 1px solid var(--wecom-line);
   font-size: 11px;
-  color: #a0a6b1;
-  text-align: center;
+  color: var(--wecom-muted);
+}
+
+.conv-side__dot {
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--wecom-green);
 }
 
 .chat-stage {
@@ -370,7 +461,7 @@ onUnmounted(() => {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  background: #f3f5f8;
+  background: var(--wecom-chat-bg);
 }
 
 .chat-placeholder {
@@ -379,24 +470,24 @@ onUnmounted(() => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  color: #a0a6b1;
+  color: var(--wecom-muted);
 }
 
 .chat-placeholder__icon {
   display: grid;
   place-items: center;
-  width: 84px;
-  height: 84px;
-  margin-bottom: 18px;
-  border-radius: 20px;
-  background: #e8ecf2;
-  color: #b7bec9;
+  width: 72px;
+  height: 72px;
+  margin-bottom: 16px;
+  border-radius: 16px;
+  background: #e0e3e8;
+  color: #a8b0bc;
 }
 
 .chat-placeholder p {
-  margin: 0 0 8px;
-  font-size: 15px;
-  color: #6b7280;
+  margin: 0 0 6px;
+  font-size: 14px;
+  color: var(--wecom-tab);
 }
 
 .chat-placeholder span {
