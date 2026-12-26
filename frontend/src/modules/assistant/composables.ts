@@ -4,6 +4,7 @@ import { useUserStore } from '@/common/stores/user'
 import { API_SUCCESS_CODE } from '@/common/utils/request'
 import { campusLabel, categoryLabel, loadCategoryDictionary } from '@/common/dictionary'
 import { parseSseFrames } from './utils/sse'
+import { mapHistoryMessages, type HistoryRow } from './utils/history'
 
 /** 知识库文档条目 */
 export interface DocumentItem { id: number; title: string; fileType?: string; status?: string; visibility?: 'PUBLIC' | 'PRIVATE' }
@@ -19,7 +20,7 @@ export interface PendingView { action: 'BOOK' | 'CANCEL'; draftId?: string; orde
 export interface ActionView { status?: string; statusText?: string; message?: string; orderId?: number }
 /** 引用来源（后端 citations 事件） */
 export interface CitationRef {
-  documentId?: number
+  documentId?: number | string
   documentTitle?: string
   chunkId?: string
   chunkIndex?: number
@@ -215,17 +216,14 @@ export function useQaPortal(chatOnly = false) {
     messages.value = []
     if (!id) return
     try {
-      const rows = await fetchRaw(`/qa/conversation/${id}`) as Array<{ id?: number; role?: string; content?: string }>
+      const rows = await fetchRaw(`/qa/conversation/${id}`) as HistoryRow[]
       // 归属隔离下他人/已删除会话也返回空：本地列表项是死链，必须自愈而不是留白屏
       if (!rows || rows.length === 0) {
         await handleMissingSession(id)
         return
       }
-      for (const row of rows) {
-        if (row.role === 'user' || row.role === 'assistant') {
-          messages.value.push({ id: row.id, role: row.role, content: row.content || '' })
-        }
-      }
+      // 历史接口引用字段名为 references（Conversation.references），映射回 citations 供卡片展示
+      messages.value = mapHistoryMessages(rows)
     } catch (e) { console.error('加载会话历史失败', e) }
     scrollToBottom()
   }
