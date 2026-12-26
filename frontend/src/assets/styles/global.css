@@ -799,9 +799,8 @@ h5 {
   box-shadow: none;
 }
 
-.el-button.is-plain {
-  background: var(--surface);
-}
+/* 不再用 background 简写覆盖 Element Plus 的 --el-button-bg-color，
+   否则 hover 时文字变白而背景仍被钉死为白色，按钮文案会「消失」 */
 
 .el-button--primary.is-plain {
   --el-button-bg-color: var(--brand-soft);

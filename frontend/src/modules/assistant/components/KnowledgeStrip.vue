@@ -23,7 +23,10 @@
       </el-select>
       <el-button size="small" @click="emit('update:visible', true)">文档管理</el-button>
       <el-button size="small" @click="emit('refresh')">刷新</el-button>
-      <el-button size="small" type="primary" :loading="props.uploading" @click="triggerUpload">上传文档</el-button>
+      <el-button size="small" type="primary" :disabled="props.uploading" @click="triggerUpload">
+        <el-icon v-if="props.uploading" class="is-loading"><Loading /></el-icon>
+        <span>{{ props.uploading ? '上传中…' : '上传文档' }}</span>
+      </el-button>
     </div>
   </section>
 
@@ -41,7 +44,10 @@
       <el-option label="私有" value="PRIVATE" />
     </el-select>
     <el-button size="small" plain @click="emit('update:visible', true)">文档管理（{{ props.documents.length }}）</el-button>
-    <el-button size="small" type="primary" plain :loading="props.uploading" @click="triggerCompactUpload">上传文档</el-button>
+    <el-button size="small" type="primary" plain :disabled="props.uploading" @click="triggerCompactUpload">
+      <el-icon v-if="props.uploading" class="is-loading"><Loading /></el-icon>
+      <span>{{ props.uploading ? '上传中…' : '上传文档' }}</span>
+    </el-button>
   </div>
 
   <el-dialog
@@ -77,7 +83,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { Document } from '@element-plus/icons-vue'
+import { Document, Loading } from '@element-plus/icons-vue'
 import type { DocumentItem, UploadVisibility } from '../composables'
 
 const props = withDefaults(defineProps<{
@@ -186,6 +192,11 @@ function onCompactFileSelected(event: Event) {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+}
+
+.knowledge-inline :deep(.el-button .el-icon + span),
+.knowledge-strip__actions :deep(.el-button .el-icon + span) {
+  margin-left: 4px;
 }
 
 @media (max-width: 720px) {
