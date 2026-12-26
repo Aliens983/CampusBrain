@@ -147,6 +147,8 @@ services:
       - "127.0.0.1:9200:9200"
     volumes:
       - kb-es-data:/usr/share/elasticsearch/data
+      # IK 中文分词插件（先执行 scripts/install-ik.sh 解压到该目录，再 up -d kb-es）
+      - ./docker/es-plugins/ik:/usr/share/elasticsearch/plugins/ik:ro
     healthcheck:
       test: ["CMD-SHELL", "curl -sf http://localhost:9200/_cluster/health >/dev/null || exit 1"]
       interval: 10s

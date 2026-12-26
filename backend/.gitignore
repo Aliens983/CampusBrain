@@ -28,6 +28,8 @@ logs/
 # 真实密钥只在 backend/.env（gitignore）与部署环境变量里提供
 
 # ===== 运行时上传/临时文件（不入库）=====
+# ES 本地插件二进制（由 scripts/install-ik.sh 下载解压，体积大不入库）
+docker/es-plugins/
 uploads/
 data/
 *.tmp

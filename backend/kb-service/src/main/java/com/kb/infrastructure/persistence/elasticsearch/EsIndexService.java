@@ -3,7 +3,6 @@ package com.kb.infrastructure.persistence.elasticsearch;
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 import co.elastic.clients.elasticsearch.indices.CreateIndexRequest;
 import co.elastic.clients.elasticsearch.indices.ExistsRequest;
-import co.elastic.clients.json.JsonData;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -15,8 +14,9 @@ import java.io.IOException;
 /**
  * 管理 Elasticsearch 索引生命周期.
  * <p>
- * 创建 kb_documents 索引并配置合适的映射，
- * 同时支持关键词（BM25）与向量（kNN）检索.
+ * 创建 kb_documents 索引并配置映射：正文/标题使用 IK 中文分词
+ * （写入 ik_max_word 细粒度切词、检索 ik_smart 智能分词），
+ * content 额外挂 standard 分词的 verbatim 子字段用于罗马数字等符号短语精确匹配.
  * </p>
  *
  * @author forever-king
@@ -48,19 +48,20 @@ public class EsIndexService {
 
             if (!exists) {
                 createIndex();
-                log.info("Elasticsearch index '{}' created successfully", indexName);
+                log.info("Elasticsearch index '{}' created successfully with IK mapping", indexName);
             } else {
-                // 老索引没有 visibility 字段：补 keyword mapping，避免动态映射成 text
-                // 导致 visibility 过滤语义不稳定. 已存在同类型字段时该调用为幂等空操作.
+                // 存量索引仅补齐新增 keyword/long 字段（同类型幂等）
+                // 不改动已有字段 analyzer，避免触发 mapping 冲突异常
                 try {
                     esClient.indices().putMapping(p -> p.index(indexName)
-                            .properties("visibility", pr -> pr.keyword(k -> k)));
+                            .properties("visibility", pr -> pr.keyword(k -> k))
+                            .properties("ownerId", pr -> pr.long_(l -> l)));
                 } catch (Exception mappingEx) {
-                    log.warn("Failed to add visibility mapping to existing index '{}'", indexName, mappingEx);
+                    log.warn("Failed to add keyword/long mapping to existing index '{}'", indexName, mappingEx);
                 }
                 log.info("Elasticsearch index '{}' already exists", indexName);
             }
-        } catch (IOException e) {
+        } catch (Exception e) {
             log.error("Failed to ensure Elasticsearch index '{}'", indexName, e);
         }
     }
@@ -76,10 +77,11 @@ public class EsIndexService {
                         .properties("chunkId", p -> p.keyword(k -> k))
                         .properties("documentId", p -> p.keyword(k -> k))
                         .properties("documentTitle", p -> p
-                                .text(t -> t.analyzer("standard"))
+                                .text(t -> t.analyzer("ik_max_word").searchAnalyzer("ik_smart"))
                         )
                         .properties("content", p -> p
-                                .text(t -> t.analyzer("standard"))
+                                .text(t -> t.analyzer("ik_max_word").searchAnalyzer("ik_smart")
+                                        .fields("verbatim", f -> f.text(ft -> ft.analyzer("standard"))))
                         )
                         .properties("contentVector", p -> p
                                 .denseVector(d -> d
@@ -92,9 +94,10 @@ public class EsIndexService {
                         .properties("fileType", p -> p.keyword(k -> k))
                         .properties("pageNumber", p -> p.integer(i -> i))
                         .properties("sectionTitle", p -> p
-                                .text(t -> t.analyzer("standard"))
+                                .text(t -> t.analyzer("ik_max_word").searchAnalyzer("ik_smart"))
                         )
                         .properties("visibility", p -> p.keyword(k -> k))
+                        .properties("ownerId", p -> p.long_(l -> l))
                         .properties("createdAt", p -> p.date(d -> d))
                 )
         ));
