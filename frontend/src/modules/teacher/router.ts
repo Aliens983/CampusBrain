@@ -37,8 +37,16 @@ export const teacherRoutes: RouteRecordRaw[] = [
       {
         path: 'messages/:id',
         name: 'teacher-chat-thread',
-        component: () => import('@/modules/chat/ChatThread.vue'),
+        // 与 /teacher/messages 共用双栏 IM 工作台
+        component: () => import('@/modules/chat/ConversationList.vue'),
         meta: { title: '咨询沟通', requiresAuth: true },
+      },
+      {
+        path: 'assistant',
+        name: 'teacher-assistant',
+        component: () => import('@/modules/assistant/views/QaPortal.vue'),
+        props: { chatOnly: true },
+        meta: { title: 'AI 助手', requiresAuth: true },
       },
       {
         path: 'profile',

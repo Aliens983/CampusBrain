@@ -50,7 +50,8 @@ export const userRoutes: RouteRecordRaw[] = [
       {
         path: 'chat/:id',
         name: 'chat-thread',
-        component: () => import('@/modules/chat/ChatThread.vue'),
+        // 与 /chat 共用双栏 IM 工作台：切换会话只改路由参数，不卸载左侧会话列表
+        component: () => import('@/modules/chat/ConversationList.vue'),
         meta: { title: '咨询沟通', requiresAuth: true, audience: 'user' },
       },
       {
