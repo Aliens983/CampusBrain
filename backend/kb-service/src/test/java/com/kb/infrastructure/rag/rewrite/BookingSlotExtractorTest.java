@@ -140,4 +140,61 @@ class BookingSlotExtractorTest {
         assertNull(slots2.getStartTime(), "日期片段残留被误判成时段起点 20:26");
         assertNull(slots2.getEndTime());
     }
+
+    @Test
+    @DisplayName("识别课节：第X节课与第X-Y节，避免被数字区间误吃")
+    void shouldExtractCoursePeriods() {
+        LocalDate today = LocalDate.of(2026, 12, 26);
+        BookingSlots p1 = BookingSlotExtractor.extract("勤园6号楼，仓前，明天第一节课", today);
+        assertEquals("2026-12-27", p1.getDate());
+        assertEquals("08:05", p1.getStartTime());
+        assertEquals("08:50", p1.getEndTime());
+
+        BookingSlots pRange = BookingSlotExtractor.extract("明天第1-2节有空教室吗", today);
+        assertEquals("08:05", pRange.getStartTime());
+        assertEquals("09:35", pRange.getEndTime());
+
+        BookingSlots pCnRange = BookingSlotExtractor.extract("约第一节课到第三节课", today);
+        assertEquals("08:05", pCnRange.getStartTime());
+        assertEquals("10:30", pCnRange.getEndTime());
+
+        assertEquals("19:40", BookingSlotExtractor.extract("第十二节课", today).getStartTime());
+        assertEquals("20:25", BookingSlotExtractor.extract("第12节课", today).getEndTime());
+    }
+
+    @Test
+    @DisplayName("上午/下午/晚上时段词对齐课表上课边界")
+    void shouldAlignDayPeriodsToCourseBoundaries() {
+        BookingSlots morning = BookingSlotExtractor.extract("明天上午有教室吗");
+        assertEquals("08:05", morning.getStartTime());
+        assertEquals("12:10", morning.getEndTime());
+
+        BookingSlots afternoon = BookingSlotExtractor.extract("明天下午有空吗");
+        assertEquals("13:20", afternoon.getStartTime());
+        assertEquals("16:40", afternoon.getEndTime());
+
+        BookingSlots evening = BookingSlotExtractor.extract("明天晚上有空教室吗");
+        assertEquals("18:00", evening.getStartTime());
+        assertEquals("20:25", evening.getEndTime());
+    }
+
+    @Test
+    @DisplayName("并列节次支持顿号、逗号与「和」分隔")
+    void shouldExtractEnumeratedCoursePeriods() {
+        LocalDate today = LocalDate.of(2026, 12, 26);
+        for (String text : new String[]{"约明天第1、2节课", "明天第1和2节有教室吗", "第1节、第2节"}) {
+            BookingSlots slots = BookingSlotExtractor.extract(text, today);
+            assertEquals("08:05", slots.getStartTime(), text);
+            assertEquals("09:35", slots.getEndTime(), text);
+        }
+    }
+
+    @Test
+    @DisplayName("逆序或越界课节区间不穿透成倒序 HH:mm 时间")
+    void shouldNotFallThroughOnReversedCourseRange() {
+        LocalDate today = LocalDate.of(2026, 12, 26);
+        BookingSlots reversed = BookingSlotExtractor.extract("第3-1节有空教室吗", today);
+        assertNull(reversed.getStartTime(), "逆序课节不得被 TIME_RANGE 误吃成 03:00-01:00");
+        assertNull(reversed.getEndTime());
+    }
 }

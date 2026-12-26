@@ -25,6 +25,7 @@ import com.laoliu.cas.appointment.domain.entity.ServiceCategory;
 import com.laoliu.cas.appointment.domain.entity.TimeSlot;
 import com.laoliu.cas.appointment.domain.enums.CategoryCode;
 import com.laoliu.cas.appointment.domain.service.BookingLimits;
+import com.laoliu.cas.appointment.domain.service.CoursePeriods;
 import com.laoliu.cas.appointment.domain.repository.BookingRepository;
 import com.laoliu.cas.appointment.domain.repository.ConsultantRepository;
 import com.laoliu.cas.appointment.domain.repository.EquipmentRepository;
@@ -764,7 +765,7 @@ public class AppointmentAssistantServiceImpl implements AppointmentAssistantServ
             sb.append(" · ").append(d.getDate());
         }
         if (d.getStartTime() != null && d.getEndTime() != null) {
-            sb.append(" ").append(d.getStartTime()).append("-").append(d.getEndTime());
+            sb.append(" ").append(CoursePeriods.formatWindow(d.getStartTime(), d.getEndTime()));
         }
         if (d.getQuantity() != null && d.getQuantity() > 1) {
             sb.append(" · ").append(d.getQuantity()).append(" 件");

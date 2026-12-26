@@ -1,6 +1,7 @@
 package com.kb.infrastructure.rag.rewrite;
 
 import com.kb.domain.chat.BookingSlots;
+import com.kb.domain.chat.CoursePeriods;
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.DayOfWeek;
@@ -43,6 +44,17 @@ public final class BookingSlotExtractor {
 
     private static final Pattern WEEKDAY = Pattern.compile(
             "(下{0,1})\\s*(?:周|星期|礼拜)\\s*([一二三四五六日天1-7])");
+
+    private static final String PERIOD_NUM_TOKEN = "(1[0-2]|[1-9]|十[一二]?|[一二三四五六七八九])";
+
+    /** 课节区间：第1-2节 / 第1节到第2节 / 第一节课到第二节课 */
+    private static final Pattern PERIOD_RANGE = Pattern.compile(
+            "第\\s*" + PERIOD_NUM_TOKEN + "\\s*(?:节(?:课)?\\s*)?(?:到|至|和|[-~—–、，,])\\s*(?:第\\s*)?"
+                    + PERIOD_NUM_TOKEN + "\\s*节(?:课)?");
+
+    /** 单节课节：第1节 / 第3节课 / 第三节 */
+    private static final Pattern PERIOD_SINGLE = Pattern.compile(
+            "第\\s*" + PERIOD_NUM_TOKEN + "\\s*节(?:课)?");
 
     private BookingSlotExtractor() {
     }
@@ -227,6 +239,32 @@ public final class BookingSlotExtractor {
      * 返回 [startTime, endTime]，无法识别时元素为 null
      */
     private static String[] extractTimeWindow(String q) {
+        // 课节优先于通用时间区间：否则「第1-2节」里的 1-2 会被 TIME_RANGE 误吃成 01:00-02:00
+        Matcher periodRange = PERIOD_RANGE.matcher(q);
+        if (periodRange.find()) {
+            Integer sp = parsePeriodNum(periodRange.group(1));
+            Integer ep = parsePeriodNum(periodRange.group(2));
+            if (sp != null && ep != null && sp <= ep) {
+                String[] window = CoursePeriods.windowOf(sp, ep);
+                if (window != null) {
+                    return window;
+                }
+            }
+            // 课节区间形态已明确但节次无效（越界或起止颠倒）：不再落入通用时间正则误吃数字
+            return new String[]{null, null};
+        }
+
+        Matcher periodSingle = PERIOD_SINGLE.matcher(q);
+        if (periodSingle.find()) {
+            Integer p = parsePeriodNum(periodSingle.group(1));
+            if (p != null) {
+                String[] window = CoursePeriods.windowOf(p, p);
+                if (window != null) {
+                    return window;
+                }
+            }
+        }
+
         Matcher range = TIME_RANGE.matcher(q);
         if (range.find()) {
             String start = normalizeTime(range.group(1), range.group(2), false);
@@ -271,19 +309,45 @@ public final class BookingSlotExtractor {
     }
 
     private static String[] periodWindow(String q) {
+        // 时段词对齐课表上课边界（上午第1-5节、下午第6-9节、晚上第10-12节），避免混入午休或放学后时段
         if (q.contains("上午") || q.contains("早上") || q.contains("早晨")) {
-            return new String[]{"08:00", "12:00"};
+            return CoursePeriods.windowOf(1, 5);
         }
         if (q.contains("中午")) {
             return new String[]{"11:00", "13:00"};
         }
         if (q.contains("下午")) {
-            return new String[]{"12:00", "18:00"};
+            return CoursePeriods.windowOf(6, 9);
         }
         if (q.contains("晚上") || q.contains("傍晚")) {
-            return new String[]{"18:00", "22:00"};
+            return CoursePeriods.windowOf(10, 12);
         }
         return null;
+    }
+
+    private static Integer parsePeriodNum(String token) {
+        if (token == null || token.isBlank()) {
+            return null;
+        }
+        if (token.chars().allMatch(Character::isDigit)) {
+            int n = Integer.parseInt(token);
+            return (n >= 1 && n <= 12) ? n : null;
+        }
+        return switch (token) {
+            case "一" -> 1;
+            case "二" -> 2;
+            case "三" -> 3;
+            case "四" -> 4;
+            case "五" -> 5;
+            case "六" -> 6;
+            case "七" -> 7;
+            case "八" -> 8;
+            case "九" -> 9;
+            case "十" -> 10;
+            case "十一" -> 11;
+            case "十二" -> 12;
+            default -> null;
+        };
     }
 
     private static String normalizeTime(String hour, String minute, boolean pad) {

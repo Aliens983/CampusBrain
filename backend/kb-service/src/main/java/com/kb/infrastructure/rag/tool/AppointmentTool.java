@@ -4,6 +4,7 @@ import com.kb.domain.chat.BookingSlots;
 import com.kb.domain.chat.ChatContextHolder;
 import com.kb.domain.chat.ChatSession;
 import com.kb.domain.chat.ChatSessionRepository;
+import com.kb.domain.chat.CoursePeriods;
 import com.kb.domain.chat.PendingBooking;
 import com.kb.infrastructure.client.CasBooking;
 import com.kb.infrastructure.client.CasClient;
@@ -185,8 +186,8 @@ public class AppointmentTool {
     public String searchRooms(
             @P("校区：cq=仓前校区，xs=下沙校区。用户没说或不确定时留空字符串") String campus,
             @P("日期 yyyy-MM-dd。不确定时留空字符串") String date,
-            @P("开始时间 HH:mm，如 09:00。不确定时留空字符串") String startTime,
-            @P("结束时间 HH:mm，如 10:00。不确定时留空字符串") String endTime) {
+            @P("开始时间 HH:mm，如 08:05。不确定时留空字符串。" + CoursePeriods.TIME_HINT) String startTime,
+            @P("结束时间 HH:mm，如 08:50。不确定时留空字符串。" + CoursePeriods.TIME_HINT) String endTime) {
         String resolvedCampus = normalizeCampus(firstNonBlank(campus, contextCampus()));
         String resolvedDate = firstNonBlank(date, contextDate());
         String resolvedStart = firstNonBlank(startTime, contextStartTime());
@@ -207,8 +208,9 @@ public class AppointmentTool {
                     .append(" · 容纳 ").append(r.getSeats() == null ? "未知" : r.getSeats()).append(" 人")
                     .append(" · ").append(nullToDash(r.getCampusName()));
             if (r.getFree() != null) {
-                sb.append(" · ").append(resolvedDate).append(" ").append(resolvedStart).append("-")
-                        .append(resolvedEnd).append(Boolean.TRUE.equals(r.getFree()) ? " 空闲" : " 已被占用");
+                sb.append(" · ").append(resolvedDate).append(" ")
+                        .append(CoursePeriods.describeWindow(resolvedStart, resolvedEnd))
+                        .append(Boolean.TRUE.equals(r.getFree()) ? " 空闲" : " 已被占用");
             }
             sb.append("\n");
         }
@@ -223,8 +225,8 @@ public class AppointmentTool {
             @P("校区：cq=仓前校区，xs=下沙校区。用户没说或不确定时留空字符串") String campus,
             @P("设备名称或分类关键词。不确定时留空字符串") String keyword,
             @P("借用日期 yyyy-MM-dd。不确定时留空字符串") String date,
-            @P("开始时间 HH:mm。不确定时留空字符串") String startTime,
-            @P("结束时间 HH:mm。不确定时留空字符串") String endTime) {
+            @P("开始时间 HH:mm。不确定时留空字符串。" + CoursePeriods.TIME_HINT) String startTime,
+            @P("结束时间 HH:mm。不确定时留空字符串。" + CoursePeriods.TIME_HINT) String endTime) {
         String resolvedCampus = normalizeCampus(firstNonBlank(campus, contextCampus()));
         String resolvedDate = firstNonBlank(date, contextDate());
         String resolvedStart = firstNonBlank(startTime, contextStartTime());
@@ -315,8 +317,8 @@ public class AppointmentTool {
             @P("设备ID（借用设备时必填，否则传 null）") Long equipmentId,
             @P("借用数量（设备借用时填，其他场景传 null）") Integer quantity,
             @P("日期 yyyy-MM-dd（教室/设备/咨询场景必填）") String date,
-            @P("开始时间 HH:mm（教室/设备场景必填）") String startTime,
-            @P("结束时间 HH:mm（教室/设备场景必填）") String endTime,
+            @P("开始时间 HH:mm（教室/设备场景必填）。" + CoursePeriods.TIME_HINT) String startTime,
+            @P("结束时间 HH:mm（教室/设备场景必填）。" + CoursePeriods.TIME_HINT) String endTime,
             @P("用途或主题（可选）") String purpose) {
         if (serviceId == null) {
             return "还不知道要预约哪个服务，请先从服务列表中确定服务ID。";
