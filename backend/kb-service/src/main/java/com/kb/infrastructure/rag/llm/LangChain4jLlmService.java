@@ -305,14 +305,22 @@ public class LangChain4jLlmService implements LlmService {
                                                     String contextHint,
                                                     CancellationToken cancellationToken) {
         // null 消费者归一化，防止 onNext/fallback accept 时 NPE
-        Consumer<String> sink = tokenConsumer == null ? NOOP_CONSUMER : tokenConsumer;
+        Consumer<String> rawSink = tokenConsumer == null ? NOOP_CONSUMER : tokenConsumer;
+        // 记录实际下发给前端的全部文本：异常兜底时保证追加提示后的返回值与屏幕内容一致
+        StringBuilder delivered = new StringBuilder();
+        Consumer<String> sink = token -> {
+            if (token != null && !token.isEmpty()) {
+                delivered.append(token);
+            }
+            rawSink.accept(token);
+        };
         String userMessage = buildToolUserMessage(query, retrievedDocs, conversationHistory, contextHint);
+        ToolTurnTracker tracker = new ToolTurnTracker();
 
         try {
             // 第一轮：门控缓冲——工具真正开始执行前不把模型输出下发.
             // 防止模型只说"我这就为您查询…"就结束本轮（零工具空承诺，2026-09-26 真实故障），
             // 承诺句被直接推给前端且整轮结束、用户只能反复催促.
-            ToolTurnTracker tracker = new ToolTurnTracker();
             TurnResult turn = runToolTurn(userMessage, tracker, sink, cancellationToken);
             if (cancellationToken.isCancelled()) {
                 return turn.text();
@@ -408,12 +416,23 @@ public class LangChain4jLlmService implements LlmService {
             throw e;
         } catch (Exception e) {
             log.error("Tool-enhanced streaming failed, fallback to plain RAG", e);
+            if (cancellationToken.isCancelled()) {
+                return delivered.toString();
+            }
+            // 工具已启动后异常中断时，纯 RAG 缺少实时工具结果且常因无检索文档误答"请补充文档"；
+            // 预约意图直接给出诚实的未提交说明与可操作指引，其余查询保留纯 RAG 兜底
+            if (tracker.count() > 0 && ToolCallGuard.isBookingIntent(query)) {
+                String message = "抱歉，这次预约处理中途出现异常，尚未为您提交预约。"
+                        + "请您稍后再试一次，或前往「服务中心」选择对应教室或设备直接预约。";
+                sink.accept(fallbackAppendSuffix(delivered.toString(), message));
+                return delivered.toString();
+            }
             // 与同步链路一致：工具链路失败时退化为纯 RAG（同步生成一次，保证有答案）
             String fallback = generateAnswer(query, retrievedDocs, conversationHistory);
             if (!cancellationToken.isCancelled()) {
-                sink.accept(fallback);
+                sink.accept(fallbackAppendSuffix(delivered.toString(), fallback));
             }
-            return fallback;
+            return delivered.toString();
         }
     }
 
@@ -795,7 +814,7 @@ public class LangChain4jLlmService implements LlmService {
                 log.info("AppointmentTool 调用开始: tool={}, args={}", spec.name(), args);
                 long start = System.currentTimeMillis();
                 try {
-                    String result = delegate.execute(request, memoryId);
+                    String result = delegate.execute(ToolArgumentSanitizer.stripNullArguments(request), memoryId);
                     log.info("AppointmentTool 调用完成: tool={}, 耗时={}ms, 返回{}字符",
                             spec.name(), System.currentTimeMillis() - start,
                             result == null ? 0 : result.length());
@@ -809,6 +828,15 @@ public class LangChain4jLlmService implements LlmService {
             });
         }
         return executors;
+    }
+
+    /** 工具流式异常兜底追加片段：已下发过部分文本时用分隔线隔开，避免与半截句连读且落库与屏幕一致 */
+    static String fallbackAppendSuffix(String deliveredSoFar, String fallbackText) {
+        String text = fallbackText == null ? "" : fallbackText;
+        if (deliveredSoFar == null || deliveredSoFar.isEmpty()) {
+            return text;
+        }
+        return "\n\n---\n" + text;
     }
 
     private static String abbreviate(String s) {
@@ -912,7 +940,10 @@ public class LangChain4jLlmService implements LlmService {
                 + "\n4.【缺参数才提问】只有缺少必填参数（如日期、校区）导致无法调用工具时，"
                 + "才用一句话说明还缺什么；工具返回失败或空结果时如实转述，绝不编造余量数字。"
                 + "\n5. 用户要求预约或取消时，只能调用 prepareBooking / requestCancelBooking "
-                + "生成待确认草稿，并明确询问用户「是否确认预约？」。严禁在用户明确答复之前做任何写操作。"
+                + "生成待确认草稿，并明确询问用户「是否确认预约？」。注意：prepareBooking 只是生成预览草稿，不会真正下单，"
+                + "不属于需要二次确认才能执行的写操作。当用户已明确表达预约意向（如“帮我预约”“好的”“可以”“就这间/这个时段”）"
+                + "且已知服务/资源与日期时段时，必须在本轮直接调用 prepareBooking 生成草稿，不要重复查询后再问一遍“需要预约吗”。"
+                + "严禁在用户点击确认或回复确认之前真正提交订单或取消已有预约。"
                 + "\n6. 与实时预约无关的问题（自我介绍、能力介绍、闲聊、纯知识问答）直接回答，不要调用工具。"
                 + "\n7.【语言】始终使用简体中文回答，禁止输出英文。即使用户混用英文催促"
                 + "（如“hello?”“have you queried?”），也必须用简体中文回复并照常立即调用工具，"
