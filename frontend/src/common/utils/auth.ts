@@ -34,6 +34,17 @@ export function isTeacherRole(role: unknown): boolean {
   return normalizeRole(role) === 'teacher'
 }
 
+/**
+ * 是否可使用师生咨询沟通（会话列表/未读红点接口仅限 USER、TEACHER）.
+ * 管理员（admin / super_admin / 数字 1 / 2）调用会被后端 @RequireRole 拒绝返回 403；
+ * 未登录（role 为空）也不应发起请求.
+ */
+export function canUseConsultChat(role: unknown): boolean {
+  if (role === null || role === undefined || role === '') return false
+  const normalized = normalizeRole(role)
+  return normalized === 'user' || normalized === 'teacher'
+}
+
 /** 角色中文展示名（基于统一 UserRole 枚举，与 profile 页口径一致） */
 export function roleLabel(role: unknown): string {
   const normalized = normalizeRole(role)

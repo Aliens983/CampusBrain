@@ -1,5 +1,7 @@
 import { ref } from 'vue'
 import request from '@/common/utils/request'
+import { useUserStore } from '@/common/stores/user'
+import { canUseConsultChat } from '@/common/utils/auth'
 
 /**
  * 咨询沟通（学生 ⇄ 教师 1:1 在线留言）API
@@ -72,6 +74,11 @@ export function useChatUnread() {
 
 /** 拉取我的未读总数（导航挂载/聊天动作后调用） */
 export async function refreshChatUnread(): Promise<void> {
+  // 咨询未读接口仅开放给学生与教师，管理员/未登录调用必返回 403/401；直接置 0 不发无效请求
+  if (!canUseConsultChat(useUserStore().userInfo?.role)) {
+    unreadTotal.value = 0
+    return
+  }
   try {
     const r = (await request.get(`${BASE}/conversations/unread-count`)) as unknown
     unreadTotal.value = Number(r ?? 0)
