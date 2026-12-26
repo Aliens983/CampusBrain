@@ -7,9 +7,6 @@ const emit = defineEmits<{ (e: 'create'): void }>()
 <template>
   <section class="admin-hero">
     <div class="admin-hero__main">
-      <p class="hz-eyebrow">
-        Service governance · HZNU
-      </p>
       <h1>服务治理</h1>
       <p class="admin-hero__desc">
         维护服务目录、开放状态与封面，让每一项校园资源都清晰可达。

@@ -3,6 +3,7 @@ import type { Ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import request from '@/common/utils/request'
 import type { UserRole } from '@/common/types'
+import { roleLabel } from '@/common/utils/auth'
 
 /** el-tag 可用类型（角色标签） */
 export type RoleTagType = 'danger' | 'warning' | 'success'
@@ -118,10 +119,7 @@ export function useNotifyPrefs() {
 }
 
 export function roleLabelOf(role?: UserRole): string {
-  if (role === 'super_admin') return '超级管理员'
-  if (role === 'admin') return '管理员'
-  if (role === 'teacher') return '教师'
-  return '普通用户'
+  return roleLabel(role)
 }
 
 export function roleTagTypeOf(role?: UserRole): RoleTagType {

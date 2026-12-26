@@ -2,9 +2,6 @@
   <div class="page-shell">
     <section class="admin-hero">
       <div class="admin-hero__main">
-        <p class="hz-eyebrow">
-          System settings · HZNU
-        </p>
         <h1>系统设置</h1>
         <p class="admin-hero__desc">
           维护预约策略、通知通道与首页轮播，让平台保持统一秩序。
@@ -288,8 +285,7 @@ onMounted(() => {
 }
 
 .setting-item:hover {
-  transform: translateY(-2px);
-  border-color: rgba(176, 138, 69, 0.42);
+  border-color: var(--brand-300);
   background: var(--surface);
 }
 

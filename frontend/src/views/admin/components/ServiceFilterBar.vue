@@ -126,7 +126,7 @@ const emit = defineEmits<{
   background: var(--surface);
   color: var(--lake);
   font-weight: 600;
-  box-shadow: 0 1px 4px rgba(24, 49, 59, 0.08);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
 }
 
 .campus-seg__count {

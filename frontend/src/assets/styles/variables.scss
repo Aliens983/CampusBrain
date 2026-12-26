@@ -1,54 +1,43 @@
-/* 全局样式变量 —— 与 global.css 的「江南学府 · 湖光书卷」令牌保持一致 */
+/* 全局样式变量 —— 与 global.css 的蓝白门户设计令牌保持一致 */
 :root {
-  /* 主题色：湖山墨蓝，校徽蓝只作高亮 */
-  --primary-color: #2e5b68;
-  --primary-color-light: #5f8776;
-  --primary-color-dark: #21434d;
+  --primary-color: #005bac;
+  --primary-color-light: #4d8fc7;
+  --primary-color-dark: #004b8d;
 
-  /* 成功色 */
-  --success-color: #3f7a5a;
-  --success-color-light: #6b9c7e;
-  --success-color-dark: #326248;
+  --success-color: #237a4b;
+  --success-color-light: #5e9c79;
+  --success-color-dark: #1c613c;
 
-  /* 警告色 */
-  --warning-color: #a8722c;
-  --warning-color-light: #c29460;
-  --warning-color-dark: #865b23;
+  --warning-color: #c97a10;
+  --warning-color-light: #d79e54;
+  --warning-color-dark: #a1620d;
 
-  /* 危险色 */
-  --danger-color: #a8452f;
-  --danger-color-light: #c2705f;
-  --danger-color-dark: #863728;
+  --danger-color: #c9362b;
+  --danger-color-light: #d9746c;
+  --danger-color-dark: #a12b22;
 
-  /* 信息色 */
-  --info-color: #61777b;
-  --info-color-light: #899b9e;
-  --info-color-dark: #4e5f62;
+  --info-color: #5c6b7a;
+  --info-color-light: #8b97a3;
+  --info-color-dark: #4a5662;
 
-  /* 文字色 */
-  --text-primary: #18313b;
-  --text-regular: #2c4a54;
-  --text-secondary: #61777b;
-  --text-placeholder: #93a3a1;
+  --text-primary: #1f2937;
+  --text-regular: #374151;
+  --text-secondary: #5c6b7a;
+  --text-placeholder: #94a3b8;
 
-  /* 背景色 */
-  --bg-color: #f5f1e6;
-  --bg-color-light: #fffdf7;
+  --bg-color: #f4f6f9;
+  --bg-color-light: #ffffff;
 
-  /* 边框色 */
-  --border-color: rgba(24, 49, 59, 0.12);
-  --border-color-light: rgba(24, 49, 59, 0.08);
+  --border-color: #e3e8ef;
+  --border-color-light: #eef2f7;
 
-  /* 阴影 */
-  --shadow-color: rgba(24, 49, 59, 0.18);
-  --shadow-light: rgba(24, 49, 59, 0.08);
+  --shadow-color: rgba(15, 23, 42, 0.1);
+  --shadow-light: rgba(15, 23, 42, 0.04);
 
-  /* 圆角 */
-  --border-radius: 6px;
-  --border-radius-large: 10px;
+  --border-radius: 4px;
+  --border-radius-large: 6px;
 
-  /* 过渡 */
-  --transition-duration: 0.2s;
+  --transition-duration: 0.16s;
   --transition-timing: cubic-bezier(0.23, 1, 0.32, 1);
 }
 

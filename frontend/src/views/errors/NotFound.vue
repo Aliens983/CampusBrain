@@ -2,9 +2,6 @@
   <div class="not-found">
     <div class="not-found__halo" />
     <div class="not-found__card">
-      <p class="hz-eyebrow">
-        Lost page · HZNU
-      </p>
       <div class="not-found__code">
         <span>4</span>
         <span class="is-zero">
@@ -41,6 +38,7 @@ const router = useRouter()
 }
 
 .not-found__halo {
+  display: none !important;
   position: absolute;
   top: 50%;
   left: 50%;
@@ -48,7 +46,7 @@ const router = useRouter()
   height: 420px;
   transform: translate(-50%, -52%);
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(214, 193, 154, 0.12), rgba(214, 193, 154, 0) 68%);
+  background: radial-gradient(circle, rgba(0, 91, 172, 0.12), rgba(0, 91, 172, 0) 68%);
   pointer-events: none;
 }
 
@@ -92,7 +90,7 @@ const router = useRouter()
   margin: 0 2px;
   border-radius: var(--radius-md);
   background: var(--lake);
-  color: #f7f1e4;
+  color: #ffffff;
   box-shadow: none;
 }
 

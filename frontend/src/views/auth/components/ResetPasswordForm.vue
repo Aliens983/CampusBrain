@@ -1,12 +1,9 @@
 <template>
   <section class="auth-card">
     <div class="auth-card__head">
-      <p class="hz-eyebrow">
-        Reset · HZNU
-      </p>
-      <h2>寻回密码</h2>
+      <h2>重置密码</h2>
       <p class="auth-card__lede">
-        输入邮箱获取验证码，设置新密码后重新登录。
+        输入注册邮箱获取验证码，验证通过后设置新密码
       </p>
     </div>
 
@@ -23,7 +20,7 @@
       >
         <el-input
           v-model="form.email"
-          placeholder="name@example.com"
+          placeholder="请输入注册邮箱"
         />
       </el-form-item>
       <el-form-item
@@ -51,7 +48,7 @@
           v-model="form.password"
           type="password"
           show-password
-          placeholder="设置新密码"
+          placeholder="请输入新密码"
         />
       </el-form-item>
       <el-form-item
@@ -62,7 +59,7 @@
           v-model="form.confirmPassword"
           type="password"
           show-password
-          placeholder="再次输入新密码"
+          placeholder="请再次输入新密码"
         />
       </el-form-item>
 
@@ -78,6 +75,7 @@
       <div class="auth-card__switch">
         <span>想起密码了？</span>
         <el-link
+          type="primary"
           :underline="false"
           @click="emit('back-login')"
         >
@@ -87,15 +85,7 @@
     </el-form>
 
     <div class="auth-card__foot">
-      <div class="auth-card__brand">
-        <img
-          :src="hznuLogo"
-          alt="杭州师范大学"
-          class="auth-card__logo"
-        >
-        <span>勤慎诚恕 · 博雅精进</span>
-      </div>
-      <span>HZNU · 1908</span>
+      杭州师范大学 · 智汇校园
     </div>
   </section>
 </template>
@@ -104,7 +94,6 @@
 import { ref } from 'vue'
 import type { FormInstance, FormRules } from 'element-plus'
 import type { ResetFormState } from '../composables'
-import hznuLogo from '@/assets/images/brand/hznu-logo.png'
 
 defineProps<{
   form: ResetFormState
@@ -131,20 +120,19 @@ async function handleSubmit() {
 .auth-card {
   display: flex;
   flex-direction: column;
-  padding: 46px 48px 34px;
-  background: var(--surface);
+  padding: 38px 44px 28px;
+  background: #ffffff;
 }
 
 .auth-card__head {
-  margin-bottom: 28px;
+  margin-bottom: 22px;
 }
 
 .auth-card__head h2 {
-  margin: 12px 0 8px;
-  font-family: var(--font-serif);
-  font-size: 34px;
+  margin: 0 0 8px;
+  font-family: var(--font-sans);
+  font-size: 26px;
   font-weight: 600;
-  letter-spacing: 0.06em;
   color: var(--ink);
 }
 
@@ -155,19 +143,19 @@ async function handleSubmit() {
 }
 
 .auth-card :deep(.el-form-item) {
-  margin-bottom: 18px;
+  margin-bottom: 15px;
 }
 
 .auth-card :deep(.el-form-item__label) {
-  padding-bottom: 6px;
-  font-size: 11.5px;
-  letter-spacing: 0.08em;
-  color: var(--ink-3);
+  padding-bottom: 5px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-2);
 }
 
 .auth-card :deep(.el-input__wrapper) {
-  min-height: 44px;
-  background: var(--surface-2);
+  min-height: 42px;
+  background: #ffffff;
 }
 
 .verify-row {
@@ -179,10 +167,9 @@ async function handleSubmit() {
 
 .submit-btn {
   width: 100%;
-  height: 46px;
-  margin-top: 6px;
+  height: 44px;
+  margin-top: 4px;
   font-size: 15px;
-  letter-spacing: 0.08em;
 }
 
 .auth-card__switch {
@@ -190,59 +177,27 @@ async function handleSubmit() {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  margin-top: 18px;
-  font-size: 12.5px;
+  margin-top: 16px;
+  font-size: 13px;
   color: var(--ink-3);
 }
 
 .auth-card__switch :deep(.el-link) {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--lake);
 }
 
-.auth-card__switch :deep(.el-link:hover) {
-  color: var(--gold);
-}
-
 .auth-card__foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
   margin-top: auto;
-  padding-top: 28px;
-  border-top: 1px solid var(--line);
-  font-family: var(--font-latin);
-  font-size: 8.5px;
-  letter-spacing: 0.16em;
+  padding-top: 22px;
+  text-align: center;
+  font-size: 12px;
   color: var(--ink-4);
-}
-
-.auth-card__foot span:first-child {
-  font-family: var(--font-serif);
-  font-size: 10px;
-  letter-spacing: 0.12em;
-}
-
-.auth-card__brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.auth-card__logo {
-  width: 84px;
-  height: auto;
-  opacity: 0.72;
 }
 
 @media (max-width: 700px) {
   .auth-card {
-    padding: 32px 24px 26px;
-  }
-
-  .auth-card__head h2 {
-    font-size: 28px;
+    padding: 28px 24px 24px;
   }
 }
 </style>

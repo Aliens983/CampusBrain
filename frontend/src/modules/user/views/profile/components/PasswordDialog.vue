@@ -151,7 +151,7 @@ const {
   height: 36px;
   flex-shrink: 0;
   border-radius: var(--radius-sm);
-  color: #f7f1e4;
+  color: #ffffff;
   background: var(--lake);
 }
 .pwd-banner__txt {

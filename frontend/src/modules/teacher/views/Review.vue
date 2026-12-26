@@ -2,9 +2,6 @@
   <div class="teacher-page">
     <section class="page-head">
       <div>
-        <p class="hz-eyebrow">
-          Review queue · HZNU
-        </p>
         <h1>待我审核</h1>
         <p>学生预约我名下咨询档期的申请。通过后该时段锁定；拒绝需填原因，时段会释放给他人再约。</p>
       </div>
@@ -185,7 +182,7 @@ onMounted(load)
 }
 
 .row:hover {
-  border-color: rgba(176, 138, 69, 0.36);
+  border-color: rgba(0, 91, 172, 0.36);
   background: var(--surface);
 }
 

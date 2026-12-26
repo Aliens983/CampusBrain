@@ -2,9 +2,6 @@
   <div class="admin-page">
     <section class="admin-hero">
       <div class="admin-hero__main">
-        <p class="hz-eyebrow">
-          Admin overview · HZNU
-        </p>
         <h1>管理概览</h1>
         <p class="admin-hero__desc">
           平台运行状态、待办事项与常用管理入口。
@@ -127,19 +124,10 @@ const quickActions = [
   transition: transform 0.18s var(--ease-out), box-shadow 0.18s var(--ease-out);
 }
 
-.metric-panel::after {
-  content: "";
-  position: absolute;
-  inset: auto -26px -26px auto;
-  width: 96px;
-  height: 96px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(176, 138, 69, 0.07), rgba(176, 138, 69, 0));
-  pointer-events: none;
-}
+
 
 .metric-panel:hover {
-  transform: translateY(-2px);
+  border-color: var(--brand-300);
   box-shadow: var(--shadow-card-hover);
 }
 
@@ -189,8 +177,7 @@ const quickActions = [
 }
 
 .quick-box:hover {
-  transform: translateY(-2px);
-  border-color: rgba(176, 138, 69, 0.42);
+  border-color: var(--brand-300);
   background: var(--surface);
 }
 

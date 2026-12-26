@@ -2,9 +2,6 @@
   <div class="schedule-page">
     <header class="page-head">
       <div>
-        <p class="hz-eyebrow">
-          Teaching schedule · HZNU
-        </p>
         <h1>我的排班</h1>
         <p>教师咨询固定时段 · 工作日</p>
       </div>
@@ -235,15 +232,15 @@ onMounted(() => { void loadSchedule(); void loadRequests() })
 .date-button.is-active {
   border-color: var(--lake);
   background: var(--lake);
-  color: #f7f1e4;
+  color: #ffffff;
 }
 
 .date-button.is-active strong {
-  color: #f7f1e4;
+  color: #ffffff;
 }
 
 .date-button.is-active span {
-  color: rgba(247, 241, 228, 0.7);
+  color: rgba(255, 255, 255, 0.85);
 }
 
 .date-button.is-weekend {
@@ -273,7 +270,7 @@ onMounted(() => { void loadSchedule(); void loadRequests() })
 
 .slot-row:hover,
 .request-row:hover {
-  border-color: rgba(176, 138, 69, 0.36);
+  border-color: rgba(0, 91, 172, 0.36);
   background: var(--surface);
 }
 

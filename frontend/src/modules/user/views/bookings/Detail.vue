@@ -9,9 +9,6 @@
         <span>返回</span>
       </button>
       <div class="detail-hero__copy">
-        <p class="hz-eyebrow">
-          Booking detail · HZNU
-        </p>
         <h1>{{ booking?.serviceName || '加载中...' }}</h1>
         <p v-if="booking">
           {{ booking.bookingNo }} · {{ booking.date }} {{ booking.timeRange }}
@@ -211,57 +208,31 @@ function campusName(c?: string) {
 
 <style scoped lang="scss">
 .detail-hero {
-  position: relative;
-  padding: 26px 32px 28px;
-  border-radius: var(--radius-2xl);
-  color: #f7f1e4;
-  background:
-    radial-gradient(ellipse 60% 90% at 90% 10%, rgba(63, 182, 255, 0.12), transparent 60%),
-    linear-gradient(135deg, #16323c 0%, #21434d 58%, #2e5b68 100%);
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 20px 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
   box-shadow: var(--shadow-card);
-  overflow: hidden;
 }
 
-.detail-hero::after {
-  content: "";
-  position: absolute;
-  top: -100px;
-  right: -80px;
-  width: 280px;
-  height: 280px;
-  border: 1px solid rgba(214, 193, 154, 0.22);
-  border-radius: 50%;
-  box-shadow: 0 0 0 30px rgba(214, 193, 154, 0.03);
-  pointer-events: none;
-}
-
-.detail-hero > * {
-  position: relative;
-  z-index: 1;
-}
-
-.back-btn {
-  margin-bottom: 16px;
-}
-
-.detail-hero__copy .hz-eyebrow {
-  color: var(--gold-soft);
-  font-size: 9px;
-  letter-spacing: 0.2em;
+.detail-hero__copy {
+  min-width: 0;
 }
 
 .detail-hero h1 {
-  margin: 8px 0 6px;
-  font-family: var(--font-serif);
-  font-size: 30px;
+  margin: 0 0 4px;
+  font-family: var(--font-sans);
+  font-size: 22px;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  color: #f8f2e6;
+  color: var(--ink);
 }
 
-.detail-hero p {
+.detail-hero__copy p {
   margin: 0;
-  color: rgba(247, 241, 228, 0.62);
+  color: var(--ink-3);
   font-size: 12.5px;
 }
 
@@ -288,6 +259,11 @@ function campusName(c?: string) {
   display: grid;
 }
 
+.detail-row .el-tag {
+  align-self: center;
+  flex-shrink: 0;
+}
+
 .detail-row {
   display: flex;
   align-items: center;
@@ -296,7 +272,7 @@ function campusName(c?: string) {
   border-top: 1px solid var(--line);
 }
 
-.detail-row span {
+.detail-row > span:first-child {
   width: 92px;
   flex-shrink: 0;
   color: var(--ink-4);
@@ -336,7 +312,7 @@ function campusName(c?: string) {
     align-items: flex-start;
   }
 
-  .detail-row span {
+  .detail-row > span:first-child {
     width: 78px;
   }
 

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { ServiceCard } from '@/common/types'
+import { serviceCategoryIcon } from '@/common/serviceIcon'
 
 /** 服务列表：卡片 + 空状态 + 分页 */
 const props = defineProps<{
@@ -28,7 +29,9 @@ const emit = defineEmits<{
           class="service-item__cover-img"
           alt="封面"
         >
-        <div v-else class="service-item__cover" :class="item.image">{{ item.code }}</div>
+        <div v-else class="service-item__cover">
+          <el-icon :size="26"><component :is="serviceCategoryIcon(item)" /></el-icon>
+        </div>
         <div class="service-item__main">
           <div class="service-item__head">
             <div>
@@ -102,8 +105,7 @@ const emit = defineEmits<{
 }
 
 .service-item:hover {
-  transform: translateY(-2px);
-  border-color: rgba(176, 138, 69, 0.42);
+  border-color: var(--brand-300);
   background: var(--surface);
   box-shadow: var(--shadow-soft);
 }
@@ -111,14 +113,13 @@ const emit = defineEmits<{
 .service-item__cover {
   display: grid;
   place-items: center;
-  width: 72px;
-  min-height: 72px;
-  border-radius: var(--radius-sm);
-  color: #f7f1e4;
-  font-family: var(--font-serif);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
+  border-radius: 6px;
+  border: 1px solid var(--brand-border);
+  background: var(--brand-soft);
+  color: var(--lake);
 }
 
 .service-item__cover-img {

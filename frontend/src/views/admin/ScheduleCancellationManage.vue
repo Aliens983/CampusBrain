@@ -2,9 +2,6 @@
   <div class="admin-page">
     <header class="page-head">
       <div>
-        <p class="hz-eyebrow">
-          Schedule review · HZNU
-        </p>
         <h1>排班调整审批</h1>
         <p>审批教师提交的咨询时段取消排班申请。</p>
       </div>
@@ -86,15 +83,6 @@ onMounted(load)
 
 .page-head .el-button {
   flex-shrink: 0;
-  color: #f7f1e4;
-  background: transparent;
-  border-color: rgba(247, 241, 228, 0.42);
-}
-
-.page-head .el-button:hover {
-  color: var(--ink);
-  background: #f7f1e4;
-  border-color: #f7f1e4;
 }
 
 .summary {
@@ -135,7 +123,7 @@ onMounted(load)
 }
 
 .request-row:hover {
-  border-color: rgba(176, 138, 69, 0.36);
+  border-color: rgba(0, 91, 172, 0.36);
   background: var(--surface);
 }
 

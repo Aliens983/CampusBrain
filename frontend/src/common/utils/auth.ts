@@ -34,6 +34,15 @@ export function isTeacherRole(role: unknown): boolean {
   return normalizeRole(role) === 'teacher'
 }
 
+/** 角色中文展示名（基于统一 UserRole 枚举，与 profile 页口径一致） */
+export function roleLabel(role: unknown): string {
+  const normalized = normalizeRole(role)
+  if (normalized === 'super_admin') return '超级管理员'
+  if (normalized === 'admin') return '管理员'
+  if (normalized === 'teacher') return '教师'
+  return '普通用户'
+}
+
 export function resolveHomeByRole(role: unknown): string {
   if (isAdminRole(role)) return '/admin'
   if (isTeacherRole(role)) return '/teacher'

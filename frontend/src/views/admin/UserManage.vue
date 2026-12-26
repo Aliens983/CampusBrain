@@ -2,9 +2,6 @@
   <div class="page-shell">
     <section class="admin-hero">
       <div class="admin-hero__main">
-        <p class="hz-eyebrow">
-          Users & roles · HZNU
-        </p>
         <h1>用户与权限</h1>
         <p class="admin-hero__desc">
           管理校园账号、角色与访问权限，保持身份体系清晰可靠。
@@ -343,8 +340,7 @@ function roleText(role: UserRole) {
 }
 
 .user-item:hover {
-  transform: translateY(-2px);
-  border-color: rgba(176, 138, 69, 0.42);
+  border-color: var(--brand-300);
   background: var(--surface);
   box-shadow: var(--shadow-soft);
 }

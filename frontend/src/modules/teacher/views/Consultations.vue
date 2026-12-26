@@ -2,9 +2,6 @@
   <div class="teacher-page">
     <section class="page-head">
       <div>
-        <p class="hz-eyebrow">
-          My consultations · HZNU
-        </p>
         <h1>我的咨询</h1>
         <p>我名下咨询档期被学生预约的情况（可切换查看处理状态）。</p>
       </div>
@@ -240,7 +237,7 @@ onMounted(load)
 }
 
 .row:hover {
-  border-color: rgba(176, 138, 69, 0.36);
+  border-color: rgba(0, 91, 172, 0.36);
   background: var(--surface);
 }
 

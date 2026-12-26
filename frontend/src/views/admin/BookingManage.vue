@@ -2,9 +2,6 @@
   <div class="page-shell">
     <section class="admin-hero">
       <div class="admin-hero__main">
-        <p class="hz-eyebrow">
-          Booking review · HZNU
-        </p>
         <h1>预约审核</h1>
         <p class="admin-hero__desc">
           按校区查看预约队列，处理审核、异常单据与状态流转。
@@ -607,8 +604,7 @@ function campusName(c?: string) {
 }
 
 .booking-item:hover {
-  transform: translateY(-2px);
-  border-color: rgba(176, 138, 69, 0.42);
+  border-color: var(--brand-300);
   background: var(--surface);
   box-shadow: var(--shadow-soft);
 }

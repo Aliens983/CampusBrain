@@ -2,9 +2,6 @@
   <div class="page-shell">
     <section class="admin-hero">
       <div class="admin-hero__main">
-        <p class="hz-eyebrow">
-          Campus utilities · HZNU
-        </p>
         <h1>工具箱</h1>
         <p class="admin-hero__desc">
           天气、二维码与文件上传等日常工具，集中在一处。

@@ -104,23 +104,19 @@ const emit = defineEmits<{
   border-radius: var(--radius-md);
   background: var(--surface);
   border: 1px solid var(--line);
-  box-shadow: var(--shadow-soft);
+  box-shadow: var(--shadow-card);
   cursor: pointer;
-  transition:
-    transform 0.18s var(--ease-out),
-    box-shadow 0.18s var(--ease-out),
-    border-color 0.18s ease;
+  transition: box-shadow 0.16s ease, border-color 0.16s ease;
 }
 
 .action-card:hover {
-  transform: translateY(-2px);
   box-shadow: var(--shadow-card-hover);
-  border-color: rgba(176, 138, 69, 0.42);
+  border-color: var(--brand-300);
 }
 
 .action-card--danger:hover {
-  border-color: rgba(168, 69, 47, 0.35);
-  background: rgba(168, 69, 47, 0.03);
+  border-color: rgba(201, 54, 43, 0.35);
+  background: rgba(201, 54, 43, 0.03);
 }
 
 .action-card--danger:hover strong {
@@ -141,7 +137,7 @@ const emit = defineEmits<{
 
 .action-card--danger .action-card__icon {
   color: var(--seal);
-  background: rgba(168, 69, 47, 0.08);
+  background: rgba(201, 54, 43, 0.08);
 }
 
 .action-card__text {

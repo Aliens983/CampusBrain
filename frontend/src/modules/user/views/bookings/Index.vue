@@ -2,29 +2,23 @@
   <div class="page-shell">
     <section class="dashboard-hero">
       <div class="dashboard-hero__main">
-        <p class="hz-eyebrow">
-          My bookings · HZNU
-        </p>
         <h1>我的预约</h1>
         <p class="dashboard-hero__desc">
-          查看审批进度与时间安排，随时回到你的校园日程。
-        </p>
-        <p class="dashboard-hero__motto">
-          勤慎诚恕 · 博雅精进
+          查询我的预约申请、审批进度与时间安排，点击记录可查看详情。
         </p>
       </div>
-      <div class="dashboard-hero__panel">
-        <div class="hero-panel__label">
-          预约概览
+      <div class="booking-stats">
+        <div class="booking-stat">
+          <strong>{{ total || bookings.length }}</strong>
+          <span>全部预约</span>
         </div>
-        <div class="hero-panel__item">
-          <strong>{{ total || bookings.length }}</strong><span>全部预约</span>
+        <div class="booking-stat">
+          <strong>{{ pendingCount }}</strong>
+          <span>处理中</span>
         </div>
-        <div class="hero-panel__item">
-          <strong>{{ pendingCount }}</strong><span>处理中</span>
-        </div>
-        <div class="hero-panel__item">
-          <strong>{{ approvedCount }}</strong><span>已通过</span>
+        <div class="booking-stat">
+          <strong>{{ approvedCount }}</strong>
+          <span>已通过</span>
         </div>
       </div>
     </section>
@@ -216,6 +210,40 @@ function campusName(c?: string) {
 </script>
 
 <style scoped lang="scss">
+.booking-stats {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface-2);
+  padding: 10px 0;
+}
+
+.booking-stat {
+  display: grid;
+  gap: 2px;
+  min-width: 90px;
+  padding: 0 18px;
+  text-align: center;
+  border-left: 1px solid var(--line);
+}
+
+.booking-stat:first-child {
+  border-left: 0;
+}
+
+.booking-stat strong {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--lake);
+}
+
+.booking-stat span {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
 .loading-state {
   display: flex;
   align-items: center;
@@ -254,8 +282,7 @@ function campusName(c?: string) {
 }
 
 .booking-card:hover {
-  transform: translateY(-2px);
-  border-color: rgba(176, 138, 69, 0.42);
+  border-color: var(--brand-300);
   box-shadow: var(--shadow-card-hover);
 }
 
@@ -338,9 +365,9 @@ function campusName(c?: string) {
 
 .booking-card__aside {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 8px;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
   flex-shrink: 0;
 }
 
@@ -351,8 +378,7 @@ function campusName(c?: string) {
 }
 
 .booking-card:hover .booking-card__chevron {
-  color: var(--gold);
-  transform: translateX(4px);
+  color: var(--lake);
 }
 
 .campus-chip {

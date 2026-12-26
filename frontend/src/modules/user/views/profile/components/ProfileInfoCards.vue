@@ -8,9 +8,6 @@
         </el-avatar>
       </div>
       <div class="profile-card__info">
-        <p class="hz-eyebrow profile-card__eyebrow">
-          Member profile · HZNU
-        </p>
         <h2>{{ user?.username || '未登录' }}</h2>
         <p class="profile-card__dept">
           {{ user?.department || '未分配部门' }}
@@ -94,15 +91,11 @@ defineProps<{
 
 .profile-card__info {
   display: grid;
+  justify-items: start;
   gap: 4px;
   min-width: 0;
 }
 
-.profile-card__eyebrow {
-  margin: 0 0 2px;
-  font-size: 8.5px;
-  letter-spacing: 0.18em;
-}
 
 .profile-card__info h2 {
   margin: 0;
