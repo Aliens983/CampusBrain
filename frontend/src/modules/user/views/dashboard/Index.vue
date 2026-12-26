@@ -12,13 +12,12 @@
       @select="openMetricDetail"
     />
 
-    <CampusStory />
-
     <section class="dashboard-grid">
       <div class="dashboard-grid__main">
         <QuickShortcuts
           :shortcuts="shortcuts"
           @navigate="goShortcut"
+          @view-all="goPath('/services')"
         />
 
         <ServiceRecommend
@@ -37,9 +36,12 @@
         <RecentBookings
           :bookings="recentBookings"
           @open-booking="goBooking"
+          @view-all="goPath('/bookings')"
         />
       </div>
     </section>
+
+    <CampusStory />
 
     <MetricDetailDialog
       v-model:visible="metricDialogVisible"
@@ -60,13 +62,13 @@ import { useRouter } from 'vue-router'
 import { useDashboard, type DashboardShortcut } from './composables'
 import HeroSection from './components/HeroSection.vue'
 import MetricGrid from './components/MetricGrid.vue'
-import CampusStory from '@/components/CampusStory.vue'
 import QuickShortcuts from './components/QuickShortcuts.vue'
 import ServiceRecommend from './components/ServiceRecommend.vue'
 import TodoFeedback from './components/TodoFeedback.vue'
 import RecentBookings from './components/RecentBookings.vue'
 import MetricDetailDialog from './components/MetricDetailDialog.vue'
 import ServiceDrawer from './components/ServiceDrawer.vue'
+import CampusStory from '@/components/CampusStory.vue'
 
 const router = useRouter()
 
@@ -107,20 +109,23 @@ function goShortcut(item: DashboardShortcut) {
 <style scoped lang="scss">
 .dashboard-page {
   display: grid;
-  gap: 20px;
+  gap: 18px;
+  max-width: 1360px;
+  margin: 0 auto;
 }
 
 .dashboard-grid {
   display: grid;
-  grid-template-columns: 1.6fr 1fr;
-  gap: 20px;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  gap: 18px;
 }
 
 .dashboard-grid__main,
 .dashboard-grid__side {
   display: grid;
-  gap: 20px;
+  gap: 18px;
   align-content: start;
+  min-width: 0;
 }
 
 @media (max-width: 1100px) {
@@ -128,5 +133,4 @@ function goShortcut(item: DashboardShortcut) {
     grid-template-columns: 1fr;
   }
 }
-
 </style>

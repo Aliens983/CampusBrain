@@ -6,14 +6,12 @@
     <template #header>
       <div class="card-head">
         <div class="card-head__title">
-          <span class="card-head__index">贰</span>
-          <div>
-            <h3>常用服务</h3>
-            <p>常用校园预约服务，点击卡片即可发起预约。</p>
-          </div>
+          <h3>常用服务</h3>
+          <p>点击查看服务详情并提交预约</p>
         </div>
         <el-button
-          text
+          link
+          type="primary"
           @click="emit('view-all')"
         >
           全部服务 →
@@ -31,29 +29,40 @@
           v-if="service.imageUrl"
           :src="assetUrl(service.imageUrl)"
           class="service-card__cover-img"
-          alt="封面"
+          alt="服务封面"
         >
         <div
           v-else
-          class="service-card__cover"
-          :class="service.image"
+          class="service-card__icon"
+          :style="{ background: serviceCategoryTheme(service).bg, color: serviceCategoryTheme(service).color }"
         >
-          {{ service.code }}
+          <el-icon :size="24">
+            <component :is="serviceCategoryIcon(service)" />
+          </el-icon>
         </div>
         <div class="service-card__content">
           <div class="service-card__head">
             <strong>{{ service.name }}</strong>
-            <el-tag :type="service.status === 'available' ? 'success' : 'warning'">
+            <el-tag
+              size="small"
+              :type="service.status === 'available' ? 'success' : 'warning'"
+            >
               {{ service.status === 'available' ? '可预约' : '维护中' }}
             </el-tag>
           </div>
           <p>{{ service.description }}</p>
           <div class="service-card__meta">
             <span>{{ service.category }}</span>
-            <span>{{ service.location }}</span>
+            <span v-if="service.location">{{ service.location }}</span>
           </div>
         </div>
       </article>
+      <el-empty
+        v-if="!services.length"
+        class="service-empty"
+        description="暂无可推荐服务"
+        :image-size="64"
+      />
     </div>
   </el-card>
 </template>
@@ -61,6 +70,7 @@
 <script setup lang="ts">
 import type { ServiceCard } from '@/common/types'
 import { assetUrl } from '../composables'
+import { serviceCategoryIcon, serviceCategoryTheme } from '@/common/serviceIcon'
 
 defineProps<{
   services: ServiceCard[]
@@ -73,90 +83,77 @@ const emit = defineEmits<{
 </script>
 
 <style scoped lang="scss">
-.surface-card {
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
-}
-
 .card-head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
 }
 
 .card-head__title {
   display: flex;
-  align-items: flex-start;
-  gap: 11px;
-}
-
-.card-head__index {
-  padding-top: 3px;
-  font-family: var(--font-serif);
-  font-size: 11px;
-  color: var(--gold);
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 
 .card-head h3 {
   margin: 0;
-  font-family: var(--font-serif);
-  font-size: 18px;
+  font-family: var(--font-sans);
+  font-size: 16px;
   font-weight: 600;
   color: var(--ink);
 }
 
 .card-head p {
-  margin: 4px 0 0;
+  margin: 0;
   font-size: 12px;
-  color: var(--ink-3);
+  color: var(--ink-4);
 }
 
 .service-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 14px;
+  gap: 12px;
 }
 
 .service-card {
   display: flex;
-  gap: 13px;
-  padding: 15px;
-  border-radius: 10px;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 6px;
   border: 1px solid var(--line);
-  background: var(--surface-2);
+  background: var(--surface);
   cursor: pointer;
-  transition:
-    transform 0.18s var(--ease-out),
-    border-color 0.18s ease,
-    background-color 0.18s ease;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
 }
 
 .service-card:hover {
-  transform: translateY(-2px);
-  border-color: rgba(176, 138, 69, 0.42);
-  background: var(--surface);
+  border-color: var(--brand-300);
+  background: #fafdff;
 }
 
-.service-card__cover {
-  width: 52px;
-  height: 52px;
-  border-radius: 8px;
+.service-card:hover .service-card__head strong {
+  color: var(--lake);
+}
+
+.service-card__icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 6px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: var(--font-serif);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  color: #f7f1e4;
+  background: var(--brand-soft);
+  color: var(--lake);
   flex-shrink: 0;
 }
 
 .service-card__cover-img {
-  width: 52px;
-  height: 52px;
-  border-radius: 8px;
+  width: 46px;
+  height: 46px;
+  border-radius: 6px;
   object-fit: cover;
   border: 1px solid var(--line);
   flex-shrink: 0;
@@ -175,40 +172,48 @@ const emit = defineEmits<{
 }
 
 .service-card__head strong {
-  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
   font-weight: 600;
   color: var(--ink);
 }
 
 .service-card__content p {
-  margin-top: 4px;
+  margin: 5px 0 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-3);
 }
 
 .service-card__meta {
   display: flex;
-  gap: 10px;
+  gap: 12px;
   margin-top: 8px;
-  font-size: 10.5px;
+  font-size: 11.5px;
   color: var(--ink-4);
 }
 
 .service-card__meta span + span::before {
   content: "·";
-  margin-right: 10px;
-  color: var(--gold);
+  margin-right: 12px;
+  color: var(--ink-4);
 }
 
-@media (max-width: 720px) {
+.service-empty {
+  grid-column: 1 / -1;
+  padding: 8px 0;
+}
+
+@media (max-width: 860px) {
   .service-grid {
     grid-template-columns: 1fr;
   }
 
-  .card-head :deep(.el-button) {
+  .card-head p {
     display: none;
   }
 }

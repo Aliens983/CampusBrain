@@ -6,19 +6,28 @@
       class="metric-card"
       @click="emit('select', stat.label)"
     >
-      <span class="metric-card__index">{{ String(index + 1).padStart(2, '0') }}</span>
-      <span class="metric-card__label">{{ stat.label }}</span>
-      <strong class="metric-card__value">{{ stat.value }}</strong>
-      <span
-        class="metric-card__trend status-pill"
-        :class="toneClass(stat.tone)"
-      >{{ stat.trend }}</span>
+      <span class="metric-card__icon" :class="iconTone(index)">
+        <el-icon :size="22">
+          <component :is="iconOf(index)" />
+        </el-icon>
+      </span>
+      <div class="metric-card__body">
+        <span class="metric-card__label">{{ stat.label }}</span>
+        <div class="metric-card__row">
+          <strong class="metric-card__value">{{ stat.value }}</strong>
+          <span
+            class="metric-card__trend status-pill"
+            :class="toneClass(stat.tone)"
+          >{{ stat.trend }}</span>
+        </div>
+      </div>
     </article>
   </section>
 </template>
 
 <script setup lang="ts">
 import type { DashboardStat } from '@/common/types'
+import { Calendar, CircleCheck, DataAnalysis, DocumentChecked } from '@element-plus/icons-vue'
 
 defineProps<{
   stats: DashboardStat[]
@@ -27,6 +36,15 @@ defineProps<{
 const emit = defineEmits<{
   (e: 'select', label: string): void
 }>()
+
+const icons = [Calendar, DocumentChecked, CircleCheck, DataAnalysis]
+function iconOf(index: number) {
+  return icons[index % icons.length]
+}
+
+function iconTone(index: number) {
+  return ['is-blue', 'is-amber', 'is-green', 'is-slate'][index % 4]
+}
 
 function toneClass(tone: DashboardStat['tone']) {
   return { brand: 'is-brand', success: 'is-success', warning: 'is-warning', danger: 'is-danger' }[tone]
@@ -41,75 +59,82 @@ function toneClass(tone: DashboardStat['tone']) {
 }
 
 .metric-card {
-  position: relative;
-  display: grid;
-  gap: 6px;
-  padding: 22px 22px 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 22px;
   border-radius: var(--radius-lg);
   border: 1px solid var(--line);
   background: var(--surface);
   box-shadow: var(--shadow-card);
   cursor: pointer;
-  overflow: hidden;
-  transition:
-    transform 0.2s var(--ease-out),
-    box-shadow 0.2s var(--ease-out),
-    border-color 0.2s ease;
-}
-
-.metric-card::after {
-  content: "";
-  position: absolute;
-  left: 22px;
-  bottom: 0;
-  width: 32px;
-  height: 2px;
-  background: var(--gold);
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 0.24s var(--ease-out);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .metric-card:hover {
-  transform: translateY(-2px);
+  border-color: var(--brand-300);
   box-shadow: var(--shadow-card-hover);
-  border-color: rgba(176, 138, 69, 0.34);
 }
 
-.metric-card:hover::after {
-  transform: scaleX(1);
+.metric-card__icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 6px;
+  flex-shrink: 0;
 }
 
-.metric-card__index {
-  position: absolute;
-  top: 20px;
-  right: 20px;
-  font-family: var(--font-latin);
-  font-size: 9px;
-  letter-spacing: 0.12em;
-  color: var(--gold);
-  opacity: 0.72;
+.metric-card__icon.is-blue {
+  background: var(--brand-soft);
+  color: var(--lake);
+}
+
+.metric-card__icon.is-amber {
+  background: #fbf5eb;
+  color: var(--warning-500);
+}
+
+.metric-card__icon.is-green {
+  background: #edf6f0;
+  color: var(--success-500);
+}
+
+.metric-card__icon.is-slate {
+  background: #eef2ff;
+  color: #4f46e5;
+}
+
+.metric-card__body {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
 }
 
 .metric-card__label {
-  font-size: 12px;
-  letter-spacing: 0.04em;
+  font-size: 13px;
   color: var(--ink-3);
 }
 
+.metric-card__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .metric-card__value {
-  font-family: var(--font-serif);
-  font-size: 36px;
-  font-weight: 600;
+  font-family: var(--font-sans);
+  font-size: 28px;
+  font-weight: 700;
   line-height: 1.15;
-  letter-spacing: 0.01em;
   color: var(--ink);
 }
 
 .metric-card__trend {
-  width: fit-content;
-  margin-top: 4px;
-  font-size: 10.5px;
+  font-size: 11.5px;
+  white-space: nowrap;
 }
 
 @media (max-width: 1100px) {
@@ -118,7 +143,7 @@ function toneClass(tone: DashboardStat['tone']) {
   }
 }
 
-@media (max-width: 520px) {
+@media (max-width: 560px) {
   .metric-grid {
     grid-template-columns: 1fr;
   }

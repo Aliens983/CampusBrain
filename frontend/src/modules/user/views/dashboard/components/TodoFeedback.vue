@@ -5,14 +5,10 @@
   >
     <template #header>
       <div class="card-head">
-        <div class="card-head__title">
-          <span class="card-head__index">叁</span>
-          <div>
-            <h3>待处理反馈</h3>
-            <p>今天最值得优先关注的事项。</p>
-          </div>
-        </div>
-        <span class="card-head__en">To-do</span>
+        <h3>待办提醒</h3>
+        <el-button link type="primary" @click="emit('navigate', '/bookings')">
+          查看全部 →
+        </el-button>
       </div>
     </template>
     <div class="todo-stack">
@@ -31,6 +27,9 @@
           :class="item.tone"
         >{{ item.badge }}</span>
       </div>
+      <p v-if="!items.length" class="todo-empty">
+        当前暂无待处理事项
+      </p>
     </div>
   </el-card>
 </template>
@@ -48,52 +47,19 @@ const emit = defineEmits<{
 </script>
 
 <style scoped lang="scss">
-.surface-card {
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
-}
-
 .card-head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
 }
 
-.card-head__title {
-  display: flex;
-  align-items: flex-start;
-  gap: 11px;
-}
-
-.card-head__index {
-  padding-top: 3px;
-  font-family: var(--font-serif);
-  font-size: 11px;
-  color: var(--gold);
-}
-
 .card-head h3 {
   margin: 0;
-  font-family: var(--font-serif);
-  font-size: 18px;
+  font-family: var(--font-sans);
+  font-size: 16px;
   font-weight: 600;
   color: var(--ink);
-}
-
-.card-head p {
-  margin: 4px 0 0;
-  font-size: 12px;
-  color: var(--ink-3);
-}
-
-.card-head__en {
-  padding-top: 4px;
-  font-family: var(--font-latin);
-  font-size: 8px;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--ink-4);
 }
 
 .todo-stack {
@@ -105,19 +71,22 @@ const emit = defineEmits<{
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  padding: 15px 0;
-  border-top: 1px solid var(--line);
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
   cursor: pointer;
-  transition: transform 0.16s var(--ease-out);
 }
 
 .todo-card:first-child {
-  border-top: 0;
-  padding-top: 4px;
+  padding-top: 2px;
 }
 
-.todo-card:hover {
-  transform: translateX(3px);
+.todo-card:last-child {
+  padding-bottom: 2px;
+  border-bottom: 0;
+}
+
+.todo-card:hover .todo-card__main strong {
+  color: var(--lake);
 }
 
 .todo-card__main {
@@ -126,21 +95,26 @@ const emit = defineEmits<{
 }
 
 .todo-card__main strong {
-  font-size: 12.5px;
+  font-size: 13.5px;
   font-weight: 600;
   color: var(--ink);
 }
 
 .todo-card__main p {
-  margin-top: 3px;
-  font-size: 11px;
-  line-height: 1.65;
-  color: var(--ink-4);
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--ink-3);
 }
 
 .todo-card__badge {
   flex-shrink: 0;
-  font-size: 10px;
-  padding: 3px 8px;
+}
+
+.todo-empty {
+  margin: 0;
+  padding: 16px 0 4px;
+  font-size: 12.5px;
+  color: var(--ink-4);
 }
 </style>

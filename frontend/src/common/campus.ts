@@ -163,7 +163,8 @@ export async function fetchUserProfile() {
 }
 
 export async function fetchServiceCards() {
-  const data = (await request.get('/app/services')) as { records?: BackendService[] } | BackendService[]
+  // 显式拉满上限，避免默认每页 10 条导致新增服务在校区切换与统计中漏数据
+  const data = (await request.get('/app/services', { params: { pageNo: 1, pageSize: 200 } })) as { records?: BackendService[] } | BackendService[]
   // 后端返回 PageResult 分页结构，数据在 records 字段中
   const list = Array.isArray(data) ? data : data?.records
   if (!Array.isArray(list)) {

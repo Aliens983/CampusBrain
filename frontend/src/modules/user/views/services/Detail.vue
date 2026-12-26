@@ -9,9 +9,6 @@
         <span>返回</span>
       </button>
       <div class="detail-page-hero__copy">
-        <p class="hz-eyebrow">
-          Service detail · HZNU
-        </p>
         <h1 class="page-hero__title">
           服务详情
         </h1>
@@ -187,10 +184,8 @@ const {
 
 .detail-page-hero__hint {
   margin-left: auto;
-  font-family: var(--font-latin);
-  font-size: 10px;
-  letter-spacing: 0.14em;
-  color: rgba(247, 241, 228, 0.5);
+  font-size: 12.5px;
+  color: var(--ink-3);
   white-space: nowrap;
 }
 

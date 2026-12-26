@@ -15,15 +15,13 @@
         >
         <div
           v-else
-          class="cover-badge"
-          :class="service.image"
+          class="service-cover-icon"
         >
-          {{ service.code }}
+          <el-icon :size="30">
+            <component :is="serviceCategoryIcon(service)" />
+          </el-icon>
         </div>
         <div>
-          <p class="hz-eyebrow">
-            Service preview · HZNU
-          </p>
           <h3>{{ service.name }}</h3>
           <p class="muted">
             {{ service.description }}
@@ -63,6 +61,7 @@
 import { computed } from 'vue'
 import type { ServiceCard } from '@/common/types'
 import { assetUrl } from '../composables'
+import { serviceCategoryIcon } from '@/common/serviceIcon'
 
 const props = defineProps<{
   visible: boolean
@@ -108,18 +107,23 @@ const drawerVisible = computed({
 }
 
 .cover-badge {
+  width: 72px;
+  height: 72px;
+  min-height: 0;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+}
+
+.service-cover-icon {
   display: flex;
   align-items: center;
   justify-content: center;
   width: 72px;
   height: 72px;
-  min-height: 0;
   border-radius: var(--radius-sm);
-  color: #f7f1e4;
-  font-family: var(--font-serif);
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
+  border: 1px solid var(--brand-border);
+  background: var(--brand-soft);
+  color: var(--lake);
 }
 
 .cover-badge__img {

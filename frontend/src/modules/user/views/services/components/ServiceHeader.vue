@@ -8,15 +8,14 @@
     >
     <div
       v-else
-      class="cover-badge"
-      :class="service.image"
+      class="service-cover-icon"
+      :style="{ background: serviceCategoryTheme(service).bg, color: serviceCategoryTheme(service).color }"
     >
-      {{ service.code }}
+      <el-icon :size="34">
+        <component :is="serviceCategoryIcon(service)" />
+      </el-icon>
     </div>
     <div class="service-detail__intro">
-      <p class="hz-eyebrow">
-        Campus service · HZNU
-      </p>
       <h3>{{ service.name }}</h3>
       <p class="muted">
         {{ service.description }}
@@ -42,6 +41,7 @@
 <script setup lang="ts">
 import type { ServiceCard } from '@/common/types'
 import { assetUrl } from '../composables'
+import { serviceCategoryIcon, serviceCategoryTheme } from '@/common/serviceIcon'
 
 defineProps<{ service: ServiceCard }>()
 </script>
@@ -57,11 +57,6 @@ defineProps<{ service: ServiceCard }>()
   min-width: 0;
 }
 
-.service-detail__intro .hz-eyebrow {
-  margin: 0 0 6px;
-  font-size: 9px;
-  letter-spacing: 0.2em;
-}
 
 .service-detail__cover h3 {
   margin: 0 0 6px;
@@ -79,19 +74,25 @@ defineProps<{ service: ServiceCard }>()
 }
 
 .cover-badge {
-  display: flex;
-  align-items: center;
-  justify-content: center;
   width: 84px;
   height: 84px;
   min-height: 0;
   flex-shrink: 0;
   border-radius: var(--radius-md);
-  color: #f7f1e4;
-  font-family: var(--font-serif);
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
+  object-fit: cover;
+}
+
+.service-cover-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 84px;
+  height: 84px;
+  flex-shrink: 0;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--brand-border);
+  background: var(--brand-soft);
+  color: var(--lake);
 }
 
 .cover-badge__img {

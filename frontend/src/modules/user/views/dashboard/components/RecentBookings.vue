@@ -5,14 +5,10 @@
   >
     <template #header>
       <div class="card-head">
-        <div class="card-head__title">
-          <span class="card-head__index">肆</span>
-          <div>
-            <h3>最近预约</h3>
-            <p>审批进度和时间安排随时回看。</p>
-          </div>
-        </div>
-        <span class="card-head__en">Recent</span>
+        <h3>最近预约</h3>
+        <el-button link type="primary" @click="emit('view-all')">
+          全部记录 →
+        </el-button>
       </div>
     </template>
     <div class="booking-stack">
@@ -26,10 +22,13 @@
           <strong>{{ item.serviceName }}</strong>
           <p>{{ item.date }} {{ item.timeRange }}</p>
         </div>
-        <el-tag :type="bookingTag(item.status)">
+        <el-tag size="small" :type="bookingTag(item.status)">
           {{ statusText(item.status) }}
         </el-tag>
       </div>
+      <p v-if="!bookings.length" class="booking-empty">
+        暂无预约记录
+      </p>
     </div>
   </el-card>
 </template>
@@ -43,6 +42,7 @@ defineProps<{
 
 const emit = defineEmits<{
   (e: 'open-booking', id: number): void
+  (e: 'view-all'): void
 }>()
 
 function bookingTag(status: BookingStatus) {
@@ -55,52 +55,19 @@ function statusText(status: BookingStatus) {
 </script>
 
 <style scoped lang="scss">
-.surface-card {
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
-}
-
 .card-head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
 }
 
-.card-head__title {
-  display: flex;
-  align-items: flex-start;
-  gap: 11px;
-}
-
-.card-head__index {
-  padding-top: 3px;
-  font-family: var(--font-serif);
-  font-size: 11px;
-  color: var(--gold);
-}
-
 .card-head h3 {
   margin: 0;
-  font-family: var(--font-serif);
-  font-size: 18px;
+  font-family: var(--font-sans);
+  font-size: 16px;
   font-weight: 600;
   color: var(--ink);
-}
-
-.card-head p {
-  margin: 4px 0 0;
-  font-size: 12px;
-  color: var(--ink-3);
-}
-
-.card-head__en {
-  padding-top: 4px;
-  font-family: var(--font-latin);
-  font-size: 8px;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--ink-4);
 }
 
 .booking-stack {
@@ -112,19 +79,22 @@ function statusText(status: BookingStatus) {
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  padding: 13px 0;
-  border-top: 1px solid var(--line);
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
   cursor: pointer;
-  transition: transform 0.16s var(--ease-out);
 }
 
 .booking-card:first-child {
-  border-top: 0;
-  padding-top: 4px;
+  padding-top: 2px;
 }
 
-.booking-card:hover {
-  transform: translateX(3px);
+.booking-card:last-child {
+  border-bottom: 0;
+  padding-bottom: 2px;
+}
+
+.booking-card:hover strong {
+  color: var(--lake);
 }
 
 .booking-card__main {
@@ -136,16 +106,21 @@ function statusText(status: BookingStatus) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--ink);
 }
 
 .booking-card p {
-  margin-top: 3px;
-  font-family: var(--font-latin);
-  font-size: 10px;
-  letter-spacing: 0.03em;
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--ink-4);
+}
+
+.booking-empty {
+  margin: 0;
+  padding: 14px 0 4px;
+  font-size: 12.5px;
   color: var(--ink-4);
 }
 </style>
