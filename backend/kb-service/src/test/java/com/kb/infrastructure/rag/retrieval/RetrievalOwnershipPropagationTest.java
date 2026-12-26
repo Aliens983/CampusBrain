@@ -54,7 +54,7 @@ class RetrievalOwnershipPropagationTest {
         executor = Executors.newFixedThreadPool(2);
         HybridRetriever retriever =
                 new HybridRetriever(keywordRetriever, vectorRetriever, executor);
-        ReflectionTestUtils.setField(retriever, "finalTopK", 10);
+        ReflectionTestUtils.setField(retriever, "candidatePoolSize", 10);
         ReflectionTestUtils.setField(retriever, "rrfK", 60.0);
         ReflectionTestUtils.setField(retriever, "retrievalTimeoutSeconds", 30);
         return retriever;

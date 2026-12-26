@@ -44,7 +44,7 @@ class HybridRetrieverTimeoutDegradationTest {
         // 2 线程池：一侧阻塞时另一侧可独立返回（真实 retrievalExecutor 亦为多线程）
         executor = Executors.newFixedThreadPool(2);
         hybridRetriever = new HybridRetriever(keywordRetriever, vectorRetriever, executor);
-        ReflectionTestUtils.setField(hybridRetriever, "finalTopK", 5);
+        ReflectionTestUtils.setField(hybridRetriever, "candidatePoolSize", 5);
         ReflectionTestUtils.setField(hybridRetriever, "rrfK", 60.0);
         // 1s 窗口：阻塞侧必然超时
         ReflectionTestUtils.setField(hybridRetriever, "retrievalTimeoutSeconds", 1);

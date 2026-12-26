@@ -24,13 +24,13 @@ public class VectorRetriever {
     /** 嵌入服务，用于将查询文本转换为向量 */
     private final EmbeddingService embeddingService;
 
-    @Value("${retrieval.top-k-vector}")
+    @Value("${retrieval.top-k-vector:20}")
     /** 向量检索返回的文档数量上限 */
-    private int topK;
+    private int topK = 20;
 
-    @Value("${retrieval.similarity-threshold}")
-    /** 相似度阈值，低于此分数的结果将被过滤 */
-    private double similarityThreshold;
+    @Value("${retrieval.similarity-threshold:0.45}")
+    /** 相似度阈值，低于此分数的结果将被过滤（Qwen3-Embedding 相关块多在 0.56~0.69，0.7 会全杀光） */
+    private double similarityThreshold = 0.45;
 
     /**
      * 将查询转换为向量并在 Qdrant 中检索相似向量.
@@ -43,8 +43,8 @@ public class VectorRetriever {
      *                ownerId 必须由调用方显式传入，不能在池线程内取 SecurityContext.
      */
     public List<RetrievalResult> retrieve(String query, Long ownerId) {
-        // 1. 将查询向量化
-        float[] queryVector = embeddingService.embed(query);
+        // 1. 将查询向量化（先做罗马数字/学分表述归一化，与文档原文写法对齐）
+        float[] queryVector = embeddingService.embed(QueryNormalizer.normalize(query));
 
         // 2. Search Qdrant（带归属过滤）
         List<VectorStoreService.ScoredVector> results =

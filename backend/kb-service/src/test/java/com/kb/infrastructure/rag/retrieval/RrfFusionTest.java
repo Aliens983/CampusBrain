@@ -40,7 +40,7 @@ class RrfFusionTest {
     void setUp() {
         executor = Executors.newSingleThreadExecutor();
         hybridRetriever = new HybridRetriever(keywordRetriever, vectorRetriever, executor);
-        ReflectionTestUtils.setField(hybridRetriever, "finalTopK", 5);
+        ReflectionTestUtils.setField(hybridRetriever, "candidatePoolSize", 5);
         ReflectionTestUtils.setField(hybridRetriever, "rrfK", 60.0);
         // 检索超时已配置化（@Value），单测手动构造不经过 Spring，需显式注入，避免 get(0s) 立即超时
         ReflectionTestUtils.setField(hybridRetriever, "retrievalTimeoutSeconds", 30);
@@ -116,7 +116,7 @@ class RrfFusionTest {
         }
 
         @Test
-        @DisplayName("结果数不应超过 finalTopK 限制")
+        @DisplayName("结果数不应超过 RRF 候选池 candidatePoolSize 限制")
         void shouldRespectTopKLimit() {
             List<RetrievalResult> keyword = new ArrayList<>();
             List<RetrievalResult> vector = new ArrayList<>();

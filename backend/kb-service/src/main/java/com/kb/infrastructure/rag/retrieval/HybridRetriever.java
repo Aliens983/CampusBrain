@@ -39,9 +39,9 @@ public class HybridRetriever implements SearchService {
     /** Spring 管理的线程池，参与优雅关闭和 Micrometer 指标暴露 */
     private final ExecutorService executor;
 
-    @Value("${retrieval.final-top-k}")
-    /** 融合后最终返回的文档数量上限 */
-    private int finalTopK;
+    @Value("${retrieval.rerank.candidate-size:30}")
+    /** 融合后送入精排阶段的候选池大小上限（精排或 NoOp 内部再截取 final-top-k） */
+    private int candidatePoolSize = 30;
 
     @Value("${retrieval.rrf-k:60}")
     /** RRF 融合算法中的常数 k，默认值 60 */
@@ -169,7 +169,7 @@ public class HybridRetriever implements SearchService {
         List<RetrievalResult> sorted = new ArrayList<>(merged.values());
         sorted.sort(Comparator.comparingDouble(RetrievalResult::getScore).reversed());
 
-        // 返回 Top-K
-        return sorted.subList(0, Math.min(finalTopK, sorted.size()));
+        // 返回候选池 Top-N 供第二阶段精排（精排内部再截取 final-top-k）
+        return sorted.subList(0, Math.min(candidatePoolSize, sorted.size()));
     }
 }

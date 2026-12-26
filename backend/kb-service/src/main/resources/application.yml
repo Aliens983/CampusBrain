@@ -205,10 +205,13 @@ chunking:
 
 # ---------- 检索策略 ----------
 retrieval:
-  top-k-keyword: 10
-  top-k-vector: 10
-  final-top-k: 5
-  similarity-threshold: 0.7
+  # 关键词与向量各自召回 Top20 进入 RRF 融合（此前 10/10 召回面过窄）
+  top-k-keyword: ${RETRIEVAL_TOP_K_KEYWORD:20}
+  top-k-vector: ${RETRIEVAL_TOP_K_VECTOR:20}
+  # Cross-Encoder 精排后送给 LLM 的最终条数
+  final-top-k: ${RETRIEVAL_FINAL_TOP_K:10}
+  # Qwen3-Embedding-0.6B 余弦相似度分布：相关块集中在 0.56~0.69，0.7 会把向量召回全部滤空
+  similarity-threshold: ${RETRIEVAL_SIMILARITY_THRESHOLD:0.45}
   rrf-k: 60                    # RRF constant k value
 
 # ---------- Actuator 监控 ----------

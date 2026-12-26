@@ -1,13 +1,17 @@
 package com.kb.infrastructure.persistence.elasticsearch;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
+import co.elastic.clients.elasticsearch._types.FieldValue;
 import co.elastic.clients.elasticsearch._types.SortOrder;
+import co.elastic.clients.elasticsearch._types.query_dsl.BoolQuery;
+import co.elastic.clients.elasticsearch._types.query_dsl.Query;
 import co.elastic.clients.elasticsearch.core.BulkRequest;
 import co.elastic.clients.elasticsearch.core.BulkResponse;
 import co.elastic.clients.elasticsearch.core.SearchResponse;
 import co.elastic.clients.elasticsearch.core.search.Hit;
 import com.kb.domain.document.DocumentIndexCleaner;
 import com.kb.domain.rag.RetrievalResult;
+import com.kb.infrastructure.rag.retrieval.QueryNormalizer;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -15,6 +19,7 @@ import org.springframework.stereotype.Repository;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -87,32 +92,19 @@ public class EsDocumentRepository implements DocumentIndexCleaner {
      * @param ownerId 当前登录用户 ID；null 表示匿名/系统检索，仅返回共享文档
      */
     public List<RetrievalResult> keywordSearch(String query, int topK, Long ownerId) {
+        if (query == null || query.isBlank() || topK <= 0) {
+            return List.of();
+        }
         try {
             SearchResponse<EsDocumentEntity> response = esClient.search(s -> s
                             .index(indexName)
                             .query(q -> q
-                                    .bool(b -> {
-                                        b.must(m -> m
-                                                .match(mm -> mm
-                                                        .field("content")
-                                                        .query(query)
-                                                )
-                                        );
-                                        if (ownerId != null) {
-                                            // 本人私有文档
-                                            b.should(sh -> sh.term(t -> t
-                                                    .field("ownerId")
-                                                    .value(ownerId.toString())));
-                                        }
-                                        // PUBLIC 文档全员可见；旧索引缺失 visibility 时按 PUBLIC 兼容
-                                        b.should(sh -> sh.match(m -> m
-                                                .field("visibility")
-                                                .query("PUBLIC")));
-                                        b.should(sh -> sh.bool(sb -> sb
-                                                .mustNot(mn -> mn.exists(e -> e.field("visibility")))));
-                                        b.minimumShouldMatch("1");
-                                        return b;
-                                    })
+                                    .bool(b -> b
+                                            // 可见性条件放在 filter 上下文：只过滤不打分，
+                                            // 避免 PUBLIC/ownerId 匹配贡献 BM25 分数污染相关性排序
+                                            .filter(visibilityFilter(ownerId))
+                                            .must(m -> m.bool(buildContentBool(query)))
+                                    )
                             )
                             .size(topK)
                             .sort(sort -> sort
@@ -128,6 +120,80 @@ public class EsDocumentRepository implements DocumentIndexCleaner {
         } catch (IOException e) {
             throw new RuntimeException("ES keyword search failed", e);
         }
+    }
+
+    /**
+     * 按文档 ID 与分块序号批量拉取相邻分块（带同一套可见性过滤），供上下文扩展配对.
+     */
+    public List<EsDocumentEntity> findNeighborChunks(List<String> documentIds,
+                                                      List<Integer> chunkIndices,
+                                                      Long ownerId) {
+        if (documentIds == null || documentIds.isEmpty()
+                || chunkIndices == null || chunkIndices.isEmpty()) {
+            return List.of();
+        }
+        List<FieldValue> docValues = documentIds.stream().map(FieldValue::of).collect(Collectors.toList());
+        List<FieldValue> idxValues = chunkIndices.stream()
+                .map(i -> FieldValue.of((long) i)).collect(Collectors.toList());
+        int maxSize = Math.min(1000, Math.max(50, documentIds.size() * chunkIndices.size()));
+
+        try {
+            SearchResponse<EsDocumentEntity> response = esClient.search(s -> s
+                            .index(indexName)
+                            .query(q -> q.bool(b -> b
+                                    .filter(visibilityFilter(ownerId))
+                                    .filter(f -> f.terms(t -> t.field("documentId")
+                                            .terms(tv -> tv.value(docValues))))
+                                    .filter(f -> f.terms(t -> t.field("chunkIndex")
+                                            .terms(tv -> tv.value(idxValues))))
+                            ))
+                            .size(maxSize),
+                    EsDocumentEntity.class
+            );
+            return response.hits().hits().stream()
+                    .map(Hit::source)
+                    .toList();
+        } catch (IOException e) {
+            throw new RuntimeException("ES neighbor chunks search failed", e);
+        }
+    }
+
+    /**
+     * 可见性过滤（非打分）：PUBLIC、本人私有（ownerId 非空时）或兼容旧索引缺失 visibility.
+     */
+    private Query visibilityFilter(Long ownerId) {
+        List<Query> shoulds = new ArrayList<>();
+        shoulds.add(Query.of(q -> q.term(t -> t.field("visibility").value("PUBLIC"))));
+        shoulds.add(Query.of(q -> q.bool(sb -> sb
+                .mustNot(mn -> mn.exists(e -> e.field("visibility"))))));
+        if (ownerId != null) {
+            shoulds.add(Query.of(q -> q.term(t -> t.field("ownerId").value(ownerId.longValue()))));
+        }
+        BoolQuery b = BoolQuery.of(bb -> bb.should(shoulds).minimumShouldMatch("1"));
+        return Query.of(q -> q.bool(b));
+    }
+
+    /**
+     * 关键词正文匹配（打分）：IK 词级 match（至少命中 2 个词，单 token 自动收敛为 1）
+     * + 罗马数字短语在 content.verbatim 子字段上的精确短语高权重加权.
+     */
+    private BoolQuery buildContentBool(String query) {
+        List<String> variants = QueryNormalizer.keywordVariants(query);
+        List<Query> shoulds = new ArrayList<>();
+        for (String variant : variants) {
+            shoulds.add(Query.of(q -> q.match(m -> m
+                    .field("content")
+                    .query(variant)
+                    .minimumShouldMatch("2")
+                    .boost(1.0f))));
+        }
+        for (String romanPhrase : QueryNormalizer.romanClassPhrases(variants)) {
+            shoulds.add(Query.of(q -> q.matchPhrase(mp -> mp
+                    .field("content.verbatim")
+                    .query(romanPhrase)
+                    .boost(6.0f))));
+        }
+        return BoolQuery.of(b -> b.should(shoulds).minimumShouldMatch("1"));
     }
 
     /**
