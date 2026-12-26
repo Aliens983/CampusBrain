@@ -6,6 +6,7 @@ import com.kb.domain.conversation.ConversationRepository;
 import com.kb.domain.rag.IntentClassifier;
 import com.kb.infrastructure.cache.QaCacheService;
 import com.kb.infrastructure.cache.SemanticCacheService;
+import com.kb.infrastructure.rag.llm.NoAnswerMarkers;
 import com.kb.infrastructure.metrics.BusinessMetrics;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -109,6 +110,11 @@ public class CacheGuard {
      */
     public void populateKnowledgeCache(String rewrittenQuery, String answer,
                                        List<Conversation.CitationRef> citations, Long ownerId) {
+        // 拒答/「暂未查到规定」类回答绝不写入精确缓存或语义缓存，防止后续问题反复命中坏答案
+        if (NoAnswerMarkers.looksLikeNoAnswer(answer)) {
+            log.debug("跳过问答缓存写入（回答含资料不足/拒答标记）");
+            return;
+        }
         try {
             qaCacheService.cacheAnswer(rewrittenQuery, answer, citations, ownerId);
             semanticCacheService.store(rewrittenQuery, answer, citations, ownerId);
