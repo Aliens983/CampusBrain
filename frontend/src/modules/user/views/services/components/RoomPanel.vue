@@ -44,34 +44,40 @@
         />
       </label>
       <label>
-        <span>开始时间</span>
+        <span>开始节次</span>
         <el-select
           v-model="start"
           size="large"
+          popper-class="course-period-popper"
         >
           <el-option
-            v-for="h in hourOptions"
-            :key="h"
-            :label="h"
-            :value="h"
+            v-for="opt in courseStartOptions"
+            :key="opt.value"
+            :label="opt.label"
+            :value="opt.value"
           />
         </el-select>
       </label>
       <label>
-        <span>结束时间</span>
+        <span>结束节次</span>
         <el-select
           v-model="end"
           size="large"
+          popper-class="course-period-popper"
         >
           <el-option
-            v-for="h in hourOptions"
-            :key="h"
-            :label="h"
-            :value="h"
+            v-for="opt in courseEndOptions"
+            :key="opt.value"
+            :label="opt.label"
+            :value="opt.value"
+            :disabled="opt.value <= start"
           />
         </el-select>
       </label>
     </div>
+    <p class="course-range-hint">
+      本次预约：{{ describeCourseWindow(start, end) }}
+    </p>
     <el-button
       type="primary"
       size="large"
@@ -82,7 +88,7 @@
       提交预约
     </el-button>
     <p class="borrow-tip">
-      一间教室同一时段仅可被一人预约；审核通过后占用该时段，到点自动结束。
+      按课表节次预约，一间教室同一时段仅可被一人预约；审核通过后占用该时段，到点自动结束。
     </p>
   </div>
 </template>
@@ -90,7 +96,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { OfficeBuilding } from '@element-plus/icons-vue'
-import { disablePastDate, hourOptions } from '../composables'
+import { COURSE_PERIODS, courseEndOptions, courseStartOptions, describeCourseWindow } from '@/common/coursePeriods'
+import { disablePastDate } from '../composables'
 import type { RoomLite } from '../composables'
 
 const props = defineProps<{
@@ -116,10 +123,25 @@ const date = computed({
 })
 const start = computed({
   get: () => props.start,
-  set: (value: string) => emit('update:start', value),
+  set: (value: string) => {
+    emit('update:start', value)
+    if (props.end <= value) {
+      const p = COURSE_PERIODS.find(item => item.start === value)
+      if (p) emit('update:end', p.end)
+    }
+  },
 })
 const end = computed({
   get: () => props.end,
   set: (value: string) => emit('update:end', value),
 })
 </script>
+
+<style scoped>
+.course-range-hint {
+  margin: 10px 0 4px;
+  font-size: 13px;
+  color: #005bac;
+  font-weight: 500;
+}
+</style>

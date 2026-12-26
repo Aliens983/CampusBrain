@@ -5,6 +5,7 @@ import request from '@/common/utils/request'
 import { fetchServiceCardById } from '@/common/campus'
 import type { ServiceCard } from '@/common/types'
 import { openChatWithConsultant } from '@/common/consultChat'
+import { defaultCourseWindow } from '@/common/coursePeriods'
 
 export interface ConsultantLite {
   id: number
@@ -68,8 +69,6 @@ export function disableConsultDate(date: Date) {
     || day === 6
 }
 
-export const hourOptions = Array.from({ length: 14 }, (_, i) => `${String(8 + i).padStart(2, '0')}:00`)
-
 export function useServiceDetail() {
   const router = useRouter()
   const route = useRoute()
@@ -104,8 +103,9 @@ export function useServiceDetail() {
   const rooms = ref<RoomLite[]>([])
   const selectedRoom = ref<RoomLite | null>(null)
   const borrowDate = ref(localDate())
-  const borrowStart = ref('09:00')
-  const borrowEnd = ref('18:00')
+  const initialWindow = defaultCourseWindow()
+  const borrowStart = ref(initialWindow.start)
+  const borrowEnd = ref(initialWindow.end)
 
   const submitting = ref(false)
   const chatBusy = ref(false)
