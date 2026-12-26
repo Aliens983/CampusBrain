@@ -1,5 +1,7 @@
 package com.kb.application.service;
 
+import com.kb.infrastructure.rag.retrieval.ContextExpander;
+import com.kb.infrastructure.persistence.elasticsearch.EsDocumentRepository;
 import com.kb.domain.chat.ChatSessionRepository;
 import com.kb.domain.conversation.ConversationRepository;
 import com.kb.domain.rag.LlmService;
@@ -51,6 +53,7 @@ class QaSessionDeleteTest {
     @Mock private CasClient casClient;
     @Mock private QaCacheService qaCacheService;
     @Mock private SemanticCacheService semanticCacheService;
+    @Mock private EsDocumentRepository esDocumentRepository;
 
     private QaApplicationService service;
 
@@ -59,7 +62,8 @@ class QaSessionDeleteTest {
     @BeforeEach
     void setUp() {
         AnswerPipeline pipeline = new AnswerPipeline(searchService, rerankerService, llmService,
-                graphRetriever, conversationRepository, metrics, new KeywordIntentClassifier());
+                graphRetriever, conversationRepository, metrics, new KeywordIntentClassifier(),
+                new ContextExpander(esDocumentRepository));
         CacheGuard cacheGuard = new CacheGuard(new KeywordIntentClassifier(), qaCacheService,
                 semanticCacheService, conversationRepository, metrics);
         PendingBookingExecutor pendingExecutor = new PendingBookingExecutor(casClient,

@@ -1,5 +1,7 @@
 package com.kb.application.service;
 
+import com.kb.infrastructure.rag.retrieval.ContextExpander;
+import com.kb.infrastructure.persistence.elasticsearch.EsDocumentRepository;
 import com.kb.domain.chat.BookingSlots;
 import com.kb.domain.chat.ChatSession;
 import com.kb.domain.conversation.ConversationRepository;
@@ -36,7 +38,7 @@ import static org.mockito.Mockito.when;
  * 重点守护同步/流式分支的修后行为不回归：
  * <ul>
  *   <li>同步链路<b>无召回</b>必须走 {@code generateAnswerDirect}（旧实现传 null 消费者走流式 → NPE）；</li>
- *   <li>同步链路召回命中"无法回答"标记词 → 切换 {@code generateAnswerDirect} 兜底；</li>
+ *   <li>同步/流式链路<b>有召回</b>即使模型措辞含「未找到/无法给出」标记词，也必须保留 RAG 回答与资料，绝不切无文档裸答；</li>
  *   <li>流式链路无召回 → 走 4 参 {@code generateAnswerDirectStreaming}（含 CancellationToken），
  *       绝不可退化成同步直答（会吞掉逐 token 推送语义）.</li>
  * </ul>
@@ -53,13 +55,15 @@ class AnswerPipelineRoutingTest {
     @Mock private GraphAssistedRetriever graphRetriever;
     @Mock private ConversationRepository conversationRepository;
     @Mock private BusinessMetrics metrics;
+    @Mock private EsDocumentRepository esDocumentRepository;
 
     private AnswerPipeline pipeline;
 
     @BeforeEach
     void setUp() {
         pipeline = new AnswerPipeline(searchService, rerankerService, llmService,
-                graphRetriever, conversationRepository, metrics, new KeywordIntentClassifier());
+                graphRetriever, conversationRepository, metrics, new KeywordIntentClassifier(),
+                new ContextExpander(esDocumentRepository));
     }
 
     private ChatSession emptySession() {

@@ -291,6 +291,9 @@ kb:
     history-limit: ${KB_QA_HISTORY_LIMIT:8}
     # 返回引用片段的最大截取字符数
     citation-snippet-length: ${KB_QA_CITATION_SNIPPET_LENGTH:120}
+    # 精排后相邻块上下文扩展（把跨块切断的分值表/细则拼给 LLM，引用卡片仍用原分块）
+    context-expand-enabled: ${KB_QA_CONTEXT_EXPAND_ENABLED:true}
+    context-expand-radius: ${KB_QA_CONTEXT_EXPAND_RADIUS:1}
     # 单用户每日免费提问计数在 Redis 的 TTL（小时）；略大于 24h，跨天滚动窗口不被整点清空
     daily-counter-ttl-hours: ${KB_QA_DAILY_COUNTER_TTL_HOURS:25}
   # 混合检索（向量 + BM25）总预算超时

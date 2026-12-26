@@ -1,5 +1,8 @@
 package com.kb.application.service;
 
+import com.kb.infrastructure.rag.retrieval.ContextExpander;
+import com.kb.infrastructure.persistence.elasticsearch.EsDocumentRepository;
+import static org.mockito.Mockito.mock;
 import com.kb.domain.chat.AssistantEvent;
 import com.kb.domain.chat.BookingSlots;
 import com.kb.domain.chat.ChatSession;
@@ -96,7 +99,9 @@ class QaBookingConfirmFlowTest {
         when(chatSessionRepository.loadForUser(anyString(), any())).thenReturn(session);
 
         AnswerPipeline pipeline = new AnswerPipeline(searchService, rerankerService, llmService,
-                graphRetriever, conversationRepository, metrics, new KeywordIntentClassifier());
+                graphRetriever, conversationRepository, metrics, new KeywordIntentClassifier(),
+                new ContextExpander(
+                        mock(EsDocumentRepository.class)));
         CacheGuard cacheGuard = new CacheGuard(new KeywordIntentClassifier(), qaCacheService,
                 semanticCacheService, conversationRepository, metrics);
         PendingBookingExecutor pendingExecutor = new PendingBookingExecutor(casClient,

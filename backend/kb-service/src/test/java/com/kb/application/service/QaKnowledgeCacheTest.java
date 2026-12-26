@@ -1,5 +1,7 @@
 package com.kb.application.service;
 
+import com.kb.infrastructure.rag.retrieval.ContextExpander;
+import com.kb.infrastructure.persistence.elasticsearch.EsDocumentRepository;
 import com.kb.domain.chat.BookingSlots;
 import com.kb.domain.chat.ChatSession;
 import com.kb.domain.chat.ChatSessionRepository;
@@ -62,6 +64,7 @@ class QaKnowledgeCacheTest {
     @Mock private CasClient casClient;
     @Mock private QaCacheService qaCacheService;
     @Mock private SemanticCacheService semanticCacheService;
+    @Mock private EsDocumentRepository esDocumentRepository;
 
     private QaApplicationService service;
 
@@ -69,7 +72,8 @@ class QaKnowledgeCacheTest {
     void setUp() {
         // CacheGuard 依赖 IntentClassifier（真实关键词实现），AnswerPipeline 亦注入之
         AnswerPipeline pipeline = new AnswerPipeline(searchService, rerankerService, llmService,
-                graphRetriever, conversationRepository, metrics, new KeywordIntentClassifier());
+                graphRetriever, conversationRepository, metrics, new KeywordIntentClassifier(),
+                new ContextExpander(esDocumentRepository));
         CacheGuard cacheGuard = new CacheGuard(new KeywordIntentClassifier(), qaCacheService,
                 semanticCacheService, conversationRepository, metrics);
         PendingBookingExecutor pendingExecutor = new PendingBookingExecutor(casClient,

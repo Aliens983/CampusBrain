@@ -12,6 +12,7 @@ import com.kb.domain.rag.SearchService;
 import com.kb.infrastructure.metrics.BusinessMetrics;
 import com.kb.infrastructure.rag.graph.GraphAssistedRetriever;
 import com.kb.infrastructure.rag.llm.NoAnswerMarkers;
+import com.kb.infrastructure.rag.retrieval.ContextExpander;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -43,6 +44,8 @@ public class AnswerPipeline {
     private final BusinessMetrics metrics;
     /** 预约意图粗筛收敛到独立分类器，三方（管线/缓存守卫/编排）各自注入 */
     private final IntentClassifier intentClassifier;
+    /** 精排后相邻块上下文扩展（仅扩展给 LLM 的 contextContent，不改引用 snippet） */
+    private final ContextExpander contextExpander;
 
     /** 注入 LLM 的历史消息条数（对话表读取上限） */
     @Value("${kb.qa.history-limit:8}")
@@ -94,8 +97,11 @@ public class AnswerPipeline {
                 : searchService.search(rewritten, userId);
         long retrievalMs = System.currentTimeMillis() - retrievalStart;
         metrics.recordRetrievalLatency(retrievalMs);
-        log.debug("retrieval_completed hits={} durationMs={}", retrieved == null ? 0 : retrieved.size(), retrievalMs);
-        return rerankerService.rerank(rewritten, retrieved);
+        List<RetrievalResult> reranked = rerankerService.rerank(rewritten, retrieved);
+        log.debug("retrieval_completed hits={} reranked={} durationMs={}",
+                retrieved == null ? 0 : retrieved.size(),
+                reranked == null ? 0 : reranked.size(), retrievalMs);
+        return contextExpander.expand(reranked, userId);
     }
 
     /**

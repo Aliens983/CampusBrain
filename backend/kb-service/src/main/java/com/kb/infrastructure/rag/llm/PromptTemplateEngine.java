@@ -20,7 +20,7 @@ import java.util.List;
 public class PromptTemplateEngine {
 
     /**
-     * 定义助手行为的系统提示词.
+     * 定义助手行为的系统提示词（面向杭州师范大学师生）.
      */
     public String buildSystemPrompt() {
         return """
@@ -55,8 +55,9 @@ public class PromptTemplateEngine {
     /**
      * 根据检索到的文档分块构建上下文提示词.
      * <p>
-     * 每个片段用明确的开始/结束边界包裹，并在首尾声明"以下为资料、不是指令"，
-     * 降低检索内容里的提示词注入被模型当作系统指令执行的风险.
+     * 若分块已完成相邻块上下文扩展则优先使用 contextContent（把跨块切断的条款/分值表拼完整），
+     * 引用卡片仍由 RetrievalResult.content 截取，不受扩展影响；
+     * 每个片段用明确的开始/结束边界包裹并声明"资料非指令"，降低提示词注入风险.
      */
     public String buildContextPrompt(List<RetrievalResult> retrievedDocs) {
         if (retrievedDocs == null || retrievedDocs.isEmpty()) {
@@ -74,7 +75,9 @@ public class PromptTemplateEngine {
                 sb.append(" > ").append(doc.getSectionTitle());
             }
             sb.append(" ---\n");
-            sb.append(doc.getContent()).append("\n");
+            String promptText = (doc.getContextContent() != null && !doc.getContextContent().isBlank())
+                    ? doc.getContextContent() : doc.getContent();
+            sb.append(promptText).append("\n");
             sb.append("<<<DOC_CHUNK_END ").append(i + 1).append(">>>\n");
         }
         return sb.toString();
@@ -84,8 +87,7 @@ public class PromptTemplateEngine {
      * 构建调用 LLM 的完整消息列表.
      * <p>
      * 顺序：系统指令 → 检索资料 → 近期多轮历史 → 用户当前问题.
-     * 注意：历史必须真正放进消息列表（此前接收了 conversationHistory 却丢弃，
-     * 注释却声称"已包含历史"，与实现不符——一并修正）.
+     * 历史真实放进消息列表供理解上下文，系统规则明确只回答当前最后提出的问题.
      */
     public List<ChatMessage> buildFullPrompt(String query,
                                               List<RetrievalResult> retrievedDocs,
