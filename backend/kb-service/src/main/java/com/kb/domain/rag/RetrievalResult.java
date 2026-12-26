@@ -11,7 +11,7 @@ import lombok.NoArgsConstructor;
  * @author forever-king
  */
 @Data
-@Builder
+@Builder(toBuilder = true)
 @NoArgsConstructor
 @AllArgsConstructor
 public class RetrievalResult {
@@ -25,8 +25,11 @@ public class RetrievalResult {
     /** 文档标题，用于引用展示 */
     private String documentTitle;
 
-    /** 分块的实际文本内容 */
+    /** 分块的实际文本内容（引用摘要与卡片展示均以此为准） */
     private String content;
+
+    /** 拼接相邻块后的 LLM 上下文文本（可选，仅喂给模型，不影响引用 snippet） */
+    private String contextContent;
 
     /** 分块在文档中的序号 */
     private int chunkIndex;

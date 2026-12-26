@@ -213,6 +213,14 @@ retrieval:
   # Qwen3-Embedding-0.6B 余弦相似度分布：相关块集中在 0.56~0.69，0.7 会把向量召回全部滤空
   similarity-threshold: ${RETRIEVAL_SIMILARITY_THRESHOLD:0.45}
   rrf-k: 60                    # RRF constant k value
+  # 精排候选池与精排模型配置（默认开启，失败/超时自动降级回 RRF 顺序）
+  rerank:
+    enabled: ${RETRIEVAL_RERANK_ENABLED:true}
+    candidate-size: ${RETRIEVAL_RERANK_CANDIDATE_SIZE:30}
+    base-url: ${RERANK_BASE_URL:${EMBEDDING_BASE_URL:https://api.siliconflow.cn/v1}}
+    model: ${RERANK_MODEL:BAAI/bge-reranker-v2-m3}
+    api-key: ${RERANK_API_KEY:${EMBEDDING_API_KEY:}}
+    timeout-ms: ${RERANK_TIMEOUT_MS:5000}
 
 # ---------- Actuator 监控 ----------
 management:

@@ -100,8 +100,11 @@ retrieval:
   top-k-keyword: 5
   top-k-vector: 5
   final-top-k: 3
-  similarity-threshold: 0.7
+  similarity-threshold: 0.45
   rrf-k: 60
+  rerank:
+    # 测试环境关闭外部精排 HTTP 调用，使用本地 NoOpReranker
+    enabled: false
 
 app:
   file-storage-path: /tmp/kb-test-files
