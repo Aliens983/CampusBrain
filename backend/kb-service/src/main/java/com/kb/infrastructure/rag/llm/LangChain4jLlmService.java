@@ -114,14 +114,6 @@ public class LangChain4jLlmService implements LlmService {
      */
     private static final int LLM_STREAM_TIMEOUT_SECONDS = 90;
 
-    /**
-     * RAG 流式"无法回答"判定的缓冲前缀长度.
-     * 标记词最长 4 个字（如"没有足够的""文档中未"），缓冲 16 字足以覆盖
-     * "抱歉，我无法回答……"这类礼貌前缀；前缀内一旦出现标记词即中止 RAG 流并
-     * 切换直接兜底，避免把"无法回答"推给用户后又拼一段兜底答案.
-     */
-    private static final int NO_ANSWER_GATE_CHARS = 16;
-
     /** 熔断打开/主备耗尽时面向用户的统一兜底文案（不含任何内部失败细节） */
     private static final String LLM_FALLBACK_MESSAGE = "AI 服务暂时不可用，请稍后重试。";
 
@@ -198,65 +190,38 @@ public class LangChain4jLlmService implements LlmService {
         List<dev.langchain4j.data.message.ChatMessage> messages = toLangChainMessages(
                 promptEngine.buildFullPrompt(query, retrievedDocs, conversationHistory));
         try {
-            return streamRagWithGate(query, messages, conversationHistory,
-                    sink, cancellationToken);
+            return streamRag(messages, sink, cancellationToken);
         } catch (StreamCancelledException e) {
             throw e;
         } catch (Exception e) {
-            log.error("RAG streaming failed, trying fallback model", e);
+            log.error("RAG streaming failed, trying fallback model (with retrieved docs)", e);
+            // 异常兜底同样使用带检索资料的 ragMessages，绝不降级为无文档裸答
             return tryFallbackStreaming(messages, sink, cancellationToken);
         }
     }
 
     /**
-     * RAG 真流式 + "无法回答"前缀门控：
-     * <ol>
-     *   <li>先缓冲前 {@link #NO_ANSWER_GATE_CHARS} 字不下发，期间出现"无法回答"类标记词，
-     *       立即中止本次请求，改走不带 RAG 上下文的直接流式兜底；</li>
-     *   <li>前缀安全则一次性放出缓冲，后续 token 直通，打字机效果对 RAG 回答同样生效.</li>
-     * </ol>
+     * RAG 真流式生成：基于已检索到的资料完整生成并逐 token 下发.
+     * <p>
+     * 历史教训：此前设 16 字前缀门控，模型前 16 字出现「无法回答/未包含/无法给出」等词
+     * 就中止 RAG 并改调不带任何文档的 generateAnswerDirectStreaming，导致明明文档里有答案
+     * 却变成「你没告诉我你在哪个学校」的通用裸答，还挂着检索文档的引用.已彻底废除该门控.
+     * </p>
      */
-    private String streamRagWithGate(String query,
-                                     List<dev.langchain4j.data.message.ChatMessage> ragMessages,
-                                     List<ChatMessage> conversationHistory,
-                                     Consumer<String> tokenConsumer,
-                                     CancellationToken cancellationToken) {
+    private String streamRag(List<dev.langchain4j.data.message.ChatMessage> ragMessages,
+                             Consumer<String> tokenConsumer,
+                             CancellationToken cancellationToken) {
         StringBuilder full = new StringBuilder();
-        StringBuilder gate = new StringBuilder();
-        AtomicBoolean gateOpen = new AtomicBoolean(false);
-        AtomicBoolean switched = new AtomicBoolean(false);
-        // 门控期命中"无法回答"：用来中止 RAG 流的内部令牌（同时受客户端取消联动）
-        CancellationToken abortRag = linkedToken(cancellationToken);
-
-        StreamingChatLanguageModel model = streamingModelFactory.create(abortRag);
+        StreamingChatLanguageModel model = streamingModelFactory.create(cancellationToken);
         CompletableFuture<Void> future = new CompletableFuture<>();
         model.generate(ragMessages, new StreamingResponseHandler<>() {
             @Override
             public void onNext(String token) {
-                if (abortRag.isCancelled()) {
+                if (cancellationToken.isCancelled()) {
                     return;
                 }
                 full.append(token);
-                if (switched.get()) {
-                    return;
-                }
-                if (gateOpen.get()) {
-                    tokenConsumer.accept(token);
-                    return;
-                }
-                gate.append(token);
-                if (NoAnswerMarkers.looksLikeNoAnswer(gate.toString())) {
-                    // 判定本地资料无法回答：中止 RAG 流，标记切换直接兜底
-                    switched.set(true);
-                    abortRag.cancel();
-                    future.complete(null);
-                    return;
-                }
-                if (gate.length() >= NO_ANSWER_GATE_CHARS) {
-                    gateOpen.set(true);
-                    tokenConsumer.accept(gate.toString());
-                    gate.setLength(0);
-                }
+                tokenConsumer.accept(token);
             }
 
             @Override
@@ -266,8 +231,7 @@ public class LangChain4jLlmService implements LlmService {
 
             @Override
             public void onError(Throwable error) {
-                if (abortRag.isCancelled()) {
-                    // 主动中止引发的 onError 不算失败
+                if (cancellationToken.isCancelled()) {
                     future.complete(null);
                 } else {
                     future.completeExceptionally(error);
@@ -275,16 +239,6 @@ public class LangChain4jLlmService implements LlmService {
             }
         });
         awaitStream(future, cancellationToken);
-
-        if (switched.get()) {
-            log.debug("RAG 回答命中无答案标记，切换直接流式兜底: query={}", query);
-            return generateAnswerDirectStreaming(query, conversationHistory,
-                    tokenConsumer, cancellationToken);
-        }
-        // 门控缓冲中还有未放出的安全前缀
-        if (!gateOpen.get() && gate.length() > 0) {
-            tokenConsumer.accept(gate.toString());
-        }
         return full.toString();
     }
 
@@ -846,16 +800,6 @@ public class LangChain4jLlmService implements LlmService {
         return s.length() <= 200 ? s : s.substring(0, 200) + "...";
     }
 
-    /**
-     * 创建与客户端取消令牌联动的内部令牌：客户端取消会传播到内部令牌，
-     * 但内部令牌（服务端超时/门控切换）取消不影响客户端令牌语义.
-     */
-    private CancellationToken linkedToken(CancellationToken clientToken) {
-        CancellationToken internal = new CancellationToken();
-        clientToken.onAbort(internal::cancel);
-        return internal;
-    }
-
     // ==================== 消息与提示词构建 ====================
 
     private List<dev.langchain4j.data.message.ChatMessage> toLangChainMessages(List<ChatMessage> fullPrompt) {
@@ -879,10 +823,13 @@ public class LangChain4jLlmService implements LlmService {
             String query, List<ChatMessage> conversationHistory) {
         List<dev.langchain4j.data.message.ChatMessage> messages = new ArrayList<>();
         messages.add(SystemMessage.from(
-                "你是一个智能校园助手。请用中文直接、自然、友好地回答用户的问题。"
+                "你是杭州师范大学的校园智能助手。请用中文直接、自然、友好地回答用户的问题。"
+                        + "用户说的「学校」「我校」「本校」均指杭州师范大学，不要反问用户学校名称。"
                         + "请只回答用户当前最后提出的这个问题；历史对话仅供理解上下文，"
                         + "不要重复回答历史中已出现过的问题。"
-                        + "如果不知道答案，请诚实说明，不要编造。"));
+                        + "当前对话未附带知识库检索资料：如果问题涉及本校具体政策、学分数字或规章条款，"
+                        + "请简短说明「知识库现有资料中暂未查到这项规定」并建议用户换个关键词提问，不要编造数字；"
+                        + "一般性常识与寒暄问题可直接回答，不知道就诚实说明。"));
         appendRecentHistory(messages, conversationHistory);
         messages.add(UserMessage.from(query));
         return messages;

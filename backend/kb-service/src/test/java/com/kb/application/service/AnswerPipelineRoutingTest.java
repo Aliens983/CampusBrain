@@ -85,18 +85,34 @@ class AnswerPipelineRoutingTest {
     }
 
     @Test
-    @DisplayName("同步 + 召回命中无法回答标记：自动切换 generateAnswerDirect 兜底")
-    void syncRecallHitsNoAnswerMarkerFallsBackToDirect() {
-        RetrievalResult doc = RetrievalResult.builder().chunkId("c1").content("知识库内容").build();
-        when(llmService.generateAnswer("科普问题", List.of(doc), List.of()))
-                .thenReturn("抱歉，我没有找到相关的本地资料。");
-        when(llmService.generateAnswerDirect("科普问题", List.of())).thenReturn("直答兜底");
+    @DisplayName("同步 + 有召回但回答含未找到标记：保留 RAG 原回答，绝不切无文档直答")
+    void syncRecallHitsNoAnswerMarkerStillKeepsRag() {
+        RetrievalResult doc = RetrievalResult.builder().chunkId("c1").content("毕业需修满166学分").build();
+        String ragAnswer = "根据知识库片段，部分细则未找到，但毕业最低学分为166学分";
+        when(llmService.generateAnswer("毕业多少学分", List.of(doc), List.of())).thenReturn(ragAnswer);
 
-        String answer = pipeline.generate("科普问题", List.of(doc), List.of(),
+        String answer = pipeline.generate("毕业多少学分", List.of(doc), List.of(),
                 emptySession(), null, CancellationToken.none());
 
-        assertEquals("直答兜底", answer);
-        verify(llmService).generateAnswerDirect("科普问题", List.of());
+        assertEquals(ragAnswer, answer);
+        verify(llmService).generateAnswer("毕业多少学分", List.of(doc), List.of());
+        verify(llmService, never()).generateAnswerDirect(anyString(), anyList());
+    }
+
+    @Test
+    @DisplayName("流式 + 有召回但回答含无法给出标记：走 RAG 流式，绝不调 DirectStreaming")
+    void streamingRecallHitsNoAnswerMarkerStillKeepsRag() {
+        RetrievalResult doc = RetrievalResult.builder().chunkId("c1").content("Ⅱ类学分需修6学分").build();
+        when(llmService.generateAnswerStreaming(anyString(), anyList(), anyList(), any(), any()))
+                .thenReturn("暂未查到完整分值，但已知Ⅱ类需6学分");
+
+        String answer = pipeline.generate("II类学分怎么修", List.of(doc), List.of(),
+                emptySession(), t -> {}, CancellationToken.none());
+
+        assertEquals("暂未查到完整分值，但已知Ⅱ类需6学分", answer);
+        verify(llmService).generateAnswerStreaming(eq("II类学分怎么修"), eq(List.of(doc)), anyList(), any(), any());
+        verify(llmService, never()).generateAnswerDirectStreaming(anyString(), anyList(), any(), any());
+        verify(llmService, never()).generateAnswerDirect(anyString(), anyList());
     }
 
     @Test

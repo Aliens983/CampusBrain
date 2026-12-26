@@ -11,7 +11,6 @@ import com.kb.domain.rag.RetrievalResult;
 import com.kb.domain.rag.SearchService;
 import com.kb.infrastructure.metrics.BusinessMetrics;
 import com.kb.infrastructure.rag.graph.GraphAssistedRetriever;
-import com.kb.infrastructure.rag.llm.NoAnswerMarkers;
 import com.kb.infrastructure.rag.retrieval.ContextExpander;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -129,8 +128,7 @@ public class AnswerPipeline {
                 answer = llmService.generateAnswerWithToolsStreaming(
                         query, reranked, history, onToken, contextHint, cancellationToken);
             } else if (hasDocs) {
-                // RAG 流内部带"无法回答"前缀门控，命中标记时自动切换直接流式兜底，
-                // 不会把"无法回答"与兜底答案拼在一起
+                // 本地资料有召回：始终基于检索资料生成，绝不因措辞切换为无文档直答
                 answer = llmService.generateAnswerStreaming(
                         query, reranked, history, onToken, cancellationToken);
             } else {
@@ -142,12 +140,8 @@ public class AnswerPipeline {
             // 同步链路：一次性返回
             answer = llmService.generateAnswerWithTools(query, reranked, history, null, contextHint);
         } else if (hasDocs) {
+            // 本地资料有召回：同步链路同样只做 RAG，不套用无答案词表切换裸答
             answer = llmService.generateAnswer(query, reranked, history);
-            // 同步链路与流式前缀门控共用 NoAnswerMarkers 唯一词表，不做私有复制
-            if (NoAnswerMarkers.looksLikeNoAnswer(answer)) {
-                mode = "rag_direct_fallback";
-                answer = llmService.generateAnswerDirect(query, history);
-            }
         } else {
             // 同步链路无召回时走同步兜底，绝不能走流式分支传 null 消费者，
             // 否则 LangChain4jLlmService 的 tokenConsumer.accept 会 NPE 并污染熔断统计.
