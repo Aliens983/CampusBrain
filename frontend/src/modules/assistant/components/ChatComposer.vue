@@ -76,17 +76,17 @@ function onEnter() {
 }
 
 .composer-box {
-  padding: 12px 16px 10px;
-  border: 1px solid #cfdcec;
-  border-radius: 18px;
+  padding: 10px 14px 8px;
+  border: 1px solid #dfe6ef;
+  border-radius: 16px;
   background: #ffffff;
-  box-shadow: 0 6px 24px -12px rgba(0, 91, 172, 0.16);
+  box-shadow: 0 4px 18px -10px rgba(15, 45, 80, 0.14);
   transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .composer-box:focus-within {
   border-color: #005bac;
-  box-shadow: 0 8px 28px -12px rgba(0, 91, 172, 0.24);
+  box-shadow: 0 6px 22px -10px rgba(0, 91, 172, 0.28);
 }
 
 .composer-box.is-disabled {
@@ -96,7 +96,9 @@ function onEnter() {
 .composer-box :deep(.el-textarea__inner) {
   padding: 2px 0;
   border: 0;
-  box-shadow: none;
+  outline: none;
+  /* global.css 的 .el-textarea__inner:focus 带 !important，这里必须同级覆盖才能去掉内层蓝框 */
+  box-shadow: none !important;
   background: transparent;
   font-family: var(--font-sans);
   font-size: 14.5px;
@@ -108,7 +110,7 @@ function onEnter() {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: 8px;
+  margin-top: 6px;
 }
 
 .composer-tags {
@@ -117,32 +119,36 @@ function onEnter() {
 }
 
 .cap-pill {
-  padding: 2px 8px;
+  padding: 3px 9px;
   border-radius: 5px;
-  background: #f4f6f9;
-  color: #8a94a6;
+  background: #f2f7fd;
+  color: #6b89ad;
   font-size: 11px;
 }
 
 .send-circle {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 9px;
   background: #005bac;
   color: #ffffff;
   cursor: pointer;
-  transition: background-color 0.16s ease, opacity 0.16s ease;
+  transition: background-color 0.16s ease, transform 0.16s ease;
 }
 
 .send-circle:hover:not(:disabled) {
   background: #004b8d;
 }
 
+.send-circle:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
 .send-circle:disabled {
-  background: #c9d6e5;
+  background: #ccd7e4;
   cursor: not-allowed;
 }
 
@@ -158,9 +164,9 @@ function onEnter() {
 }
 
 .composer-hint {
-  margin: 8px 0 0;
+  margin: 7px 0 0;
   text-align: center;
-  font-size: 11.5px;
+  font-size: 11px;
   color: #a0a8b8;
 }
 </style>

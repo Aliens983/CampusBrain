@@ -7,6 +7,7 @@
       :format-session-date="formatSessionDate"
       :streaming="streaming"
       @switch="onSwitchSession"
+      @delete="onDeleteSession"
       @new="startNewSession"
     />
 
@@ -21,10 +22,13 @@
           >
             <el-icon :size="17"><Expand v-if="sidebarCollapsed" /><Fold v-else /></el-icon>
           </button>
+          <span class="qa-topbar__brand">AI 助手</span>
+          <span class="qa-topbar__divider" />
           <span class="qa-topbar__title">{{ currentTitle }}</span>
         </div>
 
         <div class="qa-topbar__right">
+          <span class="qa-topbar__status"><i class="status-dot" />知识增强 · 实时预约</span>
           <KnowledgeStrip
             v-if="isAdmin && !props.chatOnly"
             compact
@@ -77,6 +81,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { Expand, Fold } from '@element-plus/icons-vue'
 import type { DocumentItem } from '../composables'
 import { useQaPortal } from '../composables'
@@ -103,7 +108,7 @@ const {
   pendingIndex, chatBodyRef, canFeedback,
   onSwitchSession, startNewSession, formatSessionDate, resetContext,
   askQuestion, reply, onBodyScroll, recordFeedback, stopUserStream,
-  refreshDocuments, deleteDocument, statusType, statusLabel, uploadFile,
+  refreshDocuments, deleteDocument, statusType, statusLabel, uploadFile, deleteSession,
 } = useQaPortal(props.chatOnly)
 
 const lastAssistantIndex = computed(() => {
@@ -134,6 +139,25 @@ async function onPickFiles(files: FileList) {
 function onDeleteDocument(doc: DocumentItem) {
   void deleteDocument(doc)
 }
+
+/** 右键菜单删除对话：先二次确认，再走服务端软删除 */
+async function onDeleteSession(id: string) {
+  try {
+    await ElMessageBox.confirm('删除后该对话记录将不可见，是否继续？', '删除对话', {
+      type: 'warning',
+      confirmButtonText: '删除',
+      cancelButtonText: '取消',
+      confirmButtonClass: 'el-button--danger',
+    })
+  } catch {
+    return
+  }
+  try {
+    await deleteSession(id)
+  } catch (error: unknown) {
+    ElMessage.error((error as Error).message || '删除失败，请重试')
+  }
+}
 </script>
 
 <style scoped lang="scss">
@@ -162,9 +186,9 @@ function onDeleteDocument(doc: DocumentItem) {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  min-height: 54px;
-  padding: 8px 20px;
-  border-bottom: 1px solid #f0f2f5;
+  min-height: 56px;
+  padding: 8px 22px;
+  border-bottom: 1px solid #edf0f4;
   background: #ffffff;
 }
 
@@ -193,17 +217,53 @@ function onDeleteDocument(doc: DocumentItem) {
   color: #005bac;
 }
 
+.qa-topbar__brand {
+  flex-shrink: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #005bac;
+}
+
+.qa-topbar__divider {
+  width: 1px;
+  height: 14px;
+  flex-shrink: 0;
+  background: #e2e8f0;
+}
+
 .qa-topbar__title {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 14px;
-  font-weight: 600;
-  color: #1f2937;
+  font-weight: 500;
+  color: #334155;
 }
 
 .qa-topbar__right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   flex-shrink: 0;
+}
+
+.qa-topbar__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid #e3eefb;
+  border-radius: 12px;
+  background: #f5faff;
+  color: #5b7b9e;
+  font-size: 11.5px;
+}
+
+.status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #26bf4c;
 }
 
 .qa-body {
@@ -219,19 +279,26 @@ function onDeleteDocument(doc: DocumentItem) {
 }
 
 .qa-thread {
-  max-width: 800px;
+  max-width: 780px;
   width: 100%;
   margin: 0 auto;
-  padding: 24px 24px 12px;
+  padding: 22px 24px 8px;
   display: flex;
   flex-direction: column;
-  gap: 26px;
+  gap: 22px;
 }
 
 .qa-thread.is-empty {
   flex: 1;
   padding-top: 12px;
   padding-bottom: 12px;
+}
+
+@media (max-width: 1024px) {
+  /* 窄屏下让出顶栏空间给会话标题与管理员知识库按钮 */
+  .qa-topbar__status {
+    display: none;
+  }
 }
 
 @media (max-width: 860px) {

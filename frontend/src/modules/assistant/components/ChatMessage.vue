@@ -163,10 +163,11 @@ function vote(type: 'like' | 'dislike') {
 }
 
 .user-bubble {
-  max-width: 76%;
+  max-width: 72%;
   padding: 10px 16px;
+  border: 1px solid #d9e9fa;
   border-radius: 16px 16px 4px 16px;
-  background: #e8f2fd;
+  background: #eaf3fd;
   color: #1f2937;
   font-size: 14.5px;
   line-height: 1.7;
@@ -183,13 +184,14 @@ function vote(type: 'like' | 'dislike') {
 .ai-avatar {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
   flex-shrink: 0;
   margin-top: 2px;
   border-radius: 50%;
   background: linear-gradient(135deg, #005bac 0%, #2b82d9 100%);
   color: #ffffff;
+  box-shadow: 0 3px 8px -3px rgba(0, 91, 172, 0.45);
 }
 
 .ai-body {
@@ -279,10 +281,11 @@ function vote(type: 'like' | 'dislike') {
   max-width: 580px;
   margin-top: 14px;
   padding: 14px 18px;
-  border: 1px solid #cfe2f5;
-  border-radius: 12px;
-  background: linear-gradient(135deg, #f5faff 0%, #ffffff 100%);
-  box-shadow: 0 4px 16px -10px rgba(0, 91, 172, 0.2);
+  border: 1px solid #d5e6f8;
+  border-left: 3px solid #005bac;
+  border-radius: 10px;
+  background: #f7fbff;
+  box-shadow: 0 4px 16px -12px rgba(0, 91, 172, 0.22);
 }
 
 .confirm-card__head {
@@ -295,7 +298,7 @@ function vote(type: 'like' | 'dislike') {
 
 .confirm-card__title {
   font-family: var(--font-sans);
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: 600;
   color: #1f2937;
 }
@@ -303,7 +306,7 @@ function vote(type: 'like' | 'dislike') {
 .confirm-card__summary {
   color: #334155;
   font-size: 13.5px;
-  line-height: 1.7;
+  line-height: 1.75;
   white-space: pre-wrap;
   word-break: break-word;
 }
@@ -317,8 +320,8 @@ function vote(type: 'like' | 'dislike') {
 .msg-toolbar {
   display: flex;
   align-items: center;
-  gap: 4px;
-  margin-top: 8px;
+  gap: 2px;
+  margin-top: 6px;
 }
 
 .tool-btn {

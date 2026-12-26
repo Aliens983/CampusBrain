@@ -256,6 +256,21 @@ export function useQaPortal(chatOnly = false) {
     } catch (e) { console.error('清空会话上下文失败', e) }
   }
 
+  /** 软删除历史会话：服务端标记 deleted_at，本地同步移除列表与选中态 */
+  async function deleteSession(id: string) {
+    if (!id || streaming.value) return
+    await fetchRaw(`/qa/session/${encodeURIComponent(id)}`, { method: 'DELETE' })
+    sessions.value = sessions.value.filter(s => s.id !== id)
+    if (currentSessionId.value === id) {
+      currentSessionId.value = ''
+      messages.value = []
+      query.value = ''
+      localStorage.setItem(currentKey(), '')
+      clearContext()
+    }
+    ElMessage.success('已删除该对话')
+  }
+
   async function recordFeedback(type: 'like' | 'dislike') {
     const id = lastAssistantMsgId.value
     if (id == null) return
@@ -552,7 +567,7 @@ export function useQaPortal(chatOnly = false) {
     documents, documentsVisible, uploading, uploadVisibility,
     chatBodyRef, canFeedback,
     // 会话
-    onSwitchSession, startNewSession, sessionLabel, formatSessionDate, resetContext,
+    onSwitchSession, startNewSession, sessionLabel, formatSessionDate, resetContext, deleteSession,
     // 问答
     askQuestion, reply, onBodyScroll, recordFeedback, stopStream, stopUserStream,
     // 文档
