@@ -104,6 +104,7 @@ const navItems = [
   { label: '用户与权限', path: '/admin/users', icon: 'User' },
   { label: '系统设置', path: '/admin/system', icon: 'Setting' },
   { label: '工具箱', path: '/admin/tools', icon: 'Tools' },
+  { label: '文档管理', path: '/admin/documents', icon: 'Document' },
   { label: 'AI 助手', path: '/admin/assistant', icon: 'ChatDotRound' },
 ]
 

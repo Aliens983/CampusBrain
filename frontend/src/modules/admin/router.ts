@@ -49,6 +49,12 @@ export const adminRoutes: RouteRecordRaw[] = [
         meta: { title: '工具箱', requiresAuth: true, requiresAdmin: true },
       },
       {
+        path: 'documents',
+        name: 'admin-documents',
+        component: () => import('@/views/admin/DocumentManage.vue'),
+        meta: { title: '文档管理', requiresAuth: true, requiresAdmin: true },
+      },
+      {
         path: 'assistant',
         name: 'admin-assistant',
         component: () => import('@/modules/assistant/views/QaPortal.vue'),

@@ -6,10 +6,6 @@ import { campusLabel, categoryLabel, loadCategoryDictionary } from '@/common/dic
 import { parseSseFrames } from './utils/sse'
 import { mapHistoryMessages, type HistoryRow } from './utils/history'
 
-/** 知识库文档条目 */
-export interface DocumentItem { id: number; title: string; fileType?: string; status?: string; visibility?: 'PUBLIC' | 'PRIVATE' }
-/** 文档上传可见范围 */
-export type UploadVisibility = 'PUBLIC' | 'PRIVATE'
 /** 会话列表条目（存 localStorage） */
 export interface SessionMeta { id: string; title: string; updatedAt: string }
 /** 多轮对话中 AI 记住的预约条件（槽位） */
@@ -39,10 +35,10 @@ const SSE_WATCHDOG_MS = 120_000
  * <p>
  * 原集中在 QaPortal.vue（401 行）内，页面既管布局又管 SSE、会话持久化与文档管理，
  * 难以定位问题.这里按职责收敛为单一 composable，页面只负责组装组件.
+ * 知识库文档管理已独立为管理端「文档管理」菜单页，本 composable 只管对话.
  */
-export function useQaPortal(chatOnly = false) {
+export function useQaPortal() {
   const userStore = useUserStore()
-  const isAdmin = computed(() => ['admin', 'super_admin'].includes(userStore.userInfo?.role || ''))
 
   const query = ref('')
   const messages = ref<ChatMsg[]>([])
@@ -56,13 +52,6 @@ export function useQaPortal(chatOnly = false) {
   // ===== 会话列表（以服务端 conversation 表为唯一数据源；localStorage 仅记住当前会话 ID） =====
   const sessions = ref<SessionMeta[]>([])
   const currentSessionId = ref('')
-
-  // ===== 知识库文档（仅管理员） =====
-  const documents = ref<DocumentItem[]>([])
-  const documentsVisible = ref(false)
-  const uploading = ref(false)
-  /** 新上传文档的可见范围：校园知识默认公开，只有明确选择私有时才限制为 owner */
-  const uploadVisibility = ref<UploadVisibility>('PUBLIC')
 
   // ===== 聊天区自动滚动 =====
   const chatBodyRef = ref<HTMLElement | null>(null)
@@ -489,58 +478,11 @@ export function useQaPortal(chatOnly = false) {
     askQuestion()
   }
 
-  // ==================== 知识库文档（管理员） ====================
-
-  async function refreshDocuments() {
-    try { documents.value = await fetchRaw('/documents?page=0&size=100') }
-    catch (e) { console.error('获取文档失败', e) }
-  }
-  async function deleteDocument(doc: DocumentItem) {
-    try {
-      await fetchRaw(`/documents/${doc.id}`, { method: 'DELETE' })
-      ElMessage.success('已删除')
-      await refreshDocuments()
-    } catch (e) { ElMessage.error((e as Error).message || '删除失败') }
-  }
-  function statusType(status?: string): 'success' | 'warning' | 'danger' | 'info' {
-    const map: Record<string, 'success' | 'warning' | 'danger' | 'info'> = {
-      READY: 'success', UPLOADED: 'info', PARSING: 'warning', CHUNKING: 'warning', EMBEDDING: 'warning', FAILED: 'danger'
-    }
-    return map[status || ''] || 'info'
-  }
-  function statusLabel(status?: string): string {
-    const map: Record<string, string> = {
-      READY: '就绪', UPLOADED: '已上传', PARSING: '解析中', CHUNKING: '分块中', EMBEDDING: '向量化中', FAILED: '失败'
-    }
-    return map[status || ''] || status || '未知'
-  }
-  /** 由 KnowledgeStrip 选中文件后调用；隐藏的 file input 由该组件自己持有 */
-  async function uploadFile(file: File) {
-    uploading.value = true
-    try {
-      const formData = new FormData()
-      formData.append('file', file)
-      formData.append('visibility', uploadVisibility.value)
-      const resp = await fetch(`${BASE}/documents/upload`, {
-        method: 'POST', headers: authHeaders(), body: formData
-      })
-      const result = await resp.json()
-      if (result.code === API_SUCCESS_CODE) {
-        ElMessage.success('上传成功')
-        setTimeout(refreshDocuments, 800)
-      } else {
-        ElMessage.error(result.message || '上传失败')
-      }
-    } catch { ElMessage.error('上传失败，请重试') }
-    finally { uploading.value = false }
-  }
-
   // ==================== 生命周期 ====================
 
   onMounted(async () => {
     // 分类中文名以后端字典为准（全局只拉一次，失败用兜底）
     void loadCategoryDictionary()
-    if (isAdmin.value && !chatOnly) refreshDocuments()
     // 旧版本地会话列表是死链来源，清库后也不消失：进入页面一次性清除
     localStorage.removeItem(legacySessionsKey())
     // 会话列表以服务端为准，再决定恢复哪个上次打开的会话
@@ -559,16 +501,13 @@ export function useQaPortal(chatOnly = false) {
 
   return {
     // 状态
-    isAdmin, query, messages, streaming,
+    query, messages, streaming,
     slots, pending, pendingIndex, slotChips,
     sessions, currentSessionId,
-    documents, documentsVisible, uploading, uploadVisibility,
     chatBodyRef, canFeedback,
     // 会话
     onSwitchSession, startNewSession, sessionLabel, formatSessionDate, resetContext, deleteSession,
     // 问答
     askQuestion, reply, onBodyScroll, recordFeedback, stopStream, stopUserStream,
-    // 文档
-    refreshDocuments, deleteDocument, statusType, statusLabel, uploadFile
   }
 }

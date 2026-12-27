@@ -29,19 +29,6 @@
 
         <div class="qa-topbar__right">
           <span class="qa-topbar__status"><i class="status-dot" />知识增强 · 实时预约</span>
-          <KnowledgeStrip
-            v-if="isAdmin && !props.chatOnly"
-            compact
-            v-model:visible="documentsVisible"
-            v-model:upload-visibility="uploadVisibility"
-            :documents="documents"
-            :uploading="uploading"
-            :status-type="statusType"
-            :status-label="statusLabel"
-            @refresh="refreshDocuments"
-            @pick="onPickFiles"
-            @delete="onDeleteDocument"
-          />
         </div>
       </header>
 
@@ -83,33 +70,29 @@
 import { computed, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Expand, Fold } from '@element-plus/icons-vue'
-import type { DocumentItem } from '../composables'
 import { useQaPortal } from '../composables'
 import SessionSidebar from '../components/SessionSidebar.vue'
 import ChatComposer from '../components/ChatComposer.vue'
 import ChatEmpty from '../components/ChatEmpty.vue'
 import ChatMessage from '../components/ChatMessage.vue'
 import ContextStrip from '../components/ContextStrip.vue'
-import KnowledgeStrip from '../components/KnowledgeStrip.vue'
 
 /**
  * AI 助手页：参考 DeepSeek / ChatGPT 网页版的双栏聊天布局
  * 同时被 /assistant、/admin/assistant 与 /teacher/assistant 复用
- * 管理员文档管理能力通过顶栏紧凑按钮提供；chatOnly 为 true 时强制仅对话
+ * 知识库文档管理统一由管理端左侧「文档管理」菜单承载；chatOnly 为 true 时强制仅对话
  */
-const props = withDefaults(defineProps<{ chatOnly?: boolean }>(), { chatOnly: false })
+defineProps<{ chatOnly?: boolean }>()
 
 const sidebarCollapsed = ref(false)
 
 const {
-  isAdmin, query, messages, streaming, slotChips,
+  query, messages, streaming, slotChips,
   sessions, currentSessionId,
-  documents, documentsVisible, uploading, uploadVisibility,
   pendingIndex, chatBodyRef, canFeedback,
   onSwitchSession, startNewSession, formatSessionDate, resetContext,
-  askQuestion, reply, onBodyScroll, recordFeedback, stopUserStream,
-  refreshDocuments, deleteDocument, statusType, statusLabel, uploadFile, deleteSession,
-} = useQaPortal(props.chatOnly)
+  askQuestion, reply, onBodyScroll, recordFeedback, stopUserStream, deleteSession,
+} = useQaPortal()
 
 const lastAssistantIndex = computed(() => {
   for (let i = messages.value.length - 1; i >= 0; i--) {
@@ -128,16 +111,6 @@ function askSuggestion(question: string) {
   if (streaming.value) return
   query.value = question
   askQuestion()
-}
-
-async function onPickFiles(files: FileList) {
-  for (const file of Array.from(files)) {
-    await uploadFile(file)
-  }
-}
-
-function onDeleteDocument(doc: DocumentItem) {
-  void deleteDocument(doc)
 }
 
 /** 右键菜单删除对话：先二次确认，再走服务端软删除 */
@@ -295,7 +268,7 @@ async function onDeleteSession(id: string) {
 }
 
 @media (max-width: 1024px) {
-  /* 窄屏下让出顶栏空间给会话标题与管理员知识库按钮 */
+  /* 窄屏下让出顶栏空间给会话标题 */
   .qa-topbar__status {
     display: none;
   }
