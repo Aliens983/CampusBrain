@@ -117,6 +117,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Plus, Search, ChatDotRound } from '@element-plus/icons-vue'
 import { fetchChatConversations, refreshChatUnread, type ChatConversation } from '@/common/consultChat'
+import { pollDelay } from '@/common/utils/pollBackoff'
 import { countUnreadConversations, filterConversations } from './conversationFilter'
 import ChatThread from './ChatThread.vue'
 
@@ -128,6 +129,8 @@ const loading = ref(false)
 const keyword = ref('')
 const filter = ref<'all' | 'unread'>('all')
 let listTimer: number | undefined
+let listFailures = 0
+let disposed = false
 
 const activeId = computed(() => Number(route.params.id) || null)
 const activeConversation = computed(() => list.value.find(c => c.id === activeId.value) || null)
@@ -163,16 +166,27 @@ async function load(silent = false) {
   if (!silent) loading.value = true
   try {
     list.value = await fetchChatConversations()
+    listFailures = 0
     // 未指定会话时自动打开最近一个会话（企业微信式进入即见聊天）
     if (!activeId.value && list.value.length) {
       router.replace({ path: threadRoute(list.value[0].id), query: route.query })
     }
   } catch (error: unknown) {
+    listFailures += 1
     const err = error as { message?: string }
     if (!(err as { isAxiosError?: boolean })?.isAxiosError && err.message) console.error(err.message)
   } finally {
     loading.value = false
   }
+}
+
+/** 后台静默刷新列表摘要，连续失败时退避至最多 60s，减少注册中心抖动期请求风暴 */
+function scheduleListPoll() {
+  if (disposed) return
+  listTimer = window.setTimeout(async () => {
+    await load(true)
+    scheduleListPoll()
+  }, pollDelay(10000, 60000, listFailures))
 }
 
 function onConversationRead(id?: number | null) {
@@ -184,13 +198,14 @@ function onConversationRead(id?: number | null) {
 
 onMounted(async () => {
   await load()
+  if (disposed) return
   refreshChatUnread()
-  // 后台静默刷新列表摘要与未读数，不闪 loading 也不改变当前选中
-  listTimer = window.setInterval(() => load(true), 10000)
+  scheduleListPoll()
 })
 
 onUnmounted(() => {
-  if (listTimer) window.clearInterval(listTimer)
+  disposed = true
+  if (listTimer) window.clearTimeout(listTimer)
 })
 </script>
 

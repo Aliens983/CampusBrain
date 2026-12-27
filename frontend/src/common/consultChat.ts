@@ -2,6 +2,7 @@ import { ref } from 'vue'
 import request from '@/common/utils/request'
 import { useUserStore } from '@/common/stores/user'
 import { canUseConsultChat } from '@/common/utils/auth'
+import { pollDelay } from '@/common/utils/pollBackoff'
 
 /**
  * 咨询沟通（学生 ⇄ 教师 1:1 在线留言）API
@@ -66,23 +67,31 @@ export async function sendChatMessage(conversationId: number, content: string): 
 // 未读红点（模块级响应式，学生端/教师端导航共用）
 // ---------------------------------------------------------------------------
 const unreadTotal = ref(0)
+let unreadFailures = 0
+let unreadRetryAt = 0
 
 /** 各导航页绑定此 ref 显示未读 */
 export function useChatUnread() {
   return unreadTotal
 }
 
-/** 拉取我的未读总数（导航挂载/聊天动作后调用） */
+/** 拉取我的未读总数（导航挂载/聊天动作后调用），连续失败时退避重试并保留上次未读数 */
 export async function refreshChatUnread(): Promise<void> {
   // 咨询未读接口仅开放给学生与教师，管理员/未登录调用必返回 403/401；直接置 0 不发无效请求
   if (!canUseConsultChat(useUserStore().userInfo?.role)) {
     unreadTotal.value = 0
+    unreadFailures = 0
+    unreadRetryAt = 0
     return
   }
+  if (Date.now() < unreadRetryAt) return
   try {
     const r = (await request.get(`${BASE}/conversations/unread-count`)) as unknown
     unreadTotal.value = Number(r ?? 0)
+    unreadFailures = 0
+    unreadRetryAt = 0
   } catch {
-    unreadTotal.value = 0
+    unreadFailures += 1
+    unreadRetryAt = Date.now() + pollDelay(20000, 60000, unreadFailures)
   }
 }

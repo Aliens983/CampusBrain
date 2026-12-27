@@ -83,6 +83,7 @@
 import { onMounted, onUnmounted, ref, nextTick, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useUserStore } from '@/common/stores/user'
+import { pollDelay } from '@/common/utils/pollBackoff'
 import { mergeMessagesById } from './messageMerge'
 import {
   fetchChatMessages,
@@ -118,7 +119,8 @@ const myAvatarText = computed(() => {
   return /[a-z]/i.test(first) ? first.toUpperCase() : first
 })
 
-let timer: number | undefined
+let pollTimer: number | undefined
+let pollFailures = 0
 let disposed = false
 
 onMounted(async () => {
@@ -127,13 +129,13 @@ onMounted(async () => {
   if (disposed) return
   loading.value = false
   scrollBottom()
-  timer = window.setInterval(poll, 3000)
+  schedulePoll()
   refreshChatUnread()
 })
 
 onUnmounted(() => {
   disposed = true
-  if (timer) window.clearInterval(timer)
+  if (pollTimer) window.clearTimeout(pollTimer)
 })
 
 async function loadInitial() {
@@ -155,6 +157,7 @@ async function poll() {
     const last = messages.value[messages.value.length - 1]?.id
     const fresh = await fetchChatMessages(props.conversationId, last)
     if (disposed) return
+    pollFailures = 0
     const merged = mergeMessagesById(messages.value, fresh)
     if (merged !== messages.value) {
       messages.value = merged
@@ -163,8 +166,18 @@ async function poll() {
       refreshChatUnread()
     }
   } catch {
-    // 轮询失败静默，下轮再试
+    // 轮询失败静默并退避，避免服务抖动时持续打满请求
+    pollFailures += 1
   }
+}
+
+/** 增量消息轮询，连续失败时按 3s → 6s → 12s → 24s 退避，成功后恢复 3s */
+function schedulePoll() {
+  if (disposed) return
+  pollTimer = window.setTimeout(async () => {
+    await poll()
+    schedulePoll()
+  }, pollDelay(3000, 24000, pollFailures))
 }
 
 async function send() {
