@@ -107,4 +107,38 @@ class EmailVerificationServiceImplTest {
             verify(emailService, never()).sendEmail(anyString(), anyString(), anyString());
         }
     }
+
+    @Nested
+    @DisplayName("更改邮箱专用验证码 - sendOldEmailCode / sendNewEmailCode")
+    class EmailChangeCodeTests {
+
+        @Test
+        @DisplayName("原邮箱与新邮箱验证码使用独立 Redis 命名空间")
+        void shouldUseDedicatedNamespaces() {
+            when(redisUtil.getVerificationCode(anyString())).thenReturn(null);
+            codeGeneratorMock.when(CodeGenerator::generateCode).thenReturn(CODE);
+
+            emailVerificationService.sendOldEmailCode(EMAIL);
+            emailVerificationService.sendNewEmailCode(EMAIL);
+
+            verify(redisUtil).setVerificationCode(
+                    EmailVerificationService.OLD_EMAIL_CODE_PREFIX + EMAIL, CODE, 300);
+            verify(redisUtil).setVerificationCode(
+                    EmailVerificationService.NEW_EMAIL_CODE_PREFIX + EMAIL, CODE, 300);
+            verify(redisUtil).setVerificationCode("rate_limit:email_change:old:" + EMAIL, "1", 60);
+            verify(redisUtil).setVerificationCode("rate_limit:email_change:new:" + EMAIL, "1", 60);
+            verify(redisUtil, never()).setVerificationCode(eq(REDIS_KEY), anyString(), anyLong());
+        }
+
+        @Test
+        @DisplayName("更改邮箱验证码同样受 60 秒频控")
+        void shouldApplyRateLimit() {
+            when(redisUtil.getVerificationCode("rate_limit:email_change:new:" + EMAIL)).thenReturn("1");
+
+            assertEquals(UserErrorCode.EMAIL_SEND_TOO_FREQUENTLY.getCode(),
+                    assertThrows(BusinessException.class,
+                            () -> emailVerificationService.sendNewEmailCode(EMAIL)).getCode());
+            verifyNoInteractions(emailService);
+        }
+    }
 }

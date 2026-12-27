@@ -21,23 +21,41 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
 
     @Override
     public void sendVerificationCode(String email) {
+        sendScopedCode("verification_code:", "rate_limit:email:", email,
+                "校园预约系统 - 邮箱验证码", "您的验证码是：%s，5 分钟内有效，请勿泄露给他人。");
+    }
+
+    @Override
+    public void sendOldEmailCode(String email) {
+        sendScopedCode(OLD_EMAIL_CODE_PREFIX, "rate_limit:email_change:old:", email,
+                "校园预约系统 - 更改邮箱（原邮箱验证）",
+                "您正在申请更改登录邮箱，原邮箱验证码是：%s，5 分钟内有效。如非本人操作请忽略。");
+    }
+
+    @Override
+    public void sendNewEmailCode(String email) {
+        sendScopedCode(NEW_EMAIL_CODE_PREFIX, "rate_limit:email_change:new:", email,
+                "校园预约系统 - 更改邮箱（新邮箱验证）",
+                "您正在绑定新的登录邮箱，新邮箱验证码是：%s，5 分钟内有效。如非本人操作请忽略。");
+    }
+
+    /** 统一的验证码签发：60 秒频控 + 6 位数字码 + Redis 300 秒有效. */
+    private void sendScopedCode(String codePrefix, String ratePrefix, String email,
+                                String subject, String contentTemplate) {
         if (email == null || email.isEmpty()) {
             throw new BusinessException(UserErrorCode.EMAIL_NOT_PROVIDED);
         }
 
-        String rateLimitKey = "rate_limit:email:" + email;
+        String rateLimitKey = ratePrefix + email;
         String lastSendTime = redisUtil.getVerificationCode(rateLimitKey);
         if (lastSendTime != null) {
             throw new BusinessException(UserErrorCode.EMAIL_SEND_TOO_FREQUENTLY);
         }
 
         String code = CodeGenerator.generateCode();
-        String redisKey = "verification_code:" + email;
-        redisUtil.setVerificationCode(redisKey, code, 300);
+        redisUtil.setVerificationCode(codePrefix + email, code, 300);
         redisUtil.setVerificationCode(rateLimitKey, "1", 60);
 
-        String subject = "校园预约系统 - 邮箱验证码";
-        String content = "您的验证码是：" + code + "，5 分钟内有效，请勿泄露给他人。";
-        emailService.sendEmail(email, subject, content);
+        emailService.sendEmail(email, subject, String.format(contentTemplate, code));
     }
 }

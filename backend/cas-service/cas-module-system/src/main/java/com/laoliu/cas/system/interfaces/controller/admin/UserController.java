@@ -11,6 +11,7 @@ import com.laoliu.cas.common.exception.BusinessException;
 import com.laoliu.cas.common.exception.code.CommonErrorCode;
 import com.laoliu.cas.common.result.CommonResult;
 import com.laoliu.cas.common.result.PageResult;
+import com.laoliu.cas.system.application.service.EmailChangeService;
 import com.laoliu.cas.system.application.service.NotificationSettingsService;
 import com.laoliu.cas.system.application.service.RoleService;
 import com.laoliu.cas.system.application.service.UserService;
@@ -18,7 +19,9 @@ import com.laoliu.cas.system.domain.repository.UserRepository;
 import com.laoliu.cas.system.interfaces.convert.UserConvert;
 import com.laoliu.cas.system.interfaces.dto.NotifyPrefRequest;
 import com.laoliu.cas.system.interfaces.dto.request.AdminCreateUserRequest;
+import com.laoliu.cas.system.interfaces.dto.request.ChangeEmailRequest;
 import com.laoliu.cas.system.interfaces.dto.request.ChangePasswordRequest;
+import com.laoliu.cas.system.interfaces.dto.request.NewEmailCodeRequest;
 import com.laoliu.cas.system.interfaces.dto.request.UpdateProfileRequest;
 import com.laoliu.cas.system.interfaces.dto.request.UserPageRequest;
 import com.laoliu.cas.system.interfaces.dto.response.UserInfoAndServicesViaMPResponse;
@@ -55,6 +58,7 @@ public class UserController {
     private final NotificationSettingsService notificationSettings;
     private final RoleService roleService;
     private final PasswordEncoder passwordEncoder;
+    private final EmailChangeService emailChangeService;
 
     @Operation(summary = "获取当前用户信息", description = "获取当前登录用户的基本信息，包含用户名、邮箱、角色等")
     @GetMapping({"/", "/me"})
@@ -160,6 +164,42 @@ public class UserController {
         }
         userRepository.save(user);
         return CommonResult.success("更新成功", null);
+    }
+
+    @Operation(summary = "向原邮箱发送更改邮箱验证码", description = "向当前登录账号绑定的邮箱发送 6 位验证码，60 秒限频，5 分钟有效")
+    @PostMapping("/me/email/old-code")
+    @RequireRole({UserRoleEnum.USER, UserRoleEnum.ADMIN, UserRoleEnum.SUPER_ADMIN})
+    public CommonResult<Void> sendOldEmailCode() {
+        Long userId = getUserIdViaTokenApi.getUserId();
+        if (userId == null) {
+            return CommonResult.unauthorized("用户未登录或登录已过期");
+        }
+        emailChangeService.sendOldEmailCode(userId);
+        return CommonResult.success("原邮箱验证码已发送", null);
+    }
+
+    @Operation(summary = "向新邮箱发送更改邮箱验证码", description = "校验新邮箱未被占用后发送 6 位验证码，60 秒限频，5 分钟有效")
+    @PostMapping("/me/email/new-code")
+    @RequireRole({UserRoleEnum.USER, UserRoleEnum.ADMIN, UserRoleEnum.SUPER_ADMIN})
+    public CommonResult<Void> sendNewEmailCode(@Valid @RequestBody NewEmailCodeRequest request) {
+        Long userId = getUserIdViaTokenApi.getUserId();
+        if (userId == null) {
+            return CommonResult.unauthorized("用户未登录或登录已过期");
+        }
+        emailChangeService.sendNewEmailCode(userId, request.getTo());
+        return CommonResult.success("新邮箱验证码已发送", null);
+    }
+
+    @Operation(summary = "更改登录邮箱", description = "同时校验原邮箱与新邮箱的 6 位验证码后更新登录邮箱，成功后需重新登录同步 token")
+    @PutMapping("/me/email")
+    @RequireRole({UserRoleEnum.USER, UserRoleEnum.ADMIN, UserRoleEnum.SUPER_ADMIN})
+    public CommonResult<Void> changeEmail(@Valid @RequestBody ChangeEmailRequest request) {
+        Long userId = getUserIdViaTokenApi.getUserId();
+        if (userId == null) {
+            return CommonResult.unauthorized("用户未登录或登录已过期");
+        }
+        emailChangeService.changeEmail(userId, request);
+        return CommonResult.success("邮箱修改成功，请重新登录以同步登录信息", null);
     }
 
     @Operation(summary = "获取我的通知偏好", description = "获取当前用户的邮件/站内通知接收偏好")

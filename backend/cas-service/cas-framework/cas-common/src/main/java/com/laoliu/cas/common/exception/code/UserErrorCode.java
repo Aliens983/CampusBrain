@@ -77,4 +77,10 @@ public interface UserErrorCode {
     /** 重置密码验证码连续试错达到阈值（6 位数字码 5 分钟有效期内不可穷举，复用登录锁定口径） */
     ErrorCode RESET_CODE_TRY_LOCKED = new ErrorCode(20025, "验证码错误次数过多，请15分钟后再试");
 
+    /** 更改邮箱时旧/新邮箱验证码连续试错达到阈值 */
+    ErrorCode EMAIL_CHANGE_CODE_TRY_LOCKED = new ErrorCode(20026, "邮箱变更验证码错误次数过多，请15分钟后再试");
+
+    /** 更改邮箱时新邮箱与当前邮箱相同 */
+    ErrorCode EMAIL_CHANGE_SAME_EMAIL = new ErrorCode(20027, "新邮箱不能与当前邮箱相同");
+
 }
