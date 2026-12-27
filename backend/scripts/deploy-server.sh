@@ -12,6 +12,7 @@
 #      并避免 cas-server 嵌套模块 -pl 漏编的坑，2026-09-07 起加 clean）
 #   3. 只 docker build 改动服务的镜像（frontend 仅当其源码改动才构建，需联网拉 npm）
 #   4. compose down -v 清空全部数据卷（新机部署语义，2026-09-27 起），再全量 up -d
+#      （执行 down 前先检查宿主机 IK 插件目录，缺失则自动调用 install-ik.sh 安装，失败直接中止不清卷）
 #   5. 冒烟：容器无 Restarting / 前端与网关链路 200 / Nacos 三服务注册
 #   6. 记录本次部署的 commit 到 .last-deploy-commit（gitignore）
 #   7. 部署成功后清理 >24h 的悬空镜像与停止容器，防止磁盘逐次部署膨胀
@@ -99,6 +100,12 @@ done
 #   - 其余中间件空启动自初始化。
 # 镜像构建在 down 之前完成：构建失败时不触碰在跑的环境。
 COMPOSE_FILES=(-f docker-compose.yml -f docker-compose.business.yml -f docker-compose.observability.yml)
+# 前置检查：IK 插件不入 git，必须在容器重建前保证宿主机挂载目录非空（含上次被 Docker 建成空目录的情况）
+# 放在 down -v 之前：下载/解压失败会因 set -e 直接退出，避免数据卷已清空而新环境起不来
+if [ ! -f docker/es-plugins/ik/plugin-descriptor.properties ]; then
+  echo "═══ 未检测到 IK 插件（docker/es-plugins/ik/plugin-descriptor.properties），先自动安装 ═══"
+  bash "${SCRIPT_DIR}/install-ik.sh"
+fi
 echo "═══ compose down -v（清空全部数据卷，等效新机部署）═══"
 TAG=deploy docker compose -p backend "${COMPOSE_FILES[@]}" down -v --remove-orphans
 echo "═══ compose up -d（全量拉起，TAG=deploy）═══"
