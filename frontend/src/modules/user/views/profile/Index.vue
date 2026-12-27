@@ -15,6 +15,7 @@
     <ActionCards
       :is-teacher="userStore.isTeacher"
       @open-preference="preferenceVisible = true"
+      @open-email="emailVisible = true"
       @open-password="passwordVisible = true"
       @navigate="go"
       @logout="handleLogout"
@@ -26,6 +27,9 @@
       v-model:email-on="prefs.emailOn"
       @save="savePrefs"
     />
+
+    <!-- 更改邮箱弹窗：原邮箱 + 新邮箱双验证码，PUT /users/me/email -->
+    <EmailDialog v-model="emailVisible" />
 
     <!-- 修改密码弹窗：当前登录用户改自己的密码，PUT /users/password -->
     <PasswordDialog v-model="passwordVisible" />
@@ -47,6 +51,7 @@ import ProfileHero from './components/ProfileHero.vue'
 import ProfileInfoCards from './components/ProfileInfoCards.vue'
 import ActionCards from './components/ActionCards.vue'
 import PreferenceDialog from './components/PreferenceDialog.vue'
+import EmailDialog from './components/EmailDialog.vue'
 import PasswordDialog from './components/PasswordDialog.vue'
 import QuickActionsDrawer from './components/QuickActionsDrawer.vue'
 import { roleLabelOf, roleTagTypeOf, useNotifyPrefs } from './composables'
@@ -55,6 +60,7 @@ const router = useRouter()
 const userStore = useUserStore()
 
 const preferenceVisible = ref(false)
+const emailVisible = ref(false)
 const quickVisible = ref(false)
 const passwordVisible = ref(false)
 

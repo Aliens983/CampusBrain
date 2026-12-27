@@ -17,6 +17,21 @@
     </div>
     <div
       class="action-card span-6"
+      @click="emit('openEmail')"
+    >
+      <div class="action-card__icon">
+        <el-icon><EditPen /></el-icon>
+      </div>
+      <div class="action-card__text">
+        <strong>更改邮箱</strong>
+        <p>原邮箱与新邮箱双重验证码确认</p>
+      </div>
+      <el-icon class="action-card__arrow">
+        <ArrowRight />
+      </el-icon>
+    </div>
+    <div
+      class="action-card span-6"
       @click="emit('openPassword')"
     >
       <div class="action-card__icon">
@@ -81,12 +96,13 @@
 </template>
 
 <script setup lang="ts">
-import { ArrowRight, Bell, Lock, SwitchButton, Tickets } from '@element-plus/icons-vue'
+import { ArrowRight, Bell, EditPen, Lock, SwitchButton, Tickets } from '@element-plus/icons-vue'
 
 defineProps<{ isTeacher: boolean }>()
 
 const emit = defineEmits<{
   openPreference: []
+  openEmail: []
   openPassword: []
   navigate: [to: string]
   logout: []

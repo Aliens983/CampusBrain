@@ -21,7 +21,7 @@ Vue 3.4 · TypeScript 5.6 · Vite 5 · Element Plus 2.8 · Pinia（+ persistedst
 | `/chat` | 咨询消息 | 企业微信风双栏，支持全部 / 未读分组筛选与搜索、未读徽标；也可从选咨询师卡片/预约详情发起 |
 | `/chat/:id` | 咨询沟通 | 单条会话，气泡消息，~3s 轮询接收新消息 |
 | `/assistant` | AI 助手 | 浅色蓝白双栏 AI 对话（QaPortal + SessionSidebar 左栏会话列表，支持右键「打开对话 / 删除对话」二次确认软删除 + ChatComposer 输入框/停止生成 + ChatMessage 与预约确认卡）；引用来源卡片在刷新/重进历史会话后仍保留；文档管理统一在管理端 `/admin/documents` |
-| `/profile` | 个人中心 | 资料编辑、**修改密码**（旧密码校验）、邮件通知偏好 |
+| `/profile` | 个人中心 | 资料展示、**更改邮箱**（原邮箱 + 新邮箱双验证码）、**修改密码**（旧密码校验）、邮件通知偏好 |
 
 **教师端**（布局 `src/layout/TeacherLayoutShell.vue`，需教师角色，`/teacher/*`，登录即咨询师本人）
 
@@ -40,7 +40,7 @@ Vue 3.4 · TypeScript 5.6 · Vite 5 · Element Plus 2.8 · Pinia（+ persistedst
 | `/admin` | 管理概览 | 驾驶舱：平台用户数、服务模块数等指标卡片 |
 | `/admin/services` | 服务治理 | 服务上下架、编辑 / 新增、封面上传 |
 | `/admin/bookings` | 预约审核 | 逐条通过 / 拒绝（拒绝必填原因），按校区查看 |
-| `/admin/users` | 用户与权限 | 用户搜索、角色管理 |
+| `/admin/users` | 用户与权限 | 用户搜索、角色管理、编辑用户资料（含登录邮箱代改，超管不可改） |
 | `/admin/system` | 系统设置 | **轮播图管理**（上传/删除/拖拽排序，≤6 张）、**通知策略** |
 | `/admin/tools` | 工具箱 | 天气查询、二维码生成 |
 | `/admin/documents` | 文档管理 | 知识库文档独立管理页：统计卡、标题/状态/可见范围服务端筛选、分页、批量上传与删除、详情与失败原因 |

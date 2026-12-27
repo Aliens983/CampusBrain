@@ -32,7 +32,7 @@
       </h3>
       <div class="info-grid">
         <div class="info-item">
-          <span class="info-item__label">邮箱</span>
+          <span class="info-item__label">邮箱（登录账号）</span>
           <span class="info-item__value">{{ user?.email || '-' }}</span>
         </div>
         <div class="info-item">
