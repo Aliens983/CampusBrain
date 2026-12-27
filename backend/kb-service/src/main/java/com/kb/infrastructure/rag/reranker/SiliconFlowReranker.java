@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.kb.domain.rag.RerankerService;
 import com.kb.domain.rag.RetrievalResult;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
@@ -46,6 +47,7 @@ public class SiliconFlowReranker implements RerankerService {
     private final long timeoutMs;
     private final int finalTopK;
 
+    @Autowired
     public SiliconFlowReranker(
             ObjectMapper objectMapper,
             @Value("${retrieval.rerank.base-url:https://api.siliconflow.cn/v1}") String baseUrl,

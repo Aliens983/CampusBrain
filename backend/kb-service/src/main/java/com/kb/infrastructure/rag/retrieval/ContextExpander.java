@@ -4,6 +4,7 @@ import com.kb.domain.rag.RetrievalResult;
 import com.kb.infrastructure.persistence.elasticsearch.EsDocumentEntity;
 import com.kb.infrastructure.persistence.elasticsearch.EsDocumentRepository;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -38,6 +39,7 @@ public class ContextExpander {
     @Value("${kb.qa.context-expand-radius:1}")
     private int neighborRadius = 1;
 
+    @Autowired
     public ContextExpander(EsDocumentRepository esDocumentRepository) {
         this.esDocumentRepository = esDocumentRepository;
     }
