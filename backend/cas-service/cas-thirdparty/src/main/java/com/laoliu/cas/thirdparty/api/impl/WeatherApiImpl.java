@@ -77,8 +77,9 @@ public class WeatherApiImpl implements WeatherApi {
             // 非 200 已在上方记录 weather_query_failed，避免再打一遍 error
             throw e;
         } catch (Exception e) {
-            log.error("weather_query_error province={} city={} durationMs={}",
-                    sheng, place, System.currentTimeMillis() - startMs, e);
+            // 第三方超时/网络抖动由上层降级为默认展示对象，此处仅 WARN 记录原因避免 ERROR 刷屏
+            log.warn("weather_query_error province={} city={} durationMs={} reason={}",
+                    sheng, place, System.currentTimeMillis() - startMs, e.toString());
             throw new BusinessException(CommonErrorCode.WEATHER_QUERY_FAILED);
         }
     }

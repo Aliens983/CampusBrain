@@ -1,7 +1,5 @@
 package com.laoliu.cas.thirdparty.interfaces.controller;
 
-import com.laoliu.cas.common.exception.BusinessException;
-import com.laoliu.cas.common.exception.code.CommonErrorCode;
 import com.laoliu.cas.common.result.CommonResult;
 import com.laoliu.cas.thirdparty.api.WeatherApi;
 import com.laoliu.cas.thirdparty.interfaces.dto.response.WeatherResponse;
@@ -38,7 +36,7 @@ public class WeatherController {
         if (!StringUtils.hasText(sheng) || !StringUtils.hasText(place)) {
             return CommonResult.badRequest("省份和城市参数不能为空");
         }
-        return CommonResult.success(weatherApi.getWeather(sheng, place));
+        return CommonResult.success(queryWeatherSafely(sheng, place));
     }
 
     @Operation(summary = "根据IP自动定位获取天气", description = "通过服务端出口IP自动定位城市并返回天气")
@@ -61,13 +59,24 @@ public class WeatherController {
             }
 
             if (!StringUtils.hasText(region) || !StringUtils.hasText(city)) {
-                return CommonResult.badRequest("无法获取服务端位置信息");
+                log.warn("本地天气降级: 无法解析服务端位置信息");
+                return CommonResult.success(WeatherResponse.unavailable(null, null));
             }
             log.info("定位结果: {} {}", region, city);
-            return CommonResult.success(weatherApi.getWeather(region, city));
+            return CommonResult.success(queryWeatherSafely(region, city));
         } catch (Exception e) {
-            log.error("获取天气失败", e);
-            throw new BusinessException(CommonErrorCode.INTERNAL_ERROR);
+            log.warn("本地天气降级 reason={}", e.toString());
+            return CommonResult.success(WeatherResponse.unavailable(null, null));
+        }
+    }
+
+    /** 第三方天气查询失败时返回降级展示对象，避免 500 报错与 ERROR 日志刷屏. */
+    private WeatherResponse queryWeatherSafely(String sheng, String place) {
+        try {
+            return weatherApi.getWeather(sheng, place);
+        } catch (Exception e) {
+            log.warn("天气查询降级 province={} city={} reason={}", sheng, place, e.toString());
+            return WeatherResponse.unavailable(sheng, place);
         }
     }
 }
