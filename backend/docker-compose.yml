@@ -141,6 +141,11 @@ services:
       - discovery.type=single-node
       - xpack.security.enabled=false
       - ES_JAVA_OPTS=-Xms512m -Xmx512m
+      # 供本机 Elasticvue 控制台（127.0.0.1:8085）跨域直连 ES 查询
+      - http.cors.enabled=true
+      - http.cors.allow-origin=http://127.0.0.1:8085
+      - http.cors.allow-methods=OPTIONS, HEAD, GET, POST, PUT, DELETE
+      - http.cors.allow-headers=X-Requested-With,Content-Type,Content-Length,Authorization
     ports:
       # ES 未启用 xpack 安全模块（演示单机部署），故只绑回环，不向宿主机所在网络暴露；
       # 业务流量走容器内网.需要跨主机访问时必须先开启 xpack 安全与 HTTPS
@@ -155,6 +160,20 @@ services:
       timeout: 5s
       retries: 30
       start_period: 30s
+
+  # ES 可视化控制台：浏览 kb_documents 索引、筛选分块、REST 查询与 IK 分词验证
+  elasticvue:
+    image: cars10/elasticvue@sha256:c1a21a5c9d29a0ed65a74c08f025a36c7ba71c882f2cc8507b243f5dc9a7e43e
+    container_name: elasticvue
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8085:8080"
+    environment:
+      # 浏览器直连宿主机回环地址访问 ES，需配合 kb-es 的 CORS 配置
+      ELASTICVUE_CLUSTERS: '[{"name":"CampusBrain ES","uri":"http://127.0.0.1:9200"}]'
+    depends_on:
+      kb-es:
+        condition: service_healthy
 
   kb-qdrant:
     image: qdrant/qdrant:v1.9.0

@@ -46,7 +46,8 @@ cas-server               启动入口(application.yml/@MapperScan)，含 Flyway 
 | MySQL | localhost:3307 | KB，库 `knowledge_base`（compose `kb-mysql`） |
 | Redis | localhost:6380 | KB（compose `kb-redis`） |
 | Elasticsearch | localhost:9200 | KB 关键词检索（`kb-es`） |
-| Qdrant | localhost:6334 | KB 向量检索（`kb-qdrant`） |
+| Elasticvue | localhost:8085 | ES 可视化控制台（`elasticvue`），已预置 `CampusBrain ES` 集群 |
+| Qdrant | localhost:6334 / 6333 | KB 向量检索（`kb-qdrant`）；6333 自带 Dashboard |
 | RabbitMQ | localhost:5672 | 事件总线，admin/admin123（`kb-rabbitmq`） |
 
 > KB 上传文档存本地磁盘（`FILE_STORAGE_PATH`，容器部署为命名卷 `kb-file-data:/file`），项目不部署 MinIO。
