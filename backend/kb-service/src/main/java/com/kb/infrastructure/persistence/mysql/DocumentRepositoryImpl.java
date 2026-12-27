@@ -3,10 +3,14 @@ package com.kb.infrastructure.persistence.mysql;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.kb.domain.document.Document;
 import com.kb.domain.document.DocumentChunk;
+import com.kb.domain.document.DocumentPage;
 import com.kb.domain.document.DocumentRepository;
 import com.kb.domain.document.DocumentStatus;
+import com.kb.domain.document.DocumentSummary;
 import com.kb.domain.document.DocumentVisibility;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.kb.infrastructure.persistence.mysql.dataobject.DocumentChunkDO;
@@ -63,10 +67,62 @@ public class DocumentRepositoryImpl implements DocumentRepository {
     }
 
     @Override
-    public List<Document> findAll(int page, int size) {
-        return documentMapper.selectPageAll((long) page * size, size).stream()
-                .map(this::toDocument)
-                .toList();
+    public DocumentPage findPage(String keyword, List<DocumentStatus> statuses,
+                                 DocumentVisibility visibility, Long userId, boolean admin,
+                                 int page, int size) {
+        LambdaQueryWrapper<DocumentDO> wrapper = authorizationWrapper(userId, admin);
+        if (keyword != null && !keyword.isBlank()) {
+            // 用 ! 作为 LIKE 转义符，兼容 MySQL 各种 sql_mode，避免 % / _ 通配注入
+            String escaped = keyword.trim()
+                    .replace("!", "!!")
+                    .replace("%", "!%")
+                    .replace("_", "!_");
+            wrapper.apply("title LIKE CONCAT('%', {0}, '%') ESCAPE '!'", escaped);
+        }
+        if (statuses != null && !statuses.isEmpty()) {
+            wrapper.in(DocumentDO::getStatus, statuses.stream().map(Enum::name).toList());
+        }
+        if (visibility != null) {
+            wrapper.eq(DocumentDO::getVisibility, visibility.name());
+        }
+        // 二级按 id 排序，保证同 created_at 文档翻页顺序稳定
+        wrapper.orderByDesc(DocumentDO::getCreatedAt).orderByDesc(DocumentDO::getId);
+
+        // MyBatis-Plus Page 为 1 基页码，外部接口保持 0 基
+        IPage<DocumentDO> result = documentMapper.selectPage(new Page<>(page + 1L, size), wrapper);
+        return DocumentPage.builder()
+                .records(result.getRecords().stream().map(this::toDocument).toList())
+                .total(result.getTotal())
+                .page(page)
+                .size(size)
+                .build();
+    }
+
+    @Override
+    public DocumentSummary summary(Long userId, boolean admin) {
+        LambdaQueryWrapper<DocumentDO> base = authorizationWrapper(userId, admin);
+        long total = documentMapper.selectCount(base);
+        long ready = documentMapper.selectCount(base.clone()
+                .eq(DocumentDO::getStatus, DocumentStatus.READY.name()));
+        long processing = documentMapper.selectCount(base.clone()
+                .in(DocumentDO::getStatus, List.of(
+                        DocumentStatus.UPLOADED.name(), DocumentStatus.PARSING.name(),
+                        DocumentStatus.CHUNKING.name(), DocumentStatus.EMBEDDING.name())));
+        long failed = documentMapper.selectCount(base.clone()
+                .eq(DocumentDO::getStatus, DocumentStatus.FAILED.name()));
+        return DocumentSummary.builder()
+                .total(total).ready(ready).processing(processing).failed(failed)
+                .build();
+    }
+
+    /** 授权谓词：管理员看全量，普通用户仅限 PUBLIC 或本人 PRIVATE */
+    private LambdaQueryWrapper<DocumentDO> authorizationWrapper(Long userId, boolean admin) {
+        LambdaQueryWrapper<DocumentDO> wrapper = new LambdaQueryWrapper<DocumentDO>();
+        if (!admin) {
+            wrapper.and(w -> w.eq(DocumentDO::getVisibility, DocumentVisibility.PUBLIC.name())
+                    .or().eq(DocumentDO::getOwnerId, userId));
+        }
+        return wrapper;
     }
 
     @Override
@@ -81,26 +137,6 @@ public class DocumentRepositoryImpl implements DocumentRepository {
                                                 LocalDateTime threshold, int limit) {
         List<String> statusNames = statuses.stream().map(Enum::name).toList();
         return documentMapper.selectStuckInProcessing(statusNames, threshold, limit).stream()
-                .map(this::toDocument)
-                .toList();
-    }
-
-    @Override
-    public List<Document> findVisibleToUser(Long userId, int page, int size) {
-        return documentMapper.selectPageVisibleToUser(userId, (long) page * size, size).stream()
-                .map(this::toDocument)
-                .toList();
-    }
-
-    @Override
-    public List<Document> searchVisibleToUser(Long userId, String keyword, int page, int size) {
-        return documentMapper.selectPageVisibleToUserAndTitle(userId, keyword, (long) page * size, size)
-                .stream().map(this::toDocument).toList();
-    }
-
-    @Override
-    public List<Document> searchAllByTitle(String keyword, int page, int size) {
-        return documentMapper.selectPageByTitle(keyword, (long) page * size, size).stream()
                 .map(this::toDocument)
                 .toList();
     }

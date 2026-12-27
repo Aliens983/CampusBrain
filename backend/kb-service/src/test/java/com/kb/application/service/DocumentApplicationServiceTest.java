@@ -3,7 +3,10 @@ package com.kb.application.service;
 import com.kb.domain.document.Document;
 import com.kb.domain.document.DocumentIndexCleaner;
 import com.kb.domain.document.DocumentProcessingDispatcher;
+import com.kb.domain.document.DocumentPage;
 import com.kb.domain.document.DocumentRepository;
+import com.kb.domain.document.DocumentStatus;
+import com.kb.domain.document.DocumentSummary;
 import com.kb.domain.document.DocumentTypeRegistry;
 import com.kb.domain.document.DocumentVisibility;
 import com.kb.domain.document.IndexDeleteFailureRepository;
@@ -11,6 +14,7 @@ import com.kb.domain.document.IndexTarget;
 import com.kb.domain.document.KnowledgeCacheInvalidator;
 import com.kb.domain.rag.VectorStoreService;
 import com.kb.infrastructure.common.BusinessException;
+import com.kb.infrastructure.common.ErrorCode;
 import com.kb.infrastructure.metrics.BusinessMetrics;
 import com.kb.infrastructure.rag.graph.KnowledgeGraphService;
 import com.laoliu.auth.dto.LoginUser;
@@ -97,40 +101,87 @@ class DocumentApplicationServiceTest {
     }
 
     @Test
-    @DisplayName("管理员关键词搜索下推 SQL，不再 findAll 全表内存过滤")
+    @DisplayName("管理员关键词搜索下推统一分页查询，返回总数")
     void adminSearchShouldPushDownToSql() {
         login(1L, "ADMIN");
-        when(documentRepository.searchAllByTitle(eq("向量"), eq(0), eq(20)))
-                .thenReturn(List.of());
+        DocumentPage page = DocumentPage.builder()
+                .records(List.of()).total(3).page(0).size(20).build();
+        when(documentRepository.findPage(eq("向量"), eq(List.of()), isNull(), eq(1L), eq(true), eq(0), eq(20)))
+                .thenReturn(page);
 
-        service.searchVisibleDocuments("向量", 0, 20);
+        DocumentPage result = service.listDocuments("向量", null, null, 0, 20);
 
-        verify(documentRepository).searchAllByTitle("向量", 0, 20);
-        verify(documentRepository, never()).findAll(anyInt(), anyInt());
+        assertThat(result.getTotal()).isEqualTo(3);
+        assertThat(result.getPage()).isZero();
+        assertThat(result.getSize()).isEqualTo(20);
+        verify(documentRepository).findPage("向量", List.of(), null, 1L, true, 0, 20);
     }
 
     @Test
-    @DisplayName("普通用户搜索按可见范围下推（PUBLIC + 本人 PRIVATE），size 上限被截断到 100")
+    @DisplayName("普通用户搜索叠加可见范围授权，size 上限被截断到 100")
     void userSearchShouldClampSize() {
         login(9L, "USER");
-        when(documentRepository.searchVisibleToUser(eq(9L), eq("rag"), eq(2), eq(100)))
-                .thenReturn(List.of());
+        when(documentRepository.findPage(eq("rag"), eq(List.of()), isNull(), eq(9L), eq(false), eq(2), eq(100)))
+                .thenReturn(DocumentPage.builder().records(List.of()).total(0).build());
 
-        service.searchVisibleDocuments("rag", 2, 999);
+        service.listDocuments("rag", null, null, 2, 999);
 
-        verify(documentRepository).searchVisibleToUser(9L, "rag", 2, 100);
+        verify(documentRepository).findPage("rag", List.of(), null, 9L, false, 2, 100);
     }
 
     @Test
-    @DisplayName("普通用户列表走可见范围查询（PUBLIC + 本人 PRIVATE）")
+    @DisplayName("普通用户列表走可见范围授权，可叠加可见范围筛选")
     void userListShouldUseVisibilityQuery() {
         login(9L, "USER");
-        when(documentRepository.findVisibleToUser(9L, 0, 20)).thenReturn(List.of());
+        when(documentRepository.findPage(isNull(), eq(List.of()),
+                eq(DocumentVisibility.PUBLIC), eq(9L), eq(false), eq(0), eq(20)))
+                .thenReturn(DocumentPage.builder().records(List.of()).total(0).build());
 
-        service.listVisibleDocuments(0, 20);
+        service.listDocuments(null, null, "PUBLIC", 0, 20);
 
-        verify(documentRepository).findVisibleToUser(9L, 0, 20);
-        verify(documentRepository, never()).findAll(anyInt(), anyInt());
+        verify(documentRepository).findPage(null, List.of(), DocumentVisibility.PUBLIC, 9L, false, 0, 20);
+    }
+
+    @Test
+    @DisplayName("PROCESSING 复合状态映射为四个中间态")
+    void processingStatusShouldMapToIntermediateStates() {
+        login(1L, "ADMIN");
+        List<DocumentStatus> expected = List.of(DocumentStatus.UPLOADED, DocumentStatus.PARSING,
+                DocumentStatus.CHUNKING, DocumentStatus.EMBEDDING);
+        when(documentRepository.findPage(isNull(), eq(expected), isNull(), eq(1L), eq(true), eq(0), eq(20)))
+                .thenReturn(DocumentPage.builder().records(List.of()).total(2).build());
+
+        DocumentPage result = service.listDocuments(null, "PROCESSING", null, 0, 20);
+
+        assertThat(result.getTotal()).isEqualTo(2);
+        verify(documentRepository).findPage(null, expected, null, 1L, true, 0, 20);
+    }
+
+    @Test
+    @DisplayName("状态统计按当前用户可见范围委托仓储")
+    void summaryShouldRespectVisibility() {
+        login(9L, "USER");
+        DocumentSummary expected = DocumentSummary.builder()
+                .total(5).ready(3).processing(1).failed(1).build();
+        when(documentRepository.summary(9L, false)).thenReturn(expected);
+
+        assertThat(service.getDocumentSummary()).isEqualTo(expected);
+        verify(documentRepository).summary(9L, false);
+    }
+
+    @Test
+    @DisplayName("非法状态和非法可见范围均抛 400，不下推仓储")
+    void invalidFiltersShouldBeRejected() {
+        login(1L, "ADMIN");
+        assertThatThrownBy(() -> service.listDocuments(null, "UNKNOWN_STATUS", null, 0, 20))
+                .isInstanceOf(BusinessException.DocumentException.class)
+                .satisfies(e -> assertThat(((BusinessException) e).getErrorCode())
+                        .isEqualTo(ErrorCode.DOCUMENT_INVALID_STATUS));
+        assertThatThrownBy(() -> service.listDocuments(null, null, "SECRET", 0, 20))
+                .isInstanceOf(BusinessException.DocumentException.class)
+                .satisfies(e -> assertThat(((BusinessException) e).getErrorCode())
+                        .isEqualTo(ErrorCode.DOCUMENT_INVALID_VISIBILITY));
+        verifyNoInteractions(documentRepository);
     }
 
     @Test
@@ -189,6 +240,40 @@ class DocumentApplicationServiceTest {
         assertThatThrownBy(() -> service.getDocument(21L))
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("文档不存在");
+    }
+
+    @Test
+    @DisplayName("下载文件信息校验归属可见性与存储目录边界")
+    void downloadFileInfoShouldValidateVisibilityAndPath() throws Exception {
+        login(9L, "USER");
+        Path file = tempDir.resolve("ok.pdf");
+        Files.writeString(file, "pdf");
+        Document publicDoc = Document.builder().id(30L).ownerId(1L)
+                .visibility(DocumentVisibility.PUBLIC).title("培养方案.pdf")
+                .filePath(file.toString()).build();
+        when(documentRepository.findById(30L)).thenReturn(Optional.of(publicDoc));
+        assertThat(service.getDocumentFile(30L).filename()).isEqualTo("培养方案.pdf");
+        assertThat(service.getDocumentFile(30L).path()).isEqualTo(file.toRealPath());
+
+        Document outsideDoc = Document.builder().id(31L).ownerId(1L)
+                .visibility(DocumentVisibility.PUBLIC).filePath("/etc/passwd").build();
+        when(documentRepository.findById(31L)).thenReturn(Optional.of(outsideDoc));
+        assertThatThrownBy(() -> service.getDocumentFile(31L))
+                .isInstanceOf(BusinessException.DocumentException.class)
+                .hasMessageContaining("路径非法");
+
+        Document privateDoc = Document.builder().id(32L).ownerId(1L)
+                .visibility(DocumentVisibility.PRIVATE).filePath(file.toString()).build();
+        when(documentRepository.findById(32L)).thenReturn(Optional.of(privateDoc));
+        assertThatThrownBy(() -> service.getDocumentFile(32L))
+                .isInstanceOf(BusinessException.DocumentException.class)
+                .hasMessageContaining("文档不存在");
+
+        Document fallbackNameDoc = Document.builder().id(33L).ownerId(1L)
+                .visibility(DocumentVisibility.PUBLIC).title("").fileType("md")
+                .filePath(file.toString()).build();
+        when(documentRepository.findById(33L)).thenReturn(Optional.of(fallbackNameDoc));
+        assertThat(service.getDocumentFile(33L).filename()).isEqualTo("document-33.md");
     }
 
     @Test

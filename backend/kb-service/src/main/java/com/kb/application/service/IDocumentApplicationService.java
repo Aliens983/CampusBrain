@@ -1,10 +1,11 @@
 package com.kb.application.service;
 
 import com.kb.domain.document.Document;
+import com.kb.domain.document.DocumentFile;
+import com.kb.domain.document.DocumentPage;
 import com.kb.domain.document.DocumentStatus;
+import com.kb.domain.document.DocumentSummary;
 import org.springframework.web.multipart.MultipartFile;
-
-import java.util.List;
 
 /**
  * 文档管理应用服务接口
@@ -26,21 +27,25 @@ public interface IDocumentApplicationService {
     Document getDocument(Long id);
 
     /**
-     * 列出当前登录用户可见的文档（普通用户仅自己上传的，ADMIN 全部），分页下推 SQL.
+     * 校验文档可见性与本地原文件路径安全性，返回真实路径与下载文件名.
      *
-     * @param page 0 基页码
-     * @param size 每页条数
+     * @param id 文档 ID
+     * @return 已校验路径的文档原文件信息
      */
-    List<Document> listVisibleDocuments(int page, int size);
+    DocumentFile getDocumentFile(Long id);
 
     /**
-     * 按标题关键词搜索当前登录用户可见的文档，分页下推 SQL.
-     *
-     * @param keyword 标题关键词
-     * @param page    0 基页码
-     * @param size    每页条数
+     * 按当前用户可见范围统计文档状态分布.
      */
-    List<Document> searchVisibleDocuments(String keyword, int page, int size);
+    DocumentSummary getDocumentSummary();
+
+    /**
+     * 统一分页查询当前登录用户可见的文档（ADMIN 全部，普通用户 PUBLIC + 本人 PRIVATE）.
+     * <p>
+     * 支持标题关键词、处理状态（含 PROCESSING 复合态）与可见范围筛选，
+     * 条件叠加在授权谓词之上，分页与总数由 SQL 下推.
+     */
+    DocumentPage listDocuments(String keyword, String status, String visibility, int page, int size);
 
     void deleteDocument(Long id);
 

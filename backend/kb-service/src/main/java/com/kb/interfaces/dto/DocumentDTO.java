@@ -33,6 +33,8 @@ public class DocumentDTO {
     private String visibility;
     @Schema(description = "创建时间")
     private LocalDateTime createdAt;
+    @Schema(description = "处理失败原因，仅 FAILED 状态有值")
+    private String errorMsg;
 
     public static DocumentDTO from(Document doc) {
         return DocumentDTO.builder()
@@ -44,6 +46,7 @@ public class DocumentDTO {
                 .chunkCount(doc.getChunkCount())
                 .visibility(doc.getVisibility() == null ? null : doc.getVisibility().name())
                 .createdAt(doc.getCreatedAt())
+                .errorMsg(doc.getErrorMsg())
                 .build();
     }
 }

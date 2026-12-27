@@ -59,7 +59,9 @@ com.kb
 | `POST /qa/feedback`、`GET /qa/conversation/{sessionId}`、`POST /qa/session/{sessionId}/reset` | 反馈 / 会话历史（含 `references` 引用快照） / 重置会话 |
 | `DELETE /qa/session/{sessionId}` | 软删除本人会话（写 `deleted_at`，幂等拒绝非本人与重复删除） |
 | `POST /documents/upload` | 文档上传（管理员；50MB 上限） |
-| `GET /documents`、`GET /documents/{id}`、`DELETE /documents/{id}`、`GET /documents/search` | 文档管理与检索 |
+| `GET /documents`、`GET /documents/{id}`、`DELETE /documents/{id}`、`GET /documents/search` | 文档管理与检索；列表支持 `keyword` / `status`（含 PROCESSING 复合态）/ `visibility` / `page` / `size`，返回 `records` 与 `total`，详情含 `errorMsg` |
+| `GET /documents/summary` | 一次返回可见范围内的总数、就绪/处理中/失败统计 |
+| `GET /documents/{id}/download` | 下载上传的原文件（按可见范围鉴权，校验真实路径在存储目录内） |
 | `GET /health` | 健康检查 |
 
 ## 关键配置（`kb.*` 与 `retrieval.*`，均带默认值，可经环境变量覆盖）

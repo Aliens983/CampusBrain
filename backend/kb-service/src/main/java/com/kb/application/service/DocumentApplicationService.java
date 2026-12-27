@@ -1,10 +1,13 @@
 package com.kb.application.service;
 
 import com.kb.domain.document.Document;
+import com.kb.domain.document.DocumentFile;
 import com.kb.domain.document.DocumentIndexCleaner;
+import com.kb.domain.document.DocumentPage;
 import com.kb.domain.document.DocumentProcessingDispatcher;
 import com.kb.domain.document.DocumentRepository;
 import com.kb.domain.document.DocumentStatus;
+import com.kb.domain.document.DocumentSummary;
 import com.kb.domain.document.DocumentTypeRegistry;
 import com.kb.domain.document.DocumentVisibility;
 import com.kb.domain.document.IndexDeleteFailureRepository;
@@ -30,6 +33,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 /**
@@ -185,55 +189,67 @@ public class DocumentApplicationService implements IDocumentApplicationService {
     }
 
     /**
-     * 列出当前登录用户可见的文档：普通用户只看自己的，ADMIN 看全量（违规内容治理）.
-     * 分页下推 SQL，不再无界加载.
-     *
-     * @param page 0 基页码
-     * @param size 每页条数（1~100）
-     * @return 当前用户有权查看的文档列表
+     * 统一分页查询文档：标题关键词、状态与可见范围筛选全部下推 SQL.
+     * <p>
+     * 管理员看全量，普通用户仅限 PUBLIC + 本人 PRIVATE；取不到身份时返回空页，
+     * 绝不退化成全量可见.
      */
     @Override
-    public List<Document> listVisibleDocuments(int page, int size) {
+    public DocumentPage listDocuments(String keyword, String status, String visibility,
+                                      int page, int size) {
         int normalizedPage = normalizePage(page);
         int normalizedSize = normalizeSize(size);
         Long userId = SecurityFrameworkUtils.getLoginUserId();
-        if (isAdmin()) {
-            return documentRepository.findAll(normalizedPage, normalizedSize);
+        boolean admin = isAdmin();
+        if (!admin && userId == null) {
+            return DocumentPage.builder()
+                    .records(List.of()).total(0).page(normalizedPage).size(normalizedSize).build();
         }
-        if (userId == null) {
-            // 取不到身份时一律返回空，绝不退化成"全量可见"
-            return List.of();
-        }
-        return documentRepository.findVisibleToUser(userId, normalizedPage, normalizedSize);
+
+        List<DocumentStatus> statuses = parseStatuses(status);
+        DocumentVisibility documentVisibility = parseVisibilityFilter(visibility);
+        return documentRepository.findPage(keyword, statuses, documentVisibility,
+                userId, admin, normalizedPage, normalizedSize);
     }
 
-    /**
-     * 按标题关键词搜索当前用户可见的文档.
-     * <p>
-     * 普通用户与管理员的模糊条件均下推到 SQL（{@code title LIKE}），
-     * 不再把整表（含 filePath 等大字段）加载进 JVM 过滤；带分页与空标题保护.
-     *
-     * @param keyword 标题关键词
-     * @param page    0 基页码
-     * @param size    每页条数（1~100）
-     * @return 命中的文档列表
-     */
     @Override
-    public List<Document> searchVisibleDocuments(String keyword, int page, int size) {
-        int normalizedPage = normalizePage(page);
-        int normalizedSize = normalizeSize(size);
+    public DocumentSummary getDocumentSummary() {
         Long userId = SecurityFrameworkUtils.getLoginUserId();
-        if (keyword == null || keyword.isBlank()) {
-            return listVisibleDocuments(normalizedPage, normalizedSize);
+        boolean admin = isAdmin();
+        if (!admin && userId == null) {
+            return DocumentSummary.builder().build();
         }
-        if (isAdmin()) {
-            return documentRepository.searchAllByTitle(keyword, normalizedPage, normalizedSize);
-        }
-        if (userId == null) {
+        return documentRepository.summary(userId, admin);
+    }
+
+    /** 解析状态筛选参数：PROCESSING 映射为全部中间态，空值表示不限 */
+    private List<DocumentStatus> parseStatuses(String status) {
+        if (status == null || status.isBlank()) {
             return List.of();
         }
-        return documentRepository.searchVisibleToUser(
-                userId, keyword, normalizedPage, normalizedSize);
+        if ("PROCESSING".equalsIgnoreCase(status.trim())) {
+            return List.of(DocumentStatus.UPLOADED, DocumentStatus.PARSING,
+                    DocumentStatus.CHUNKING, DocumentStatus.EMBEDDING);
+        }
+        try {
+            return List.of(DocumentStatus.valueOf(status.trim().toUpperCase(Locale.ROOT)));
+        } catch (IllegalArgumentException e) {
+            throw new BusinessException.DocumentException(
+                    ErrorCode.DOCUMENT_INVALID_STATUS, status);
+        }
+    }
+
+    /** 解析可见范围筛选参数：空值表示不限，非法值抛 400 */
+    private DocumentVisibility parseVisibilityFilter(String visibility) {
+        if (visibility == null || visibility.isBlank()) {
+            return null;
+        }
+        DocumentVisibility parsed = DocumentVisibility.parseOrNull(visibility);
+        if (parsed == null) {
+            throw new BusinessException.DocumentException(
+                    ErrorCode.DOCUMENT_INVALID_VISIBILITY, visibility);
+        }
+        return parsed;
     }
 
     /** 当前登录用户是否为管理员（角色判定统一走 common-auth RolePolicy） */
@@ -276,6 +292,33 @@ public class DocumentApplicationService implements IDocumentApplicationService {
     @Override
     public DocumentStatus getDocumentStatus(Long id) {
         return getOwnedDocument(id).getStatus();
+    }
+
+    @Override
+    public DocumentFile getDocumentFile(Long id) {
+        Document doc = getOwnedDocument(id);
+        if (doc.getFilePath() == null || doc.getFilePath().isBlank()) {
+            throw new BusinessException.DocumentException(
+                    ErrorCode.DOCUMENT_NOT_FOUND, "原始文件不存在: id=" + id);
+        }
+        try {
+            Path root = resolveStorageRoot().toRealPath();
+            Path realPath = Paths.get(doc.getFilePath()).toRealPath();
+            // 防路径穿越与符号链接逃逸：只允许下载落在配置存储目录内的常规文件
+            if (!realPath.startsWith(root) || !Files.isRegularFile(realPath)) {
+                throw new BusinessException.DocumentException(
+                        ErrorCode.DOCUMENT_NOT_FOUND, "原始文件不存在或路径非法: id=" + id);
+            }
+            String filename = doc.getTitle() == null || doc.getTitle().isBlank()
+                    ? "document-" + id
+                            + (doc.getFileType() == null || doc.getFileType().isBlank()
+                                    ? "" : "." + doc.getFileType())
+                    : doc.getTitle();
+            return new DocumentFile(filename, realPath);
+        } catch (IOException e) {
+            throw new BusinessException.DocumentException(
+                    ErrorCode.DOCUMENT_NOT_FOUND, "原始文件不存在: id=" + id);
+        }
     }
 
     // ==================== 内部辅助 ====================
@@ -442,15 +485,19 @@ public class DocumentApplicationService implements IDocumentApplicationService {
         return currentUserId != null && currentUserId.equals(doc.getOwnerId());
     }
 
-    /**
-     * 保存上传文件到本地 file 目录
-     */
+    /** 统一解析文件存储根目录（相对路径按工作目录解析） */
+    private Path resolveStorageRoot() {
+        Path dir = Paths.get(fileStoragePath);
+        if (!dir.isAbsolute()) {
+            dir = Paths.get(System.getProperty("user.dir")).resolve(dir);
+        }
+        return dir.toAbsolutePath().normalize();
+    }
+
+    /** 保存上传文件到本地 file 目录 */
     private String saveToLocal(MultipartFile file, String fileName) {
         try {
-            Path dir = Paths.get(fileStoragePath);
-            if (!dir.isAbsolute()) {
-                dir = Paths.get(System.getProperty("user.dir")).resolve(dir);
-            }
+            Path dir = resolveStorageRoot();
             if (!Files.exists(dir)) {
                 Files.createDirectories(dir);
             }

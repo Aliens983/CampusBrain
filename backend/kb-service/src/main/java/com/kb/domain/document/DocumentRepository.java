@@ -22,11 +22,19 @@ public interface DocumentRepository {
     Optional<Document> findById(Long id);
 
     /**
-     * 分页查询文档，按创建时间倒序.
-     * @param page 从 0 开始的页码
-     * @param size 每页条数
+     * 统一分页查询：按可见性授权 + 标题/状态/可见范围筛选，返回当前页记录与总数.
+     * <p>
+     * 管理员可见全量，普通用户仅限 PUBLIC 或本人 PRIVATE；
+     * filter 条件叠加在授权谓词之上，不扩大可见范围.
      */
-    List<Document> findAll(int page, int size);
+    DocumentPage findPage(String keyword, List<DocumentStatus> statuses,
+                          DocumentVisibility visibility, Long userId, boolean admin,
+                          int page, int size);
+
+    /**
+     * 按当前用户可见范围统计总数与各处理状态数量.
+     */
+    DocumentSummary summary(Long userId, boolean admin);
 
     /**
      * 按处理状态查询文档.
@@ -42,34 +50,6 @@ public interface DocumentRepository {
      */
     List<Document> findStuckInProcessing(List<DocumentStatus> statuses,
                                          LocalDateTime threshold, int limit);
-
-    /**
-     * 按可见范围分页查询：PUBLIC 文档 + 当前用户自己的 PRIVATE 文档，按创建时间倒序.
-     *
-     * @param userId 当前登录用户ID
-     * @param page   0 基页码
-     * @param size   每页条数
-     */
-    List<Document> findVisibleToUser(Long userId, int page, int size);
-
-    /**
-     * 按可见范围 + 标题关键词分页查询（下推 SQL，避免全表内存过滤）.
-     *
-     * @param userId  当前登录用户ID
-     * @param keyword 标题关键词
-     * @param page    0 基页码
-     * @param size    每页条数
-     */
-    List<Document> searchVisibleToUser(Long userId, String keyword, int page, int size);
-
-    /**
-     * 管理员视角：全量标题关键词分页查询（无 owner 条件，下推 SQL）.
-     *
-     * @param keyword 标题关键词
-     * @param page    0 基页码
-     * @param size    每页条数
-     */
-    List<Document> searchAllByTitle(String keyword, int page, int size);
 
     /**
      * 仅更新文档状态.
