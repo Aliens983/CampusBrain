@@ -74,8 +74,8 @@
 
 | 能力            | 状态       | 说明                                                                                                                    |
 | ------------- | -------- | --------------------------------------------------------------------------------------------------------------------- |
-| RAG 知识库问答     | ✅        | 文档上传 → 解析分块 → Embedding(Qwen3) → **ES 关键词 + Qdrant 向量双路召回 → RRF 融合** → DeepSeek 生成；单侧超时/异常按空结果降级，不阻断问答                |
-| 文档归属隔离        | ✅        | 文档写入落归属标识，ES/Qdrant 检索与语义缓存均按「本人或共享」范围过滤（取不到登录身份 fail-closed）；文档 READY/FAILED 事件合并窗口增量失效缓存                            |
+| RAG 知识库问答     | ✅        | 文档上传（PDF/Excel/MD/TXT）→ 解析分块 → Embedding(Qwen3) → **IK 关键词 + Qdrant 向量双路召回（各 Top20）→ RRF（候选池 30）→ Cross-Encoder 精排（Top10）+ 相邻块上下文扩展** → DeepSeek 生成；单侧检索超时/异常或精排异常自动降级，有召回不切裸答                |
+| 文档归属隔离        | ✅        | 文档写入落归属标识，ES（filter 过滤）/Qdrant 检索、相邻块扩展与语义缓存均按「本人或共享」范围过滤（取不到登录身份 fail-closed）；文档 READY/FAILED/删除事件经合并窗口统一淘汰问答缓存                            |
 | AI 助手入口       | ✅        | 前端 `/assistant`（QaPortal），知识库资料优先回答；文档上传仅管理员                                                                          |
 | 多轮对话上下文       | ✅        | 槽位（校区/分类/日期/时段/资源）在会话内累积继承；"仓前校区上午9-10点能约教师吗" → "换成下沙校区呢？" 自动沿用分类与时段                                                  |
 | 预约查询（深度集成）    | ✅        | 服务/咨询师与时段/教室/设备/我的预约，全部按校区、分类、日期时段过滤并回填余量与空闲状态                                                                        |
@@ -135,7 +135,7 @@ CampusBrain/
 │   ├── kb-service/          ← 知识库问答 / RAG（:8081）
 │   ├── docker-compose.yml        ← 中间件编排（Nacos + CAS/KB 中间件，本地开发只起它）
 │   ├── docker-compose.business.yml ← 业务服务编排（gateway/cas/kb/frontend，须与上方叠加）
-│   ├── scripts/             ← load-env / run-local / deploy-server / publish
+│   ├── scripts/             ← load-env / run-local / deploy-server / publish / install-ik
 │   └── README.md            ← 后端启动 / 模块 / 环境变量详解
 │
 └── frontend/                ← 统一前端（Vue 3 + TS + Element Plus + Pinia）
@@ -166,11 +166,14 @@ cp .env.example .env        # 至少填 MYSQL_ROOT_PASSWORD；JWT_SECRET / INTER
 
 ```bash
 cd backend
+bash scripts/install-ik.sh                           # 新机器首次先装 ES IK 中文分词插件（幂等，插件目录已 gitignore）
 docker compose up -d                                  # Nacos + KB 的 MySQL/Redis/ES/Qdrant/RabbitMQ
 ./scripts/run-local.sh gateway   # :8888  （网关）
 ./scripts/run-local.sh cas       # :18080 （预约 CAS，Flyway 自动建表 + 种子）
 ./scripts/run-local.sh kb        # :8081  （知识库 KB）
 ```
+
+> **IK 必须先于 `kb-es` 启动安装**：`kb-es` 挂载 `docker/es-plugins/ik`，未安装时 Docker 会挂入空目录导致 ES 无 IK 插件、IK 索引创建失败。若其它环境已有旧版 `standard` 分词的 `kb_documents` 索引，需重建为 IK mapping（删除后由应用重建并重传文档）才会启用 IK 与 `content.verbatim`；本机开发库已完成重建。
 
 `run-local.sh` 自动加载 `.env` → `mvn package`（跳过测试）→ `java -jar`；代码没改可加 `--fast` 直接起 jar。
 
@@ -200,8 +203,9 @@ npm run dev        # http://localhost:3000
 ## 五、测试与 CI
 
 ```bash
-cd backend && mvn -B test     # 449 个测试方法：CAS 系 226（appointment 114 / system 59 / infra 13 / thirdparty 6 / cas-server 26 / framework 8）+ common-auth 6 + gateway 17 + KB 200（KB 用 H2 + @MockBean 隔离中间件）
-cd frontend && npm run type-check && npm run build   # vue-tsc + vite
+cd backend && mvn -B test     # 共 495 个 @Test（2026-12-27 核对）：CAS 系 228（appointment 116 / system 59 / infra 13 / thirdparty 6 / cas-server 26 / framework 8）+ common-auth 6 + gateway 17 + KB 244（KB 为纯 JUnit5 + Mockito 单测，无 @SpringBootTest/@MockBean，无需 Docker）
+cd backend && mvn -o -B -pl kb-service test   # 单独跑 KB 纯单测（244 个）
+cd frontend && npm run type-check && npm test && npm run build   # vue-tsc + vitest（31 个）+ vite
 ```
 
 推送到 GitHub 自动触发 `ci.yml`（后端 test + 前端 type-check/build）作为质量门禁。
@@ -216,7 +220,7 @@ cd frontend && npm run type-check && npm run build   # vue-tsc + vite
 
 * **Flyway 迁移**：启动自动建库建表并灌入校区种子与初始账号（新机器零手工 SQL）。
 
-* **RAG 混合检索**：ES 关键词 + Qdrant 向量双路召回 → RRF 融合 → LLM（Resilience4j 熔断）。
+* **RAG 混合检索**：IK 中文分词关键词（可见性放 filter 不打分）+ Qdrant 向量（阈值 0.45）双路召回 → RRF → `bge-reranker-v2-m3` 精排（失败降级 RRF）+ 相邻块上下文扩展 → LLM（Resilience4j 熔断）；有资料不切无文档直答，缓存写入拦截资料不足回答。
 
 * **多轮上下文（Slot Filling）**：会话槽位存 Redis（TTL 6h），规则抽取校区/分类/日期/时段（确定性强、未配 LLM Key 也可用），LLM 负责指代消解兜底；工具漏传参数时自动回退到会话槽位。
 

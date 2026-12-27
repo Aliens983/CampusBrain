@@ -18,9 +18,9 @@ Vue 3.4 · TypeScript 5.6 · Vite 5 · Element Plus 2.8 · Pinia（+ persistedst
 | `/service/:id` | 服务详情 | 按服务类型进入不同预约表单：咨询选人+时段 / 教室选房+时段 / 设备选数量+借用窗口 / 活动申请 |
 | `/bookings` | 我的预约 | 预约列表（校区标签 + 资源×数量明细 + 状态） |
 | `/bookings/:id` | 预约详情 | 单条详情 / 取消；咨询类提供「联系咨询老师」在线留言 |
-| `/chat` | 咨询消息 | 与咨询教师的会话列表（未读徽标）；也可从选咨询师卡片/预约详情发起 |
+| `/chat` | 咨询消息 | 企业微信风双栏，支持全部 / 未读分组筛选与搜索、未读徽标；也可从选咨询师卡片/预约详情发起 |
 | `/chat/:id` | 咨询沟通 | 单条会话，气泡消息，~3s 轮询接收新消息 |
-| `/assistant` | AI 助手 | DeepSeek 风双栏 AI 对话（QaPortal + SessionSidebar 左栏会话列表 + ChatComposer 悬浮输入框/停止生成 + ChatMessage 裸排版与确认卡）；文档上传仅管理员（顶栏紧凑入口） |
+| `/assistant` | AI 助手 | 浅色蓝白双栏 AI 对话（QaPortal + SessionSidebar 左栏会话列表，支持右键「打开对话 / 删除对话」二次确认软删除 + ChatComposer 输入框/停止生成 + ChatMessage 与预约确认卡）；引用来源卡片在刷新/重进历史会话后仍保留；文档上传仅管理员（顶栏紧凑入口） |
 | `/profile` | 个人中心 | 资料编辑、**修改密码**（旧密码校验）、邮件通知偏好 |
 
 **教师端**（布局 `src/layout/TeacherLayoutShell.vue`，需教师角色，`/teacher/*`，登录即咨询师本人）
@@ -88,8 +88,9 @@ npm run dev          # http://localhost:3000（vite 自动打开）
 
 ### 构建 / 检查
 ```bash
-npm run build        # vue-tsc && vite build（产物 dist/）
+npm run build        # 生产构建（产物 dist/）
 npm run type-check   # vue-tsc --noEmit
+npm test             # vitest run（单元测试）
 npm run lint         # eslint . --fix
 ```
 

@@ -1,6 +1,6 @@
 # cas-service — AI 助手工作指南（CLAUDE.md）
 
-> 本文件是 AI 编码助手在 cas-service（校园预约系统）内工作的权威指南。最后核对：**2026-12-19**（含 compose 拆分、迁移版本/测试数量同步；2026-09-12 僵尸端点移除、登录验证码、设备库存口径、孤儿配置清理、CORS 白名单五项修复），与当前代码一致。
+> 本文件是 AI 编码助手在 cas-service（校园预约系统）内工作的权威指南。最后核对：**2026-12-27**（同步测试数量至 228、KB 侧 `appointment.changed` 消费现状；2026-12-19 compose 拆分、迁移版本同步；2026-09-12 僵尸端点移除、登录验证码、设备库存口径、孤儿配置清理、CORS 白名单五项修复），与当前代码一致。
 > 整体微服务架构（gateway / cas-service / kb-service）见 `../README.md`；面向人的模块说明见 `README.md`。
 
 ## Quick Reference
@@ -18,7 +18,7 @@ API 文档:    Knife4j → http://localhost:18080/api/v1/doc.html（经网关放
 Group/包:    com.laoliu / com.laoliu.cas
 构建运行:    mvn -pl cas-service/cas-server -am package -DskipTests
              java -jar cas-server/target/cas-server-1.0.0.jar（无 mvnw，用系统 mvn）
-测试:        cd cas-service && mvn -B test → 226 个 @Test（38 个测试类；cas-server 含 BookingGuardDbTest 14 个需外部 MySQL 的集成测试）
+测试:        cd cas-service && mvn -B test → 228 个 @Test（39 个测试类源文件；cas-server 含 BookingGuardDbTest 14 个需 Docker/Testcontainers 或外部 MySQL 的集成测试）
              ⚠ 用 -pl cas-service -am 只会构建聚合 pom、不跑子模块测试，必须进 cas-service 目录跑
 密钥:        全部 ${ENV_VAR} 注入（application.yml 仅内置本地示例默认值，生产必须覆盖）
 ```
@@ -161,8 +161,8 @@ Don't：cas-server/cas-common 写业务；跨模块直接注入 Mapper；注入 
 
 ## 测试现状
 
-226 个 `@Test` / 38 个测试类（JUnit5 + Mockito；除 cas-server 的 BookingGuardDbTest 外均为纯单元测试，不起 Docker）：
-- appointment（114，18 类）：AppointmentAssistantServiceImplTest 21、BookServiceImplTest 19、ServiceStatusServiceImplTest 19、CarouselServiceImplTest 7、ServiceItemServiceImplTest 8、TeacherScheduleServiceImplTest 6、TeacherAuditServiceImplTest 5、ConsultChatServiceImplTest 5、BookingEventPublisherTest 4、AvailabilityControllerTest 3、EquipmentServiceQuantityTest 3、ServiceItemRepositoryImplTest 3、BookingAutoCompleteTaskTest 3、ServiceStatusControllerTest 2、ServiceItemCacheableTest 2、TeacherScheduleGenerateTaskTest 2、BusinessTimeTest 1、DomainLayerBoundaryTest 1。
+228 个 `@Test` / 39 个测试类源文件（JUnit5 + Mockito；除 cas-server 的 BookingGuardDbTest 外均为纯单元测试，不起 Docker）：
+- appointment（116，19 类）：AppointmentAssistantServiceImplTest 21、BookServiceImplTest 19、ServiceStatusServiceImplTest 19、ServiceItemServiceImplTest 8、CarouselServiceImplTest 7、TeacherScheduleServiceImplTest 6、TeacherAuditServiceImplTest 5、ConsultChatServiceImplTest 5、BookingEventPublisherTest 4、AvailabilityControllerTest 3、EquipmentServiceQuantityTest 3、ServiceItemRepositoryImplTest 3、BookingAutoCompleteTaskTest 3、ServiceStatusControllerTest 2、ServiceItemCacheableTest 2、TeacherScheduleGenerateTaskTest 2、CoursePeriodsTest 2、BusinessTimeTest 1、DomainLayerBoundaryTest 1。
 - system（59，8 类）：AuthServiceTest 20、RoleServiceImplTest 14、RoleAspectTest 11、UserPasswordLeakGuardTest 4、AdminCreateUserRoleGuardTest 3、EmailVerificationServiceImplTest 3、GraphicControllerTest 2、UserServiceImplTest 2。
 - infra（13，3 类）：FileServiceImplDeleteByUrlTest 8、QRCodeServiceImplTest 3、EmailServiceImplTest 2。
 - thirdparty（6，2 类）：WeatherApiImplTest 4、SmsServiceImplTest 2。
@@ -178,4 +178,4 @@ Don't：cas-server/cas-common 写业务；跨模块直接注入 Mapper；注入 
 4. DTO 命名混用（*ReqVO / *Request / *DTO / *RespVO）。
 5. ~~`QwenConfig` / `DeepSeekConfig` 是孤儿配置类~~ ✅ 已于 2026-09-12 删除。
 6. Sentinel 已接入但 Nacos 流控规则为空，预留生产调优。
-7. KB 侧消费 appointment.changed 仅记日志，索引更新 TODO（属 kb-service）。
+7. KB 侧消费 appointment.changed 后联动失效精确 QA 缓存与语义缓存（不做检索索引更新，也不重算知识库文档）。

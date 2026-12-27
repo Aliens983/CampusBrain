@@ -74,9 +74,10 @@ cas-server               启动入口(application.yml/@MapperScan)，含 Flyway 
 ```bash
 cd backend
 cp .env.example .env      # 填 MYSQL_ROOT_PASSWORD 等
+bash scripts/install-ik.sh  # 新机器首次先安装 IK 8.12.0 中文分词插件到 docker/es-plugins/ik（幂等，不入 git）
 docker compose up -d      # nacos + cas-mysql/redis + kb-mysql/redis/es/qdrant/rabbitmq
 ```
-> 只想起某一组中间件可指定服务名：`docker compose up -d cas-mysql cas-redis` 或 `docker compose up -d kb-mysql kb-redis kb-es kb-qdrant kb-rabbitmq`（业务服务需要 Nacos，通常一并启动 `docker compose up -d` 即可）。库 `cas_db` 无需手工建表，**Flyway 会在 CAS 首次启动时自动建表并灌种子**。
+> **IK 必须先装再启动 `kb-es`**：`kb-es` 挂载 `./docker/es-plugins/ik`，不运行 `install-ik.sh` 时 Docker 会挂入空目录导致 ES 无 IK 插件、IK 索引创建失败。只想起某一组中间件可指定服务名：`docker compose up -d cas-mysql cas-redis` 或 `docker compose up -d kb-mysql kb-redis kb-es kb-qdrant kb-rabbitmq`（业务服务需要 Nacos，通常一并启动 `docker compose up -d` 即可）。库 `cas_db` 无需手工建表，**Flyway 会在 CAS 首次启动时自动建表并灌种子**。
 
 ### 2. 起三个服务（推荐一键脚本）
 ```bash
@@ -109,7 +110,7 @@ curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8888/api/v1/kb/health 
 
 - CAS 迁移位于 `cas-service/cas-server/src/main/resources/db/migration/`：`V1__init_schema.sql`（**全量基线**：全部表结构——含 `service_category` 分类字典与 4 类种子、`consult_chat_*` 咨询沟通两表、`services.end_date`、item 生成列唯一索引 `uk_item_active_general`、`user.email` 唯一索引——+ 两校区服务/咨询师/教室/设备/轮播图种子）、`V2__seed_initial_users.sql`（初始账号 admin@/user@campus.com，密码 123456）、`V3__seed_teacher_users.sql`（教师账号 + 咨询师 user_id 回填）。
 - **迁移约定（开发期）**：项目尚未上线、数据库均为测试库无存量数据，因此表结构变更**直接改 `V1__init_schema.sql` 建表语句，不写 ALTER 增量脚本**；改完执行 `scripts/reset-dev-env.sh` 清空开发环境（MySQL DROP/CREATE、Redis FLUSHALL、Qdrant collection、ES kb_* 索引），重启服务后 Flyway 重放 V1~V3，等同全新机器。KB 同理：`V1__init_document_and_conversation.sql` 为全量基线（文档/分块/会话，含 `conversation.user_id` + `index_delete_failure` 对账表），`V2__document_visibility.sql` 增加 `document.visibility` 字段与索引。将来上线、存在不可丢弃的存量数据后，再恢复「Vn 只追加、不改写历史文件（Flyway checksum）」规范。
-- **新机器 / 清库重建**：首次启动 CAS/KB 自动执行全部迁移，零手工 SQL；Qdrant collection、ES 索引由应用启动时自动创建。容器不挂载 initdb 初始化脚本（避免与 Flyway 双源漂移）。
+- **新机器 / 清库重建**：首次启动 CAS/KB 自动执行全部迁移，零手工 SQL；Qdrant collection、ES 索引由应用启动时自动创建（ES `kb_documents` 采用 IK mapping，须先 `bash scripts/install-ik.sh` 安装 IK；旧 `standard` 索引不会自动改 analyzer，需重建索引或清库重传）。容器不挂载 initdb 初始化脚本（避免与 Flyway 双源漂移）。
 
 ## 六、核心能力（对应当前代码）
 
@@ -128,10 +129,10 @@ curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8888/api/v1/kb/health 
 - **账号**：图形验证码登录、邮箱验证码注册、忘记密码、改密（旧密码校验）、`@RequireRole` 四级 RBAC（普通用户/教师/管理员/超管；教师审「自己名下咨询档期」）。
 
 ### KB 知识库
-- 文档上传 → 解析 → 分块（sliding_window 512/50）→ Embedding（硅基流动 Qwen3-Embedding-0.6B，1024 维）
-- 检索：ES 关键词（top10）+ Qdrant 向量（top10）→ RRF 融合（top5）→ DeepSeek（`deepseek-chat`）生成，Resilience4j 熔断。
-- 存储：KB 元数据在 `knowledge_base`(MySQL)，文档正文在本地磁盘卷，关键词索引 ES，向量 Qdrant。
-- **归属隔离**：文档/ES/Qdrant/语义缓存均带归属维度，检索按「本人或共享」过滤（取不到登录身份 fail-closed）；文档 READY/FAILED 事件经合并窗口增量淘汰相关缓存。
+- 文档上传（PDF/Excel/Markdown/TXT，仅管理员）→ 解析 → 分块（sliding_window 512/50）→ Embedding（硅基流动 Qwen3-Embedding-0.6B，1024 维）
+- 检索：罗马数字查询归一化（`II类`↔`Ⅱ类`↔`二类`）→ ES IK 关键词（`match` + `content.verbatim` 短语加权，top20）+ Qdrant 向量（阈值 0.45，top20）→ RRF（候选池 30）→ 硅基流动 `bge-reranker-v2-m3` 精排取 top10（超时 5s/异常/key 缺失降级回 RRF）→ 相邻块（±1）上下文扩展 → DeepSeek（`deepseek-chat`）生成（Resilience4j 熔断）。**有召回资料时不因「无法回答」词切无文档直答**，仅本地真无召回走直答兜底（同样提示杭师大身份、不编造本校政策数字）。
+- 存储：KB 元数据在 `knowledge_base`(MySQL)，文档正文在本地磁盘卷，关键词索引 ES（IK `ik_max_word`/`ik_smart` mapping），向量 Qdrant。
+- **归属隔离**：文档/ES/Qdrant/相邻块扩展/语义缓存均按「本人 PRIVATE 或共享 PUBLIC」过滤（ES 可见性放 `filter` 上下文不打分；取不到登录身份 fail-closed）；历史会话支持软删除（`DELETE /qa/session/{sessionId}`）；文档 READY/FAILED/删除事件经合并窗口统一淘汰问答缓存，写入缓存前由 `CacheGuard`/`NoAnswerMarkers` 拦截资料不足与拒答类回答。
 - **可靠性**：文档处理走 MQ 异步消费 + Redis 处理锁（本机在途登记双判据、Watchdog 续约、僵尸文档重投前探锁）；混合检索单侧超时/异常降级为空结果；限流、SSE 并发、线程池容量均可配置。
 
 ### KB × CAS 预约集成（AI 助手）
@@ -152,7 +153,7 @@ curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8888/api/v1/kb/health 
 ```bash
 cd backend && mvn -B test
 ```
-- 后端共 **449 个测试方法**：CAS 系 226（appointment 114 · system 59 · infra 13 · thirdparty 6 · cas-server 26 · framework 8）+ common-auth 6 + gateway 17 + KB 200。KB 测试用 **H2 + `@MockBean` 隔离** ES/MQ/Redis/Cas 等中间件（无需 Docker）；cas-server 含一个 MySQL 集成测试（`BookingGuardDbTest`，默认 Testcontainers，也可用 `IT_MYSQL_*` 环境变量指向外部 MySQL）。
+- 后端按模块 `@Test` 合计 **495 个**（2026-12-27 核对）：CAS 系 228（appointment 116 · system 59 · infra 13 · thirdparty 6 · cas-server 26 · framework 8）+ common-auth 6 + gateway 17 + KB **244**。KB 测试为**纯 JUnit5 + Mockito 单元测试**（无 `@SpringBootTest`/`@MockBean`，无需 Docker 或 Spring 上下文）；cas-server 含一个 MySQL 集成测试（`BookingGuardDbTest`，默认 Testcontainers，也可用 `IT_MYSQL_*` 环境变量指向外部 MySQL）。
 - GitHub Actions `.github/workflows/ci.yml`：push/PR 自动跑 `mvn -B test` + 前端 type-check/build。
 
 ## 八、Docker 部署（服务器）
@@ -165,12 +166,13 @@ cd backend && mvn -B test
 
 全栈启动：`docker compose -f docker-compose.yml -f docker-compose.business.yml -f docker-compose.observability.yml up -d`（`scripts/deploy-server.sh` 已按此叠加）。
 
-部署约束：**必须在 `/opt/campusbrain/backend` 目录内执行 compose**（卷/网络按目录项目名关联，错位会建空 MySQL 卷）。
+部署约束：**必须在 `/opt/campusbrain/backend` 目录内执行 compose**（卷/网络按目录项目名关联，错位会建空 MySQL 卷）。IK 插件方面：`deploy-server.sh` 在 `down -v` 清卷前会自动检查 `docker/es-plugins/ik/plugin-descriptor.properties`，缺失时自动调用 `scripts/install-ik.sh` 安装（下载失败直接中止、不会清空现有数据卷）；手动 `docker compose` 全栈启动时仍建议先执行 `bash scripts/install-ik.sh`。若服务器上存在旧 `standard` 分词的 `kb_documents` 索引，也需重建为 IK mapping。
 
 常用脚本（`backend/scripts/`）：
 - `load-env.sh`：source 加载 `.env`
 - `run-local.sh`：本地一键起单服务
-- `deploy-server.sh`：服务器按改动增量构建镜像并 compose up（幂等：HEAD 未变直接退出）
+- `install-ik.sh`：安装 ES IK 8.12.0 中文分词插件到 `docker/es-plugins/ik`（幂等）
+- `deploy-server.sh`：服务器按改动增量构建镜像并 compose up（幂等：HEAD 未变直接退出；`down -v` 前自动检查并按需安装 IK）
 - `publish.sh`：一行发版（推 GitHub + 服务器镜像，触发 CI/Jenkins）
 
 ## 九、代码约定
