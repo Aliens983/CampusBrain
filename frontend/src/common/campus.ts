@@ -45,6 +45,8 @@ type BackendUser = {
   email?: string
   role?: string | number
   grade?: string
+  sex?: string
+  age?: number
 }
 
 function mapAdminUser(item: BackendUser) {
@@ -55,6 +57,9 @@ function mapAdminUser(item: BackendUser) {
     phone: '',
     role: normalizeRole(item.role),
     department: item.grade || '未分配部门',
+    grade: item.grade || '',
+    sex: item.sex || '',
+    age: item.age,
     createdAt: '',
   }
 }

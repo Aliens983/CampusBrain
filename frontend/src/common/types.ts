@@ -21,6 +21,10 @@ export interface UserInfo {
   department: string
   avatar?: string
   createdAt: string
+  /** 管理端资料编辑字段：后端 UserResponse 原样返回 */
+  grade?: string
+  sex?: string
+  age?: number
 }
 
 export interface ServiceCard {

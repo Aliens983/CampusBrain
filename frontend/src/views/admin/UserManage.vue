@@ -62,6 +62,14 @@
           <div class="user-item__action">
             <el-button
               plain
+              :disabled="item.role === 'super_admin'"
+              :title="item.role === 'super_admin' ? '超级管理员资料不可修改' : '编辑姓名、年级与登录邮箱'"
+              @click="editingUser = item"
+            >
+              编辑资料
+            </el-button>
+            <el-button
+              plain
               @click="selectedUser = item"
             >
               分配角色
@@ -160,11 +168,74 @@
         </div>
       </template>
     </el-drawer>
+
+    <el-drawer
+      v-model="profileDrawerVisible"
+      title="编辑用户资料"
+      size="420px"
+    >
+      <div class="drawer-stack">
+        <div>
+          <h3>{{ editingUser?.username || '' }}</h3>
+          <p class="muted">邮箱即登录账号，修改后请通知用户重新登录</p>
+        </div>
+        <el-form
+          ref="profileFormRef"
+          :model="profileForm"
+          :rules="profileRules"
+          label-position="top"
+        >
+          <el-form-item
+            label="姓名"
+            prop="name"
+          >
+            <el-input v-model="profileForm.name" />
+          </el-form-item>
+          <el-form-item label="年级">
+            <el-input v-model="profileForm.grade" placeholder="如：大一" />
+          </el-form-item>
+          <el-form-item label="性别">
+            <el-select
+              v-model="profileForm.sex"
+              clearable
+              placeholder="请选择"
+              style="width: 100%"
+            >
+              <el-option label="男" value="男" />
+              <el-option label="女" value="女" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="年龄">
+            <el-input-number
+              v-model="profileForm.age"
+              :min="1"
+              :max="150"
+              controls-position="right"
+              style="width: 100%"
+            />
+          </el-form-item>
+          <el-form-item
+            label="登录邮箱"
+            prop="email"
+          >
+            <el-input v-model="profileForm.email" placeholder="留空表示不修改邮箱" />
+          </el-form-item>
+        </el-form>
+        <el-button
+          type="primary"
+          style="width: 100%"
+          :loading="profileSaving"
+          @click="saveProfile"
+        >
+          保存资料
+        </el-button>
+      </div>
+    </el-drawer>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, onMounted, watch } from 'vue'
+import { computed, reactive, ref, onMounted, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import request from '@/common/utils/request'
 import { fetchAdminUsersPage, fetchAdminUserCounts } from '@/common/campus'
@@ -185,6 +256,23 @@ const totalUsers = ref(0)
 const adminTotal = ref(0)
 const loading = ref(false)
 const roleSaving = ref(false)
+const editingUser = ref<UserInfo | null>(null)
+const profileSaving = ref(false)
+const profileFormRef = ref<{ validate: () => Promise<unknown> }>()
+const profileForm = reactive({
+  name: '',
+  grade: '',
+  sex: '',
+  age: undefined as number | undefined,
+  email: '',
+})
+const profileRules = {
+  name: [
+    { required: true, message: '请输入姓名', trigger: 'blur' },
+    { min: 2, max: 50, message: '姓名长度必须在2-50之间', trigger: 'blur' },
+  ],
+  email: [{ type: 'email', message: '邮箱格式不正确', trigger: 'blur' }],
+}
 
 // 列表分页：默认每页 5 条，可切换 5 / 10 / 20
 const pageNo = ref(1)
@@ -253,6 +341,50 @@ watch(selectedUser, (user) => {
 onMounted(async () => {
   await Promise.all([loadUsers(), loadCounts()])
 })
+
+const profileDrawerVisible = computed({
+  get: () => Boolean(editingUser.value),
+  set: (value: boolean) => {
+    if (!value) editingUser.value = null
+  },
+})
+
+watch(editingUser, (user) => {
+  if (user) {
+    profileForm.name = user.username
+    profileForm.grade = user.grade ?? ''
+    profileForm.sex = user.sex ?? ''
+    profileForm.age = user.age
+    profileForm.email = user.email
+  }
+})
+
+async function saveProfile() {
+  if (!editingUser.value) return
+  const valid = await profileFormRef.value?.validate().catch(() => false)
+  if (!valid) return
+  profileSaving.value = true
+  try {
+    const email = profileForm.email.trim()
+    const emailChanged = email.toLowerCase() !== editingUser.value.email.toLowerCase()
+    await request.put('/admin/users/profile', {
+      userId: editingUser.value.id,
+      name: profileForm.name.trim(),
+      grade: profileForm.grade.trim(),
+      sex: profileForm.sex,
+      age: profileForm.age,
+      email,
+    })
+    ElMessage.success(emailChanged ? '资料已更新，若邮箱变更请通知用户重新登录' : '资料更新成功')
+    editingUser.value = null
+    await loadUsers()
+  } catch (error: unknown) {
+    const err = error as { message?: string; isAxiosError?: boolean }
+    if (!err?.isAxiosError) ElMessage.error(err.message || '保存资料失败')
+  } finally {
+    profileSaving.value = false
+  }
+}
 
 // 修改角色后：重取当前页与统计卡（角色变化会影响管理员计数）
 async function reloadAfterRoleChange() {
