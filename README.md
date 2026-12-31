@@ -75,8 +75,8 @@
 | 能力            | 状态       | 说明                                                                                                                    |
 | ------------- | -------- | --------------------------------------------------------------------------------------------------------------------- |
 | RAG 知识库问答     | ✅        | 文档上传（PDF/Excel/MD/TXT）→ 解析分块 → Embedding(Qwen3) → **IK 关键词 + Qdrant 向量双路召回（各 Top20）→ RRF（候选池 30）→ Cross-Encoder 精排（Top10）+ 相邻块上下文扩展** → DeepSeek 生成；单侧检索超时/异常或精排异常自动降级，有召回不切裸答                |
-| 文档归属隔离        | ✅        | 文档写入落归属标识，ES（filter 过滤）/Qdrant 检索、相邻块扩展与语义缓存均按「本人或共享」范围过滤（取不到登录身份 fail-closed）；文档 READY/FAILED/删除事件经合并窗口统一淘汰问答缓存                            |
-| AI 助手入口       | ✅        | 前端 `/assistant`（QaPortal），知识库资料优先回答；文档上传仅管理员                                                                          |
+| 文档可见范围隔离     | ✅        | 文档支持 `PUBLIC`（全员）/`STUDENT`（仅学生）/`TEACHER`（仅教师）/`PRIVATE`（仅本人）四档；ES（filter 过滤）/Qdrant 检索、相邻块扩展均按提问人角色+归属过滤（管理员全召回，教师额外命中教师档，学生命中学生档），问答缓存按用户归属隔离；文档事件经合并窗口统一淘汰问答缓存 |
+| AI 助手入口       | ✅        | 学生 `/assistant`、教师 `/teacher/assistant`、管理员 `/admin/assistant`（QaPortal），知识库资料优先回答；管理员在 `/admin/documents` 管理文档（三档上传），教师在 `/teacher/documents` 上传私有文档并管理本人文件 |
 | 多轮对话上下文       | ✅        | 槽位（校区/分类/日期/时段/资源）在会话内累积继承；"仓前校区上午9-10点能约教师吗" → "换成下沙校区呢？" 自动沿用分类与时段                                                  |
 | 预约查询（深度集成）    | ✅        | 服务/咨询师与时段/教室/设备/我的预约，全部按校区、分类、日期时段过滤并回填余量与空闲状态                                                                        |
 | 协助完成预约        | ✅        | **两段式闭环**：AI 只生成待确认草稿 → 前端渲染确认卡片 → 用户点「确认预约」才真正下单；取消预约同样需确认                                                           |
@@ -203,9 +203,9 @@ npm run dev        # http://localhost:3000
 ## 五、测试与 CI
 
 ```bash
-cd backend && mvn -B test     # 共 495 个 @Test（2026-12-27 核对）：CAS 系 228（appointment 116 / system 59 / infra 13 / thirdparty 6 / cas-server 26 / framework 8）+ common-auth 6 + gateway 17 + KB 244（KB 为纯 JUnit5 + Mockito 单测，无 @SpringBootTest/@MockBean，无需 Docker）
-cd backend && mvn -o -B -pl kb-service test   # 单独跑 KB 纯单测（244 个）
-cd frontend && npm run type-check && npm test && npm run build   # vue-tsc + vitest（31 个）+ vite
+cd backend && mvn -B test     # 共 547 个测试（按 2026-12-31 各模块 surefire 实测汇总）：CAS 系 254（appointment 116 / system 79 / infra 13 / thirdparty 12 / cas-server 26 / framework 8）+ common-auth 6 + gateway 17 + KB 270（KB 为纯 JUnit5 + Mockito 单测，无需 Docker）
+cd backend && mvn -o -B -pl kb-service test   # 单独跑 KB 纯单测（270 个）
+cd frontend && npm run type-check && npm test && npm run build   # vue-tsc + vitest（51 个）+ vite
 ```
 
 推送到 GitHub 自动触发 `ci.yml`（后端 test + 前端 type-check/build）作为质量门禁。
@@ -246,4 +246,3 @@ cd frontend && npm run type-check && npm test && npm run build   # vue-tsc + vit
 | `backend/cas-service/CLAUDE.md`    | cas-service 给 AI 助手的权威工作指南（模块/接口/约定/现状） |
 | `backend/cas-service/**/AGENTS.md` | cas-service 及各子模块的 Agent 快速指引           |
 | `backend/cas-service/UPGRADE-*.md` | 老库手工演进说明（服务分类落库、教师角色）                   |
-

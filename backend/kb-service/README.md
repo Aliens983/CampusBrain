@@ -40,13 +40,13 @@ com.kb
 
 ## 核心链路
 
-**文档处理**：上传（管理员；支持 PDF / Excel(`xls`,`xlsx`) / Markdown / TXT，业务侧 50MB 二次校验 + 展示标题脱敏；图片型扫描 PDF 不做 OCR）→ MQ 异步消费 → 解析/分块（sliding_window 512/重叠 50）→ 批量 Embedding → MySQL 元数据 + ES 关键词索引（IK mapping）+ Qdrant 向量（均带文档归属标识）。处理状态机卡死由 `StuckDocumentReclaimer` 定时回收重投；外部索引删除失败进 `index_delete_failure` 对账表，补偿任务周期重试至解决，超过重试上限置 GIVE_UP 并暴露指标告警。
+**文档处理**：上传（管理员可选 `PUBLIC`/`STUDENT`/`TEACHER`，教师固定 `PRIVATE`；支持 PDF / Excel(`xls`,`xlsx`) / Markdown / TXT，业务侧 50MB 二次校验 + 展示标题脱敏；图片型扫描 PDF 不做 OCR）→ MQ 异步消费 → 解析/分块（sliding_window 512/重叠 50）→ 批量 Embedding → MySQL 元数据 + ES 关键词索引（IK mapping）+ Qdrant 向量（均带 `visibility` 与 `owner_id` 归属标识）。处理状态机卡死由 `StuckDocumentReclaimer` 定时回收重投；外部索引删除失败进 `index_delete_failure` 对账表，补偿任务周期重试至解决，超过重试上限置 GIVE_UP 并暴露指标告警。
 
-**问答**：意图判定（预约/知识）→ Redis QA 缓存 + Qdrant 语义缓存（阈值 0.95，TTL 24h，按归属过滤）→ ES（IK 词级 `minimumShouldMatch=2` + 罗马数字 `content.verbatim` 短语加权）与 Qdrant 向量（阈值 **0.45**）各召回 **Top20**（单侧超时/异常降级为空结果）→ RRF 融合候选池 **30** → 硅基流动 Cross-Encoder 精排取 **Top10**（超时/异常/key 缺失自动降级回 RRF 顺序）→ `ContextExpander` 拉取前后相邻块（±1）拼入 `contextContent` 喂给 LLM（引用卡片 snippet 仍取原分块）。**只要本地有召回就基于资料生成，不再设前缀门控切无文档直答**；仅本地真无召回走直答兜底（提示词同样声明杭师大身份，不编造本校政策数字）。`NoAnswerMarkers` 仅用于 `CacheGuard` 与语义缓存的拒写守卫，防止把「暂未查到规定」类回答缓存下来。流式入口支持客户端断连取消（取消指标可观测）。
+**问答**：意图判定（预约/知识）→ Redis QA 缓存 + Qdrant 语义缓存（阈值 0.95，TTL 24h，按「归属 + 角色」双重过滤）→ ES（IK 词级 `minimumShouldMatch=2` + 罗马数字 `content.verbatim` 短语加权）与 Qdrant 向量（阈值 **0.45**）各召回 **Top20**（单侧超时/异常降级为空结果）→ RRF 融合候选池 **30** → 硅基流动 Cross-Encoder 精排取 **Top10**（超时/异常/key 缺失自动降级回 RRF 顺序）→ `ContextExpander` 拉取前后相邻块（±1）拼入 `contextContent` 喂给 LLM（引用卡片 snippet 仍取原分块）。**只要本地有召回就基于资料生成，不再设前缀门控切无文档直答**；仅本地真无召回走直答兜底（提示词同样声明杭师大身份，不编造本校政策数字）。`NoAnswerMarkers` 仅用于 `CacheGuard` 与语义缓存的拒写守卫，防止把「暂未查到规定」类回答缓存下来。流式入口支持客户端断连取消（取消指标可观测）。
 
-**CAS 集成**：`infrastructure/rag/tool` 的工具集经 Feign + 内网签名调 CAS `/appointments/assistant/**`；查询类实时回填余量，动作类只登记草稿，用户在确认卡片点确认后才真正下单。异步线程身份按「SecurityContext → 请求级 ChatContextHolder → 服务身份」三级获取，不继承、不残留。
+**CAS 集成**：`infrastructure/rag/tool` 的工具集经 Feign + 内网签名调 CAS `/appointments/assistant/**`；查询类实时回填余量，动作类只登记草稿，用户在确认卡片点确认后才真正下单。异步线程身份按「SecurityContext → 请求级 ChatContextHolder → 服务身份」三级获取，不继承、不残留；检索与问答缓存所需的用户 ID 和角色由 SSE 控制器在 Servlet 请求线程解析后经 9 参 `askStreaming` 显式透传到 `boundedElastic` 线程，不依赖池线程 `SecurityContext`。
 
-**归属隔离**：ES 可见性条件放在 `bool.filter` 上下文（不参与 BM25 打分），Qdrant 检索、相邻块扩展（含内存二次校验）与语义缓存均按「本人 PRIVATE 或 PUBLIC」过滤（旧数据缺 visibility 兼容为公开）；取不到登录身份按无权限处理（fail-closed）。文档 READY/FAILED/删除事件触发缓存淘汰并走合并窗口（批量上传只做一次全量淘汰），语义缓存另有过期点定时清理。
+**角色可见性隔离**：ES 可见性条件放在 `bool.filter` 上下文（不参与 BM25 打分），ES/Qdrant 检索与相邻块扩展（含 `DocumentVisibility.isVisibleTo` 内存二次校验）统一按角色过滤：管理员全召回，教师 `PUBLIC`+`TEACHER`，明确学生角色 `PUBLIC`+`STUDENT`，`role=null`（匿名/角色缺失）最小权限仅 `PUBLIC`；非 PUBLIC 档均叠加本人 `owner_id` 可见本人私有文档，缺失或空白 `visibility` 不放行。问答精确缓存键为 `qa:cache:{role}:<hash>` 且条目带 `ownerId`+`role` 双校验；语义缓存点位 ID 按「问题+归属+角色」派生、payload 带 `role`（null 为 -1 哨兵）并加入检索 `must` 过滤。文档 READY/FAILED/删除事件触发缓存淘汰并走合并窗口（批量上传只做一次全量淘汰），语义缓存另有过期点定时清理。
 
 **可靠性**：文档处理锁为「Redis 令牌 + 本机在途登记」双判据，Watchdog 定时续约、悬停登记剪枝；接口限流用 Redis 滑动窗口 Lua；检索线程池容量对齐在途 SSE 并发，突发超额由检索超时降级兜底。
 
@@ -58,10 +58,10 @@ com.kb
 | `GET /qa/ask/stream` | SSE 流式问答（事件：message / citations / slots / confirm / action 等） |
 | `POST /qa/feedback`、`GET /qa/conversation/{sessionId}`、`POST /qa/session/{sessionId}/reset` | 反馈 / 会话历史（含 `references` 引用快照） / 重置会话 |
 | `DELETE /qa/session/{sessionId}` | 软删除本人会话（写 `deleted_at`，幂等拒绝非本人与重复删除） |
-| `POST /documents/upload` | 文档上传（管理员；50MB 上限） |
+| `POST /documents/upload` | 文档上传（管理员可选 `PUBLIC/STUDENT/TEACHER`，默认 PUBLIC；教师仅可上传 `PRIVATE`，不传默认 PRIVATE，50MB 上限） |
 | `GET /documents`、`GET /documents/{id}`、`DELETE /documents/{id}`、`GET /documents/search` | 文档管理与检索；列表支持 `keyword` / `status`（含 PROCESSING 复合态）/ `visibility` / `page` / `size`，返回 `records` 与 `total`，详情含 `errorMsg` |
 | `GET /documents/summary` | 一次返回可见范围内的总数、就绪/处理中/失败统计 |
-| `GET /documents/{id}/download` | 下载上传的原文件（按可见范围鉴权，校验真实路径在存储目录内） |
+| `GET /documents/{id}/download` | 下载上传的原文件（仅上传者本人或管理员，校验真实路径在存储目录内） |
 | `GET /health` | 健康检查 |
 
 ## 关键配置（`kb.*` 与 `retrieval.*`，均带默认值，可经环境变量覆盖）
@@ -90,9 +90,8 @@ com.kb
 
 ## 数据库迁移（Flyway）
 
-- `V1__init_document_and_conversation.sql` —— **全量基线**：document / document_chunk / conversation（含 `user_id` 归属、`deleted_at` 软删除、`feedback` 反馈及 `idx_user_session`、`idx_deleted_at` 索引）/ index_delete_failure（外部索引删除失败对账，补偿重试 + 告警指标）全部表。
-- `V2__document_visibility.sql` —— 文档可见范围：`document.visibility` 字段（默认 PUBLIC，存量数据按 PUBLIC 处理）+ `idx_document_visibility` 索引。
-- **开发期约定**：表结构变更直接改 V1 基线（尽量不新增增量脚本）；用 `../scripts/reset-dev-env.sh` 清库后重启重放。上线有存量数据后再恢复 Vn 只追加规范。
+- `V1__init_document_and_conversation.sql` —— **唯一全量基线**：document（含 `owner_id`、`visibility VARCHAR(16) NOT NULL DEFAULT 'PUBLIC'` 四档范围列与 `idx_document_visibility` 索引）/ document_chunk / conversation（含 `user_id` 归属、`deleted_at` 软删除、`feedback` 反馈及 `idx_user_session`、`idx_deleted_at` 索引）/ index_delete_failure（外部索引删除失败对账，补偿重试 + 告警指标）全部表。
+- **开发期约定**：未上线、每次部署均为全新空库，表结构变更**直接改 V1 的 `CREATE TABLE`**，**不写 ALTER 增量脚本**；本地已启动过 KB 的话，用 `../scripts/reset-dev-env.sh` 清库后重启重放 V1。上线有存量数据后再恢复 Vn 只追加规范。
 
 ## ES 索引与 IK 中文分词说明
 

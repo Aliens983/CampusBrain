@@ -31,6 +31,8 @@ Vue 3.4 · TypeScript 5.6 · Vite 5 · Element Plus 2.8 · Pinia（+ persistedst
 | `/teacher/consultations` | 我的咨询 | 名下档期被约情况，按状态筛选 |
 | `/teacher/messages` | 咨询消息 | 会话列表（未读徽标）；待我审核/我的咨询每行可「回复」学生 |
 | `/teacher/messages/:id` | 咨询沟通 | 单条会话，气泡消息，~3s 轮询接收 |
+| `/teacher/assistant` | AI 助手 | 复用 AI 对话页（可检索全员公开 + 仅教师 + 本人私有文档） |
+| `/teacher/documents` | 我的文档 | 仅教师角色可访问（`meta.teacherOnly` 守卫，管理员误入跳 `/admin/documents` 且导航不显示该项）；教师上传私有文档（固定 PRIVATE），查看本人记录、下载与删除；上传成功自动清筛选回第 1 页，取消清空待传列表，部分失败保留失败项 |
 | `/teacher/profile` | 个人中心 | 复用用户个人中心 |
 
 **管理端**（布局 `src/layout/AdminLayoutShell.vue`，需管理员，`/admin/*`）
@@ -43,7 +45,7 @@ Vue 3.4 · TypeScript 5.6 · Vite 5 · Element Plus 2.8 · Pinia（+ persistedst
 | `/admin/users` | 用户与权限 | 用户搜索、角色管理、编辑用户资料（含登录邮箱代改，超管不可改） |
 | `/admin/system` | 系统设置 | **轮播图管理**（上传/删除/拖拽排序，≤6 张）、**通知策略** |
 | `/admin/tools` | 工具箱 | 天气查询、二维码生成 |
-| `/admin/documents` | 文档管理 | 知识库文档独立管理页：统计卡、标题/状态/可见范围服务端筛选、分页、批量上传与删除、详情与失败原因 |
+| `/admin/documents` | 文档管理 | 知识库文档独立管理页：上传可选全员公开(PUBLIC)/仅学生(STUDENT)/仅教师(TEACHER)，支持可见范围筛选、分页、下载与删除 |
 | `/admin/assistant` | AI 助手 | 复用 KB QaPortal（仅对话；文档管理统一在 `/admin/documents`） |
 
 **公共**：`/login` 登录（图形验证码）、`/register` 邮箱注册、404。
