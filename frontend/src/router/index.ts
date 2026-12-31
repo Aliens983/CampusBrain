@@ -1,6 +1,9 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import { useUserStore } from '@/common/stores/user'
-import { isAdminRole, isTeacherRole, resolveHomeByRole } from '@/common/utils/auth'
+import {
+  canAccessTeacherDocuments, isAdminRole, isTeacherRole,
+  resolveHomeByRole, teacherDocumentsFallback,
+} from '@/common/utils/auth'
 import { userRoutes } from '@/modules/user/router'
 import { adminRoutes } from '@/modules/admin/router'
 import { teacherRoutes } from '@/modules/teacher/router'
@@ -102,6 +105,12 @@ router.beforeEach((to, _from, next) => {
   // /teacher/* 仅教师 / 管理员 / 超管可进
   if (String(to.path).startsWith('/teacher') && userStore.isLogin && !isTeacherRole(role) && !isAdminRole(role)) {
     next(resolveHomeByRole(role))
+    return
+  }
+
+  // 「我的文档」（teacherOnly）仅教师本人可进；管理员改去管理端文档管理页
+  if (to.meta.teacherOnly && userStore.isLogin && !canAccessTeacherDocuments(role)) {
+    next(teacherDocumentsFallback(role))
     return
   }
 

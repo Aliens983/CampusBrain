@@ -84,7 +84,7 @@
         </el-table-column>
         <el-table-column label="可见范围" width="104">
           <template #default="{ row }">
-            <el-tag size="small" :type="row.visibility === 'PRIVATE' ? 'info' : 'success'" effect="plain">
+            <el-tag size="small" :type="visibilityTagType(row.visibility)" effect="plain">
               {{ visibilityLabel(row.visibility) }}
             </el-tag>
           </template>
@@ -130,19 +130,32 @@
       title="上传知识库文档"
       width="540px"
       destroy-on-close
+      :close-on-click-modal="!uploading"
+      :close-on-press-escape="!uploading"
+      :show-close="!uploading"
+      @closed="clearPendingFiles"
     >
       <div class="upload-form">
         <div class="upload-visibility">
           <span>可见范围</span>
-          <el-radio-group v-model="uploadVisibility">
-            <el-radio-button value="PUBLIC">公开（全校可检索）</el-radio-button>
-            <el-radio-button value="PRIVATE">私有（仅本人可见）</el-radio-button>
+          <el-radio-group v-model="uploadVisibility" :disabled="uploading">
+            <el-radio-button
+              v-for="opt in ADMIN_UPLOAD_VISIBILITY_OPTIONS"
+              :key="opt.value"
+              :value="opt.value"
+            >
+              {{ opt.label }}
+            </el-radio-button>
           </el-radio-group>
+          <p class="upload-visibility__hint">
+            {{ ADMIN_UPLOAD_VISIBILITY_OPTIONS.find(o => o.value === uploadVisibility)?.hint || '' }}；AI 问答会严格按提问人角色过滤资料
+          </p>
         </div>
         <el-upload
           v-model:file-list="pendingFiles"
           drag
           multiple
+          :disabled="uploading"
           :auto-upload="false"
           :limit="10"
           :accept="DOCUMENT_ACCEPT"
@@ -158,11 +171,11 @@
         </el-upload>
       </div>
       <template #footer>
-        <el-button @click="uploadDialogVisible = false">取消</el-button>
+        <el-button :disabled="uploading" @click="closeUploadDialog">取消</el-button>
         <el-button
           type="primary"
           :loading="uploading"
-          :disabled="!pendingFiles.length"
+          :disabled="uploading || !pendingFiles.length"
           @click="submitUpload"
         >
           开始上传
@@ -203,8 +216,8 @@
 <script setup lang="ts">
 import { ElMessage } from 'element-plus'
 import {
-  DOCUMENT_ACCEPT, formatDateTime, formatFileSize, statusLabel, statusType,
-  useDocumentManage, visibilityLabel,
+  ADMIN_UPLOAD_VISIBILITY_OPTIONS, DOCUMENT_ACCEPT, formatDateTime, formatFileSize, statusLabel, statusType,
+  useDocumentManage, visibilityLabel, visibilityTagType,
 } from './composables/documentManage'
 
 function onUploadExceed() {
@@ -218,12 +231,19 @@ const {
   statusOptions, visibilityOptions,
   onRefresh, onSearch, applyStatusCard, onPageChange, onPageSizeChange,
   submitUpload, confirmDelete, downloadDoc, openDetail,
+  closeUploadDialog, clearPendingFiles,
 } = useDocumentManage()
 </script>
 
 <style scoped lang="scss">
 .admin-hero__signal {
   flex-wrap: wrap;
+}
+
+.upload-visibility__hint {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--ink-3);
 }
 
 .signal-card.is-clickable {
@@ -278,9 +298,8 @@ const {
 }
 
 .upload-visibility {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+  display: grid;
+  gap: 10px;
   font-size: 13px;
   color: var(--ink-3);
 }

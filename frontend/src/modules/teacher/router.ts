@@ -49,6 +49,12 @@ export const teacherRoutes: RouteRecordRaw[] = [
         meta: { title: 'AI 助手', requiresAuth: true },
       },
       {
+        path: 'documents',
+        name: 'teacher-documents',
+        component: () => import('@/modules/teacher/views/Documents.vue'),
+        meta: { title: '我的文档', requiresAuth: true, teacherOnly: true },
+      },
+      {
         path: 'profile',
         name: 'teacher-profile',
         component: () => import('@/modules/user/views/profile/Index.vue'),

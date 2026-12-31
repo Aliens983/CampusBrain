@@ -1,10 +1,17 @@
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, getCurrentInstance, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import type { UploadRawFile, UploadUserFile } from 'element-plus'
 import request from '@/common/utils/request'
 
 /** 文档可见范围 */
-export type UploadVisibility = 'PUBLIC' | 'PRIVATE'
+export type UploadVisibility = 'PUBLIC' | 'STUDENT' | 'TEACHER' | 'PRIVATE'
+
+/** 管理员上传可选范围（不提供「仅本人」；教师上传固定为 PRIVATE） */
+export const ADMIN_UPLOAD_VISIBILITY_OPTIONS: { label: string; value: UploadVisibility; hint: string }[] = [
+  { label: '全员公开', value: 'PUBLIC', hint: '学生、教师与管理员均可检索' },
+  { label: '仅学生', value: 'STUDENT', hint: '仅学生端 AI 助手可检索' },
+  { label: '仅教师', value: 'TEACHER', hint: '仅教师端 AI 助手可检索' },
+]
 
 /** 文档管理列表项（与后端 DocumentDTO 对齐） */
 export interface DocumentItem {
@@ -71,7 +78,22 @@ export function statusLabel(status?: string): string {
 }
 
 export function visibilityLabel(visibility?: string): string {
-  return visibility === 'PRIVATE' ? '私有' : visibility === 'PUBLIC' ? '公开' : '—'
+  switch (visibility) {
+    case 'PUBLIC': return '全员公开'
+    case 'STUDENT': return '仅学生'
+    case 'TEACHER': return '仅教师'
+    case 'PRIVATE': return '仅本人'
+    default: return '—'
+  }
+}
+
+export function visibilityTagType(visibility?: string): DocumentTagType | 'primary' {
+  switch (visibility) {
+    case 'PUBLIC': return 'success'
+    case 'STUDENT': return 'primary'
+    case 'TEACHER': return 'warning'
+    default: return 'info'
+  }
 }
 
 /** 是否处于异步解析入库的中间态 */
@@ -185,7 +207,23 @@ export async function downloadDocumentFile(doc: DocumentItem): Promise<void> {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-export function useDocumentManage() {
+export interface DocumentManageApi {
+  fetchDocuments: typeof fetchDocuments
+  fetchDocumentSummary: typeof fetchDocumentSummary
+  uploadDocument: typeof uploadDocument
+}
+
+export interface UseDocumentManageOptions {
+  fixedVisibility?: UploadVisibility
+  /** 可选接口注入（默认取模块内真实请求函数，便于单测替换） */
+  api?: Partial<DocumentManageApi>
+}
+
+export function useDocumentManage(options: UseDocumentManageOptions = {}) {
+  const fixedVisibility = options.fixedVisibility
+  const fetchListApi = options.api?.fetchDocuments ?? fetchDocuments
+  const fetchSummaryApi = options.api?.fetchDocumentSummary ?? fetchDocumentSummary
+  const uploadApi = options.api?.uploadDocument ?? uploadDocument
   const documents = ref<DocumentItem[]>([])
   const total = ref(0)
   const summary = ref<DocumentSummary>({ total: 0, ready: 0, processing: 0, failed: 0 })
@@ -212,13 +250,16 @@ export function useDocumentManage() {
   ]
   const visibilityOptions = [
     { label: '全部可见范围', value: '' },
-    { label: '公开', value: 'PUBLIC' },
-    { label: '私有', value: 'PRIVATE' },
+    { label: '全员公开', value: 'PUBLIC' },
+    { label: '仅学生', value: 'STUDENT' },
+    { label: '仅教师', value: 'TEACHER' },
+    { label: '仅本人（私有）', value: 'PRIVATE' },
   ]
 
   const hasDocuments = computed(() => documents.value.length > 0)
   let manualSeq = 0
   let manualInFlight = false
+  let suppressFilterWatch = false
   let pollTimer: number | undefined
   let pollBusy = false
 
@@ -233,11 +274,14 @@ export function useDocumentManage() {
   }
 
   async function loadDocuments(silent = false) {
-    // 静默轮询不参与手动请求序号，且手动请求在途时直接跳过，避免旧轮询覆盖新搜索结果
+    // 静默轮询发起前记录手动序号快照：若返回前用户已发起新的搜索/翻页/筛选，
+    // 则序号已推进，直接丢弃慢轮询结果，防止旧筛选条件下的列表覆盖新结果
     if (silent) {
       if (manualInFlight) return
+      const seqAtStart = manualSeq
       try {
-        const result = await fetchDocuments(currentQuery())
+        const result = await fetchListApi(currentQuery())
+        if (manualInFlight || seqAtStart !== manualSeq) return
         documents.value = result.records || []
         total.value = result.total || 0
       } catch {
@@ -249,7 +293,7 @@ export function useDocumentManage() {
     manualInFlight = true
     loading.value = true
     try {
-      const result = await fetchDocuments(currentQuery())
+      const result = await fetchListApi(currentQuery())
       if (seq !== manualSeq) return
       documents.value = result.records || []
       total.value = result.total || 0
@@ -266,7 +310,7 @@ export function useDocumentManage() {
   /** 四张统计卡口径独立于搜索与筛选，由后端一次返回 */
   async function loadSummary(silent = false) {
     try {
-      summary.value = await fetchDocumentSummary()
+      summary.value = await fetchSummaryApi()
     } catch (e) {
       if (!silent) ElMessage.error((e as Error).message || '获取文档统计失败')
     }
@@ -297,6 +341,31 @@ export function useDocumentManage() {
     void loadDocuments()
   }
 
+  function clearPendingFiles() {
+    pendingFiles.value = []
+  }
+
+  function closeUploadDialog() {
+    if (uploading.value) return
+    uploadDialogVisible.value = false
+    clearPendingFiles()
+  }
+
+  /** 复位全部筛选与关键词并回到第 1 页（抑制筛选 watch 额外触发查询，由调用方统一刷新一次） */
+  async function resetFiltersAndPage() {
+    suppressFilterWatch = true
+    try {
+      pageNo.value = 1
+      statusFilter.value = ''
+      visibilityFilter.value = ''
+      keyword.value = ''
+      appliedKeyword.value = ''
+      await nextTick()
+    } finally {
+      suppressFilterWatch = false
+    }
+  }
+
   async function submitUpload() {
     const files = pendingFiles.value
       .map(f => f.raw)
@@ -304,26 +373,41 @@ export function useDocumentManage() {
     if (!files.length) return
     uploading.value = true
     const failures: string[] = []
+    const failedRaws = new Set<File>()
     let successCount = 0
     try {
       for (const file of files) {
         const invalid = validateDocumentFile(file)
         if (invalid) {
           failures.push(invalid)
+          failedRaws.add(file)
           continue
         }
         try {
-          await uploadDocument(file, uploadVisibility.value)
+          await uploadApi(file, fixedVisibility ?? uploadVisibility.value)
           successCount += 1
         } catch (e) {
           failures.push(`${file.name}：${(e as Error).message || '上传失败'}`)
+          failedRaws.add(file)
         }
       }
-      if (successCount) {
-        ElMessage.success(`已上传 ${successCount} 份文档，正在后台解析入库`)
-        pendingFiles.value = []
-        uploadDialogVisible.value = false
+      if (successCount > 0) {
+        // 只移除本轮快照中已成功的文件：保留失败项，同时保留非本轮快照的新增待传文件
+        pendingFiles.value = pendingFiles.value.filter(
+          f => Boolean(f.raw && (!files.includes(f.raw) || failedRaws.has(f.raw))),
+        )
+        // 清空旧筛选（如 FAILED）并回到第 1 页，确保刚上传成功的文档可见
+        await resetFiltersAndPage()
         await onRefresh()
+        if (failures.length === 0 && pendingFiles.value.length === 0) {
+          ElMessage.success(`已上传 ${successCount} 份文档，正在后台解析入库`)
+          uploadDialogVisible.value = false
+          clearPendingFiles()
+        } else if (failures.length > 0) {
+          ElMessage.warning(`已上传 ${successCount} 份，${failures.length} 份失败已保留在待传列表`)
+        } else {
+          ElMessage.success(`已上传 ${successCount} 份文档，其余待传文件已保留在列表中`)
+        }
       }
       if (failures.length) {
         ElMessage.error(failures.slice(0, 3).join('；'))
@@ -378,15 +462,15 @@ export function useDocumentManage() {
 
   function stopPolling() {
     if (pollTimer !== undefined) {
-      window.clearInterval(pollTimer)
+      if (typeof window !== 'undefined') window.clearInterval(pollTimer)
       pollTimer = undefined
     }
   }
 
   function startPolling() {
-    if (pollTimer !== undefined) return
+    if (pollTimer !== undefined || typeof window === 'undefined') return
     pollTimer = window.setInterval(async () => {
-      if (pollBusy || document.visibilityState === 'hidden') return
+      if (pollBusy || (typeof document !== 'undefined' && document.visibilityState === 'hidden')) return
       pollBusy = true
       try {
         await loadDocuments(true)
@@ -398,6 +482,7 @@ export function useDocumentManage() {
   }
 
   watch([statusFilter, visibilityFilter], () => {
+    if (suppressFilterWatch) return
     pageNo.value = 1
     void loadDocuments()
   })
@@ -407,10 +492,12 @@ export function useDocumentManage() {
     else stopPolling()
   }, { immediate: true })
 
-  onMounted(() => {
-    void onRefresh()
-  })
-  onUnmounted(stopPolling)
+  if (getCurrentInstance()) {
+    onMounted(() => {
+      void onRefresh()
+    })
+    onUnmounted(stopPolling)
+  }
 
   return {
     documents, total, summary, keyword, appliedKeyword, statusFilter, visibilityFilter,
@@ -419,5 +506,6 @@ export function useDocumentManage() {
     statusOptions, visibilityOptions,
     loadDocuments, loadSummary, onRefresh, onSearch, applyStatusCard,
     onPageChange, onPageSizeChange, submitUpload, confirmDelete, downloadDoc, openDetail,
+    clearPendingFiles, closeUploadDialog,
   }
 }

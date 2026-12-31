@@ -22,7 +22,7 @@
         aria-label="教师端导航"
       >
         <button
-          v-for="item in navItems"
+          v-for="item in visibleNavItems"
           :key="item.path"
           class="nav__item"
           :class="{ 'is-active': route.path.startsWith(item.path) }"
@@ -85,7 +85,7 @@ import { computed, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '@/common/stores/user'
 import { useChatUnread, refreshChatUnread } from '@/common/consultChat'
-import { roleLabel } from '@/common/utils/auth'
+import { isTeacherRole, roleLabel } from '@/common/utils/auth'
 import hznuCrest from '@/assets/images/brand/hznu-crest.png'
 
 const route = useRoute()
@@ -98,8 +98,14 @@ const navItems = [
   { label: '我的排班', path: '/teacher/schedule' },
   { label: '消息', path: '/teacher/messages', chat: true },
   { label: 'AI 助手', path: '/teacher/assistant' },
+  { label: '我的文档', path: '/teacher/documents' },
   { label: '个人中心', path: '/teacher/profile' },
 ]
+
+// 管理员进入 /teacher/* 工作台时不展示「我的文档」（其文档入口在管理端 /admin/documents）
+const visibleNavItems = computed(() =>
+  navItems.filter(item => item.path !== '/teacher/documents' || isTeacherRole(userStore.userInfo?.role)),
+)
 
 const unread = useChatUnread()
 

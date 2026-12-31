@@ -60,6 +60,20 @@ export function resolveHomeByRole(role: unknown): string {
   return '/dashboard'
 }
 
+/**
+ * 「我的文档」教师私有文档页访问口径：仅教师角色（teacher / 3）可进.
+ * 管理员使用 /admin/documents 管理全部文档，学生与普通用户不可进.
+ */
+export function canAccessTeacherDocuments(role: unknown): boolean {
+  if (role === null || role === undefined || role === '') return false
+  return isTeacherRole(role)
+}
+
+/** 非教师访问「我的文档」时的回退路由：管理员去管理端文档管理页，其余回各自角色首页 */
+export function teacherDocumentsFallback(role: unknown): string {
+  return isAdminRole(role) ? '/admin/documents' : resolveHomeByRole(role)
+}
+
 /** 从登录响应的多种可能结构中提取 token */
 export function extractToken(payload: unknown): string {
   if (typeof payload === 'string') return payload
