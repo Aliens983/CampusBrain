@@ -43,12 +43,16 @@ public class VectorRetriever {
      *                ownerId 必须由调用方显式传入，不能在池线程内取 SecurityContext.
      */
     public List<RetrievalResult> retrieve(String query, Long ownerId) {
+        return retrieve(query, ownerId, null);
+    }
+
+    public List<RetrievalResult> retrieve(String query, Long ownerId, Integer role) {
         // 1. 将查询向量化（先做罗马数字/学分表述归一化，与文档原文写法对齐）
         float[] queryVector = embeddingService.embed(QueryNormalizer.normalize(query));
 
-        // 2. Search Qdrant（带归属过滤）
+        // 2. Search Qdrant（带角色与归属过滤）
         List<VectorStoreService.ScoredVector> results =
-                vectorStore.search(queryVector, topK, similarityThreshold, ownerId);
+                vectorStore.search(queryVector, topK, similarityThreshold, ownerId, role);
 
         // 3. 映射为领域结果
         return results.stream()

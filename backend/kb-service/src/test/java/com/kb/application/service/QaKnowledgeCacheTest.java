@@ -36,6 +36,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -149,7 +150,7 @@ class QaKnowledgeCacheTest {
         RetrievalResult doc = RetrievalResult.builder()
                 .chunkId("c1").documentId("d1").documentTitle("向量检索")
                 .content("...").chunkIndex(0).score(0.9).source("keyword").build();
-        when(graphRetriever.retrieve(QUERY, null)).thenReturn(List.of(doc));
+        when(graphRetriever.retrieve(eq(QUERY), isNull(), any())).thenReturn(List.of(doc));
         when(rerankerService.rerank(QUERY, List.of(doc))).thenReturn(List.of(doc));
         // SSE 链路走真流式 RAG：模拟供应商逐 token 回调并返回完整答案
         when(llmService.generateAnswerStreaming(
@@ -175,7 +176,7 @@ class QaKnowledgeCacheTest {
         String query = "自习室还有名额吗";
         stubEmptySession();
         stubRewrite(query);
-        when(graphRetriever.retrieve(query, null)).thenReturn(List.of());
+        when(graphRetriever.retrieve(eq(query), isNull(), any())).thenReturn(List.of());
         when(rerankerService.rerank(query, List.of())).thenReturn(List.of());
         when(llmService.generateAnswerWithToolsStreaming(
                 anyString(), anyList(), anyList(), any(), any(), any())).thenAnswer(inv -> {
@@ -204,7 +205,7 @@ class QaKnowledgeCacheTest {
         // 改写结果继承已累积的校区槽位（真实 rewriter 会合并会话槽位）
         when(contextualRewriter.rewrite(eq(QUERY), anyList(), any(BookingSlots.class)))
                 .thenReturn(new ContextualQueryRewriter.RewriteResult(QUERY, slots, false));
-        when(graphRetriever.retrieve(QUERY, null)).thenReturn(List.of());
+        when(graphRetriever.retrieve(eq(QUERY), isNull(), any())).thenReturn(List.of());
         when(rerankerService.rerank(QUERY, List.of())).thenReturn(List.of());
         when(llmService.generateAnswerWithToolsStreaming(
                 anyString(), anyList(), anyList(), any(), any(), any())).thenAnswer(inv -> {

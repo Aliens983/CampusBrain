@@ -38,6 +38,10 @@ public class KeywordRetriever {
      *                <b>用户私有文档永远无法被召回</b>.改为由调用方在请求线程解析后显式传入.
      */
     public List<RetrievalResult> retrieve(String query, Long ownerId) {
-        return esDocumentRepository.keywordSearch(query, topK, ownerId);
+        return retrieve(query, ownerId, null);
+    }
+
+    public List<RetrievalResult> retrieve(String query, Long ownerId, Integer role) {
+        return esDocumentRepository.keywordSearch(query, topK, ownerId, role);
     }
 }

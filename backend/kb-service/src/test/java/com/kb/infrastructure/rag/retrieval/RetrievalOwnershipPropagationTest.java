@@ -17,6 +17,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.*;
 
 /**
  * 检索归属传播回归测试.
@@ -64,15 +65,15 @@ class RetrievalOwnershipPropagationTest {
     @DisplayName("池线程执行检索时，ownerId 是请求方传入的用户，而非恒为 null")
     void ownerIdIsPropagatedToPoolThreads() {
         Long alice = 100L;
-        when(keywordRetriever.retrieve(anyString(), eq(alice))).thenReturn(List.of());
-        when(vectorRetriever.retrieve(anyString(), eq(alice))).thenReturn(List.of());
+        when(keywordRetriever.retrieve(anyString(), eq(alice), any())).thenReturn(List.of());
+        when(vectorRetriever.retrieve(anyString(), eq(alice), any())).thenReturn(List.of());
 
         newRetriever().hybridRetrieve("我的私有文档写了什么", alice);
 
         // 关键断言：两个检索器收到的必须是 alice.
         // 修复前这里拿到的是 null（池线程取不到 SecurityContext）.
-        verify(keywordRetriever).retrieve(eq("我的私有文档写了什么"), eq(alice));
-        verify(vectorRetriever).retrieve(eq("我的私有文档写了什么"), eq(alice));
+        verify(keywordRetriever).retrieve(eq("我的私有文档写了什么"), eq(alice), any());
+        verify(vectorRetriever).retrieve(eq("我的私有文档写了什么"), eq(alice), any());
     }
 
     @Test
@@ -80,17 +81,17 @@ class RetrievalOwnershipPropagationTest {
     void differentUsersCarryTheirOwnOwnerId() {
         Long alice = 100L;
         Long bob = 200L;
-        when(keywordRetriever.retrieve(anyString(), eq(alice))).thenReturn(List.of());
-        when(vectorRetriever.retrieve(anyString(), eq(alice))).thenReturn(List.of());
-        when(keywordRetriever.retrieve(anyString(), eq(bob)))
+        when(keywordRetriever.retrieve(anyString(), eq(alice), any())).thenReturn(List.of());
+        when(vectorRetriever.retrieve(anyString(), eq(alice), any())).thenReturn(List.of());
+        when(keywordRetriever.retrieve(anyString(), eq(bob), any()))
                 .thenReturn(List.of(RetrievalResult.builder().content("bob-doc").build()));
-        when(vectorRetriever.retrieve(anyString(), eq(bob))).thenReturn(List.of());
+        when(vectorRetriever.retrieve(anyString(), eq(bob), any())).thenReturn(List.of());
 
         HybridRetriever retriever = newRetriever();
         retriever.hybridRetrieve("问题", alice);
         retriever.hybridRetrieve("问题", bob);
 
-        verify(keywordRetriever).retrieve(eq("问题"), eq(alice));
-        verify(keywordRetriever).retrieve(eq("问题"), eq(bob));
+        verify(keywordRetriever).retrieve(eq("问题"), eq(alice), any());
+        verify(keywordRetriever).retrieve(eq("问题"), eq(bob), any());
     }
 }

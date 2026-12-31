@@ -92,6 +92,10 @@ public class EsDocumentRepository implements DocumentIndexCleaner {
      * @param ownerId 当前登录用户 ID；null 表示匿名/系统检索，仅返回共享文档
      */
     public List<RetrievalResult> keywordSearch(String query, int topK, Long ownerId) {
+        return keywordSearch(query, topK, ownerId, null);
+    }
+
+    public List<RetrievalResult> keywordSearch(String query, int topK, Long ownerId, Integer role) {
         if (query == null || query.isBlank() || topK <= 0) {
             return List.of();
         }
@@ -102,7 +106,7 @@ public class EsDocumentRepository implements DocumentIndexCleaner {
                                     .bool(b -> b
                                             // 可见性条件放在 filter 上下文：只过滤不打分，
                                             // 避免 PUBLIC/ownerId 匹配贡献 BM25 分数污染相关性排序
-                                            .filter(visibilityFilter(ownerId))
+                                            .filter(visibilityFilter(ownerId, role))
                                             .must(m -> m.bool(buildContentBool(query)))
                                     )
                             )
@@ -128,6 +132,13 @@ public class EsDocumentRepository implements DocumentIndexCleaner {
     public List<EsDocumentEntity> findNeighborChunks(List<String> documentIds,
                                                       List<Integer> chunkIndices,
                                                       Long ownerId) {
+        return findNeighborChunks(documentIds, chunkIndices, ownerId, null);
+    }
+
+    public List<EsDocumentEntity> findNeighborChunks(List<String> documentIds,
+                                                      List<Integer> chunkIndices,
+                                                      Long ownerId,
+                                                      Integer role) {
         if (documentIds == null || documentIds.isEmpty()
                 || chunkIndices == null || chunkIndices.isEmpty()) {
             return List.of();
@@ -141,7 +152,7 @@ public class EsDocumentRepository implements DocumentIndexCleaner {
             SearchResponse<EsDocumentEntity> response = esClient.search(s -> s
                             .index(indexName)
                             .query(q -> q.bool(b -> b
-                                    .filter(visibilityFilter(ownerId))
+                                    .filter(visibilityFilter(ownerId, role))
                                     .filter(f -> f.terms(t -> t.field("documentId")
                                             .terms(tv -> tv.value(docValues))))
                                     .filter(f -> f.terms(t -> t.field("chunkIndex")
@@ -159,13 +170,20 @@ public class EsDocumentRepository implements DocumentIndexCleaner {
     }
 
     /**
-     * 可见性过滤（非打分）：PUBLIC、本人私有（ownerId 非空时）或兼容旧索引缺失 visibility.
+     * 可见性过滤（非打分）：管理员全召回；教师 PUBLIC+TEACHER，明确学生角色 PUBLIC+STUDENT，
+     * role 为 null（匿名/角色缺失）仅 PUBLIC；外加本人私有（ownerId 非空时）.
+     * 文档写入时必写 visibility，不做缺失字段兼容放行.
      */
-    private Query visibilityFilter(Long ownerId) {
+    private Query visibilityFilter(Long ownerId, Integer role) {
+        List<String> groupVisibilities =
+                com.kb.domain.document.DocumentVisibility.groupVisibilityNamesForRole(role);
+        if (groupVisibilities == null) {
+            return Query.of(q -> q.matchAll(m -> m));
+        }
+        List<FieldValue> visValues = groupVisibilities.stream().map(FieldValue::of).toList();
         List<Query> shoulds = new ArrayList<>();
-        shoulds.add(Query.of(q -> q.term(t -> t.field("visibility").value("PUBLIC"))));
-        shoulds.add(Query.of(q -> q.bool(sb -> sb
-                .mustNot(mn -> mn.exists(e -> e.field("visibility"))))));
+        shoulds.add(Query.of(q -> q.terms(t -> t.field("visibility")
+                .terms(tv -> tv.value(visValues)))));
         if (ownerId != null) {
             shoulds.add(Query.of(q -> q.term(t -> t.field("ownerId").value(ownerId.longValue()))));
         }

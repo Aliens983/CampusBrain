@@ -51,6 +51,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.*;
 
 /**
  * 预约确认闭环测试
@@ -153,7 +154,7 @@ class QaBookingConfirmFlowTest {
     void shouldDiscardStaleDraftWhenTopicChanges() {
         when(contextualRewriter.rewrite(eq("知识库怎么用"), anyList(), any(BookingSlots.class)))
                 .thenReturn(new ContextualQueryRewriter.RewriteResult("知识库怎么用", new BookingSlots(), false));
-        when(graphRetriever.retrieve("知识库怎么用", null)).thenReturn(List.<RetrievalResult>of());
+        when(graphRetriever.retrieve(eq("知识库怎么用"), isNull(), any())).thenReturn(List.<RetrievalResult>of());
         when(rerankerService.rerank("知识库怎么用", List.of())).thenReturn(List.<RetrievalResult>of());
         // 生产走 4 参 generateAnswerDirectStreaming（含 CancellationToken），
         // 原 3 参打桩与生产不匹配返回 null，掩盖流式无召回兜底缺陷；现打 4 参桩并断言真实回答被落库
@@ -212,7 +213,7 @@ class QaBookingConfirmFlowTest {
         session.setPendingBooking(null);
         when(contextualRewriter.rewrite(eq("确认"), anyList(), any(BookingSlots.class)))
                 .thenReturn(new ContextualQueryRewriter.RewriteResult("确认", new BookingSlots(), false));
-        when(graphRetriever.retrieve("确认", null)).thenReturn(List.<RetrievalResult>of());
+        when(graphRetriever.retrieve(eq("确认"), isNull(), any())).thenReturn(List.<RetrievalResult>of());
         when(rerankerService.rerank("确认", List.of())).thenReturn(List.<RetrievalResult>of());
         when(llmService.generateAnswerDirectStreaming(anyString(), anyList(), any(), any()))
                 .thenReturn("请问要确认什么？");

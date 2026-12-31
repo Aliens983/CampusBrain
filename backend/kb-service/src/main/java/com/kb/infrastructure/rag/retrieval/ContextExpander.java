@@ -1,5 +1,6 @@
 package com.kb.infrastructure.rag.retrieval;
 
+import com.kb.domain.document.DocumentVisibility;
 import com.kb.domain.rag.RetrievalResult;
 import com.kb.infrastructure.persistence.elasticsearch.EsDocumentEntity;
 import com.kb.infrastructure.persistence.elasticsearch.EsDocumentRepository;
@@ -53,8 +54,13 @@ public class ContextExpander {
 
     /**
      * 对精排结果扩展相邻块上下文；查询失败或无相邻块时原样返回，不影响主链路.
+     * 不带角色信息时按最小权限处理（role=null 仅扩展 PUBLIC 与本人相邻块）.
      */
     public List<RetrievalResult> expand(List<RetrievalResult> reranked, Long ownerId) {
+        return expand(reranked, ownerId, null);
+    }
+
+    public List<RetrievalResult> expand(List<RetrievalResult> reranked, Long ownerId, Integer role) {
         if (!enabled || reranked == null || reranked.isEmpty() || neighborRadius < 0) {
             return reranked;
         }
@@ -82,7 +88,7 @@ public class ContextExpander {
         List<EsDocumentEntity> neighbors;
         try {
             neighbors = esDocumentRepository.findNeighborChunks(
-                    new ArrayList<>(documentIds), new ArrayList<>(indices), ownerId);
+                    new ArrayList<>(documentIds), new ArrayList<>(indices), ownerId, role);
         } catch (Exception e) {
             log.warn("相邻块上下文扩展查询失败，回退原始分块内容: {}", e.getMessage());
             return reranked;
@@ -94,7 +100,7 @@ public class ContextExpander {
         Map<String, EsDocumentEntity> byKey = new HashMap<>();
         for (EsDocumentEntity doc : neighbors) {
             if (doc != null && doc.getDocumentId() != null && doc.getChunkIndex() != null
-                    && isVisible(doc, ownerId)) {
+                    && isVisible(doc, ownerId, role)) {
                 byKey.put(key(doc.getDocumentId(), doc.getChunkIndex()), doc);
             }
         }
@@ -136,12 +142,8 @@ public class ContextExpander {
     /**
      * 二次内存可见性校验（纵深防御）：ES filter 已过滤，此处再兜底非 PUBLIC 非本人的块.
      */
-    private boolean isVisible(EsDocumentEntity doc, Long ownerId) {
-        String visibility = doc.getVisibility();
-        if (visibility == null || visibility.isBlank() || "PUBLIC".equals(visibility)) {
-            return true;
-        }
-        return ownerId != null && ownerId.equals(doc.getOwnerId());
+    private boolean isVisible(EsDocumentEntity doc, Long ownerId, Integer role) {
+        return DocumentVisibility.isVisibleTo(doc.getVisibility(), doc.getOwnerId(), ownerId, role);
     }
 
     private static String key(String documentId, int chunkIndex) {

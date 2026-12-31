@@ -90,17 +90,22 @@ public class AnswerPipeline {
      *               SecurityContext 无法跨越，必须在此处（请求线程）解析后传下去.
      */
     public List<RetrievalResult> retrieveAndRerank(String rewritten, boolean graphAssisted, Long userId) {
+        return retrieveAndRerank(rewritten, graphAssisted, userId, null);
+    }
+
+    public List<RetrievalResult> retrieveAndRerank(String rewritten, boolean graphAssisted,
+                                                  Long userId, Integer role) {
         long retrievalStart = System.currentTimeMillis();
         List<RetrievalResult> retrieved = graphAssisted
-                ? graphRetriever.retrieve(rewritten, userId)
-                : searchService.search(rewritten, userId);
+                ? graphRetriever.retrieve(rewritten, userId, role)
+                : searchService.search(rewritten, userId, role);
         long retrievalMs = System.currentTimeMillis() - retrievalStart;
         metrics.recordRetrievalLatency(retrievalMs);
         List<RetrievalResult> reranked = rerankerService.rerank(rewritten, retrieved);
         log.debug("retrieval_completed hits={} reranked={} durationMs={}",
                 retrieved == null ? 0 : retrieved.size(),
                 reranked == null ? 0 : reranked.size(), retrievalMs);
-        return contextExpander.expand(reranked, userId);
+        return contextExpander.expand(reranked, userId, role);
     }
 
     /**

@@ -1,5 +1,6 @@
 package com.kb.infrastructure.persistence.qdrant;
 
+import com.kb.domain.document.DocumentVisibility;
 import com.kb.domain.rag.VectorStoreService;
 import io.qdrant.client.QdrantClient;
 import io.qdrant.client.grpc.Collections.Distance;
@@ -100,7 +101,7 @@ public class QdrantVectorStore implements VectorStoreService {
     }
 
     @Override
-    public List<ScoredVector> search(float[] queryVector, int limit, double scoreThreshold, Long ownerId) {
+    public List<ScoredVector> search(float[] queryVector, int limit, double scoreThreshold, Long ownerId, Integer role) {
         try {
             SearchPoints.Builder spb = SearchPoints.newBuilder()
                     .setCollectionName(collectionName)
@@ -109,22 +110,23 @@ public class QdrantVectorStore implements VectorStoreService {
                     .setScoreThreshold((float) scoreThreshold)
                     .setWithPayload(enable(true));
 
-            // 可见性过滤：
-            //   1) 本人私有文档（owner_id == 当前用户）
-            //   2) PUBLIC 文档
-            //   3) 旧数据缺失 visibility 时按 PUBLIC 兼容
-            Filter.Builder filterBuilder = Filter.newBuilder();
-            if (ownerId != null) {
-                filterBuilder.addShould(Condition.newBuilder().setField(
-                        FieldCondition.newBuilder().setKey("owner_id").setMatch(
-                                Match.newBuilder().setKeyword(String.valueOf(ownerId)))));
+            // 可见性过滤（管理员全召回不加 filter；教师 PUBLIC+TEACHER，学生角色 PUBLIC+STUDENT，role=null 仅 PUBLIC；另含本人私有，不做缺失 visibility 兼容）
+            List<String> groupVisibilities =
+                    DocumentVisibility.groupVisibilityNamesForRole(role);
+            if (groupVisibilities != null) {
+                Filter.Builder filterBuilder = Filter.newBuilder();
+                if (ownerId != null) {
+                    filterBuilder.addShould(Condition.newBuilder().setField(
+                            FieldCondition.newBuilder().setKey("owner_id").setMatch(
+                                    Match.newBuilder().setKeyword(String.valueOf(ownerId)))));
+                }
+                for (String name : groupVisibilities) {
+                    filterBuilder.addShould(Condition.newBuilder().setField(
+                            FieldCondition.newBuilder().setKey("visibility").setMatch(
+                                    Match.newBuilder().setKeyword(name))));
+                }
+                spb.setFilter(filterBuilder.build());
             }
-            filterBuilder.addShould(Condition.newBuilder().setField(
-                    FieldCondition.newBuilder().setKey("visibility").setMatch(
-                            Match.newBuilder().setKeyword("PUBLIC"))));
-            filterBuilder.addShould(Condition.newBuilder().setIsEmpty(
-                    IsEmptyCondition.newBuilder().setKey("visibility")));
-            spb.setFilter(filterBuilder.build());
 
             List<ScoredPoint> results = qdrantClient.searchAsync(spb.build())
                     .get(QDRANT_TIMEOUT_SECONDS, TimeUnit.SECONDS);
@@ -217,4 +219,3 @@ public class QdrantVectorStore implements VectorStoreService {
     }
 
 }
-

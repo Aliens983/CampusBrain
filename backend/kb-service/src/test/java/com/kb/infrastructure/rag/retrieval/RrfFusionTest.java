@@ -19,6 +19,7 @@ import java.util.concurrent.Executors;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.*;
 
 /**
  * {@link HybridRetriever} 中 RRF 融合逻辑的单元测试.
@@ -58,12 +59,12 @@ class RrfFusionTest {
         @Test
         @DisplayName("两个列表都有结果时应合并去重，重复chunk标记为hybrid")
         void shouldMergeAndDeduplicate() {
-            when(keywordRetriever.retrieve("test", null)).thenReturn(List.of(
+            when(keywordRetriever.retrieve(eq("test"), isNull(), isNull())).thenReturn(List.of(
                     result("chunk-A", "doc1", "keyword"),
                     result("chunk-B", "doc2", "keyword"),
                     result("chunk-C", "doc3", "keyword")
             ));
-            when(vectorRetriever.retrieve("test", null)).thenReturn(List.of(
+            when(vectorRetriever.retrieve(eq("test"), isNull(), isNull())).thenReturn(List.of(
                     result("chunk-B", "doc2", "vector"),  // 重复
                     result("chunk-D", "doc4", "vector"),
                     result("chunk-E", "doc5", "vector")
@@ -81,12 +82,12 @@ class RrfFusionTest {
         @Test
         @DisplayName("排名靠前的结果RRF分数应更高")
         void shouldRankHigherForTopResults() {
-            when(keywordRetriever.retrieve("test", null)).thenReturn(List.of(
+            when(keywordRetriever.retrieve(eq("test"), isNull(), isNull())).thenReturn(List.of(
                     result("chunk-1", "doc1", "keyword"),
                     result("chunk-2", "doc1", "keyword"),
                     result("chunk-3", "doc2", "keyword")
             ));
-            when(vectorRetriever.retrieve("test", null)).thenReturn(List.of());
+            when(vectorRetriever.retrieve(eq("test"), isNull(), isNull())).thenReturn(List.of());
 
             List<RetrievalResult> fused = hybridRetriever.hybridRetrieve("test", null);
 
@@ -98,11 +99,11 @@ class RrfFusionTest {
         @Test
         @DisplayName("在双路都出现的结果应获得更高总分")
         void shouldGiveHigherScoreToHybridMatches() {
-            when(keywordRetriever.retrieve("test", null)).thenReturn(List.of(
+            when(keywordRetriever.retrieve(eq("test"), isNull(), isNull())).thenReturn(List.of(
                     result("shared", "doc1", "keyword"),
                     result("k-only", "doc2", "keyword")
             ));
-            when(vectorRetriever.retrieve("test", null)).thenReturn(List.of(
+            when(vectorRetriever.retrieve(eq("test"), isNull(), isNull())).thenReturn(List.of(
                     result("shared", "doc1", "vector"),
                     result("v-only", "doc3", "vector")
             ));
@@ -124,8 +125,8 @@ class RrfFusionTest {
                 keyword.add(result("kw-" + i, "doc" + i, "keyword"));
                 vector.add(result("vec-" + i, "doc" + i, "vector"));
             }
-            when(keywordRetriever.retrieve("test", null)).thenReturn(keyword);
-            when(vectorRetriever.retrieve("test", null)).thenReturn(vector);
+            when(keywordRetriever.retrieve(eq("test"), isNull(), isNull())).thenReturn(keyword);
+            when(vectorRetriever.retrieve(eq("test"), isNull(), isNull())).thenReturn(vector);
 
             List<RetrievalResult> fused = hybridRetriever.hybridRetrieve("test", null);
 
@@ -151,7 +152,7 @@ class RrfFusionTest {
         @Test
         @DisplayName("keywordSearch 应委托给 KeywordRetriever")
         void shouldDelegateKeywordSearch() {
-            when(keywordRetriever.retrieve("test", null)).thenReturn(
+            when(keywordRetriever.retrieve(eq("test"), isNull(), isNull())).thenReturn(
                     List.of(result("k1", "doc1", "keyword")));
             List<RetrievalResult> results = hybridRetriever.keywordSearch("test", null);
             assertThat(results).hasSize(1);
@@ -161,7 +162,7 @@ class RrfFusionTest {
         @Test
         @DisplayName("vectorSearch 应委托给 VectorRetriever")
         void shouldDelegateVectorSearch() {
-            when(vectorRetriever.retrieve("test", null)).thenReturn(
+            when(vectorRetriever.retrieve(eq("test"), isNull(), isNull())).thenReturn(
                     List.of(result("v1", "doc1", "vector")));
             List<RetrievalResult> results = hybridRetriever.vectorSearch("test", null);
             assertThat(results).hasSize(1);

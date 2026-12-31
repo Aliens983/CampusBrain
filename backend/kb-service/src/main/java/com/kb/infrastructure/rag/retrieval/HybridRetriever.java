@@ -60,34 +60,37 @@ public class HybridRetriever implements SearchService {
     }
 
     @Override
-    public List<RetrievalResult> search(String query, Long userId) {
-        return hybridRetrieve(query, userId);
+    public List<RetrievalResult> search(String query, Long userId, Integer role) {
+        return hybridRetrieve(query, userId, role);
     }
 
     @Override
-    public List<RetrievalResult> keywordSearch(String query, Long userId) {
-        return keywordRetriever.retrieve(query, userId);
+    public List<RetrievalResult> keywordSearch(String query, Long userId, Integer role) {
+        return keywordRetriever.retrieve(query, userId, role);
     }
 
     @Override
-    public List<RetrievalResult> vectorSearch(String query, Long userId) {
-        return vectorRetriever.retrieve(query, userId);
+    public List<RetrievalResult> vectorSearch(String query, Long userId, Integer role) {
+        return vectorRetriever.retrieve(query, userId, role);
     }
 
     /**
-     * 执行双路召回与 RRF 融合.
+     * 执行双路召回与 RRF 融合（按角色与归属过滤可见文档）.
      * @param userId 由请求线程解析后显式传入，池线程不再依赖 SecurityContext
+     * @param role   由请求线程解析后显式传入的角色 code
      */
     public List<RetrievalResult> hybridRetrieve(String query, Long userId) {
-        // 1. 并行双路召回
-        // userId 是调用方在请求线程解析好的局部变量，被 lambda 捕获后带到池线程，
-        // 不依赖任何 ThreadLocal 传播.
+        return hybridRetrieve(query, userId, null);
+    }
+
+    public List<RetrievalResult> hybridRetrieve(String query, Long userId, Integer role) {
+        // 1. 并行双路召回：userId 与 role 均为请求线程解析好的局部变量，随 lambda 带入池线程
         CompletableFuture<List<RetrievalResult>> keywordFuture =
                 CompletableFuture.supplyAsync(
-                        () -> keywordRetriever.retrieve(query, userId), executor);
+                        () -> keywordRetriever.retrieve(query, userId, role), executor);
         CompletableFuture<List<RetrievalResult>> vectorFuture =
                 CompletableFuture.supplyAsync(
-                        () -> vectorRetriever.retrieve(query, userId), executor);
+                        () -> vectorRetriever.retrieve(query, userId, role), executor);
 
         List<RetrievalResult> keywordResults;
         List<RetrievalResult> vectorResults;

@@ -79,14 +79,14 @@ public class EsDocumentEntity {
     private String createdAt;
 
     /**
-     * 文档归属用户 ID：null 视为无主文档（兼容旧数据）.
-     * 检索端据此过滤，杜绝跨用户私有文档泄露.
+     * 文档归属用户 ID：上传者用户 ID.
+     * 检索端据此过滤本人私有文档.
      */
     private Long ownerId;
 
     /**
-     * 文档可见范围：PUBLIC 全员可检索 / PRIVATE 仅 owner.
-     * 旧索引缺失该字段时按 PUBLIC 兼容处理.
+     * 文档可见范围：PUBLIC 全员 / STUDENT 仅学生 / TEACHER 仅教师 / PRIVATE 仅本人.
+     * 写入索引时始终携带，查询按该字段过滤.
      */
     private String visibility;
 }

@@ -38,6 +38,10 @@ public class GraphAssistedRetriever {
      * @return 融合后的检索结果
      */
     public List<RetrievalResult> retrieve(String query, Long userId) {
+        return retrieve(query, userId, null);
+    }
+
+    public List<RetrievalResult> retrieve(String query, Long userId, Integer role) {
         // 步骤 1: 实体扩展
         Set<String> expansions = kgService.expandQuery(query);
 
@@ -50,7 +54,7 @@ public class GraphAssistedRetriever {
         }
 
         // 步骤 3: 委托标准混合检索（把 userId 透传下去）
-        return searchService.search(enhancedQuery, userId);
+        return searchService.search(enhancedQuery, userId, role);
     }
 
 }

@@ -19,6 +19,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.*;
 
 @DisplayName("相邻块上下文扩展测试")
 @ExtendWith(MockitoExtension.class)
@@ -44,7 +45,7 @@ class ContextExpanderTest {
         RetrievalResult top = RetrievalResult.builder()
                 .chunkId("c5").documentId("2").documentTitle("学生手册")
                 .content("核心第5块").chunkIndex(5).score(0.9).build();
-        when(esDocumentRepository.findNeighborChunks(anyList(), anyList(), eq(2L)))
+        when(esDocumentRepository.findNeighborChunks(anyList(), anyList(), eq(2L), any()))
                 .thenReturn(List.of(
                         doc("c4", "2", 4, "前一块条款", "PUBLIC", 1L),
                         doc("c5", "2", 5, "核心第5块", "PUBLIC", 1L),
@@ -69,7 +70,7 @@ class ContextExpanderTest {
                 .chunkId("c4").documentId("2").content("第4块").chunkIndex(4).build();
         RetrievalResult t2 = RetrievalResult.builder()
                 .chunkId("c5").documentId("2").content("第5块").chunkIndex(5).build();
-        when(esDocumentRepository.findNeighborChunks(anyList(), anyList(), eq(null)))
+        when(esDocumentRepository.findNeighborChunks(anyList(), anyList(), isNull(), any()))
                 .thenReturn(List.of(
                         doc("c3", "2", 3, "第3块前文内容", "PUBLIC", null),
                         doc("c4", "2", 4, "第4块", "PUBLIC", null),
@@ -93,7 +94,7 @@ class ContextExpanderTest {
         RetrievalResult top = RetrievalResult.builder()
                 .chunkId("c5").documentId("2").content("公共块").chunkIndex(5).build();
         // 模拟即使仓储异常返回了他人的私有相邻块，ContextExpander 也必须拦截
-        when(esDocumentRepository.findNeighborChunks(anyList(), anyList(), eq(7L)))
+        when(esDocumentRepository.findNeighborChunks(anyList(), anyList(), eq(7L), any()))
                 .thenReturn(List.of(
                         doc("secret", "2", 4, "张三的私密日记", "PRIVATE", 99L),
                         doc("own", "2", 6, "本人的私有笔记", "PRIVATE", 7L)));
@@ -101,7 +102,7 @@ class ContextExpanderTest {
         List<RetrievalResult> out = new ContextExpander(esDocumentRepository, true, 1)
                 .expand(List.of(top), 7L);
 
-        verify(esDocumentRepository).findNeighborChunks(anyList(), anyList(), ownerIdCaptor.capture());
+        verify(esDocumentRepository).findNeighborChunks(anyList(), anyList(), ownerIdCaptor.capture(), any());
         assertThat(ownerIdCaptor.getValue()).isEqualTo(7L);
         assertThat(out.get(0).getContextContent())
                 .contains("本人的私有笔记")
@@ -113,7 +114,7 @@ class ContextExpanderTest {
     void degradesGracefullyWhenNeighborQueryFails() {
         RetrievalResult top = RetrievalResult.builder()
                 .chunkId("c5").documentId("2").content("公共块").chunkIndex(5).build();
-        when(esDocumentRepository.findNeighborChunks(anyList(), anyList(), eq(2L)))
+        when(esDocumentRepository.findNeighborChunks(anyList(), anyList(), eq(2L), any()))
                 .thenThrow(new RuntimeException("ES down"));
 
         ContextExpander expander = new ContextExpander(esDocumentRepository, true, 1);
@@ -127,6 +128,27 @@ class ContextExpanderTest {
                 .chunkId("c1").documentId("1").content("块").chunkIndex(1).build();
         ContextExpander expander = new ContextExpander(esDocumentRepository, false, 1);
         assertThat(expander.expand(List.of(top), 2L)).containsExactly(top);
-        verify(esDocumentRepository, never()).findNeighborChunks(anyList(), anyList(), eq(2L));
+        verify(esDocumentRepository, never()).findNeighborChunks(anyList(), anyList(), eq(2L), any());
+    }
+
+    @Test
+    @DisplayName("内存二次校验按角色过滤 TEACHER 相邻块，学生角色不会拼入教师文档内容")
+    void neighborExpandShouldRespectRoleVisibility() {
+        RetrievalResult top = RetrievalResult.builder()
+                .chunkId("c5").documentId("2").content("主块").chunkIndex(5).build();
+        java.util.List<EsDocumentEntity> neighbors = java.util.List.of(
+                doc("t", "2", 4, "教师内部说明", "TEACHER", 1L),
+                doc("s", "2", 6, "学生公开说明", "PUBLIC", 1L));
+        when(esDocumentRepository.findNeighborChunks(anyList(), anyList(), eq(9L), eq(3)))
+                .thenReturn(neighbors);
+        when(esDocumentRepository.findNeighborChunks(anyList(), anyList(), eq(8L), eq(0)))
+                .thenReturn(neighbors);
+
+        ContextExpander expander = new ContextExpander(esDocumentRepository, true, 1);
+        String teacherCtx = expander.expand(List.of(top), 9L, 3).get(0).getContextContent();
+        String studentCtx = expander.expand(List.of(top), 8L, 0).get(0).getContextContent();
+
+        assertThat(teacherCtx).contains("教师内部说明").contains("学生公开说明");
+        assertThat(studentCtx).contains("学生公开说明").doesNotContain("教师内部说明");
     }
 }

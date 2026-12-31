@@ -26,18 +26,22 @@ public interface VectorStoreService {
      */
     void upsert(List<VectorPoint> points);
 
+    /** 不带角色信息的兼容入口：按最小权限兜底过滤（role=null 仅全员 + 本人私有）. */
+    default List<ScoredVector> search(float[] queryVector, int limit, double scoreThreshold, Long ownerId) {
+        return search(queryVector, limit, scoreThreshold, ownerId, null);
+    }
+
     /**
-     * 检索与查询向量最相似的向量.
-     * 按归属过滤——仅返回当前用户私有文档（owner_id=userId）
-     * 与全局共享文档（owner_id 缺失/空）的向量；跨用户私有泄露由此杜绝.
+     * 检索与查询向量最相似的向量，并按角色与归属过滤可见文档.
      *
      * @param queryVector    查询向量
      * @param limit          返回结果数量上限
      * @param scoreThreshold 最低相似度阈值（0.0 - 1.0）
-     * @param ownerId        当前登录用户 ID（null 表示匿名/系统检索，仅可见共享文档）
+     * @param ownerId        当前登录用户 ID（null 表示匿名检索，仅可见全员文档）
+     * @param role           当前登录用户角色 code（管理员全召回，教师召回全员+教师+本人私有，学生角色召回全员+学生+本人私有；role=null 仅全员+本人私有）
      * @return 带完整 payload 的评分结果
      */
-    List<ScoredVector> search(float[] queryVector, int limit, double scoreThreshold, Long ownerId);
+    List<ScoredVector> search(float[] queryVector, int limit, double scoreThreshold, Long ownerId, Integer role);
 
     /**
      * 按点位 ID 列表删除向量.

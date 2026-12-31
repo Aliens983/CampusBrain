@@ -55,6 +55,12 @@ class EsDocumentRepositoryQueryTest {
                 });
     }
 
+    private static boolean hasTermsValue(Query q, String field, String textValue) {
+        return q.isTerms() && q.terms().field().equals(field)
+                && q.terms().terms().value().stream()
+                        .anyMatch(v -> textValue.equals(v.stringValue()));
+    }
+
     private static boolean hasTerm(Query q, String field, String textValue) {
         return q.isTerm() && q.term().field().equals(field)
                 && q.term().value().stringValue().equals(textValue);
@@ -71,7 +77,9 @@ class EsDocumentRepositoryQueryTest {
         assertThat(req.query().bool().filter()).hasSize(1);
 
         List<Query> visShoulds = req.query().bool().filter().get(0).bool().should();
-        assertThat(visShoulds.stream().anyMatch(q -> hasTerm(q, "visibility", "PUBLIC"))).isTrue();
+        // 仅包含群体 visibility terms 与本人 ownerId term，不含缺失 visibility 兼容放行子句
+        assertThat(visShoulds).allMatch(q -> q.isTerms() || q.isTerm());
+        assertThat(visShoulds.stream().anyMatch(q -> hasTermsValue(q, "visibility", "PUBLIC"))).isTrue();
         assertThat(visShoulds.stream().anyMatch(q ->
                 q.isTerm() && q.term().field().equals("ownerId")
                         && q.term().value().longValue() == 2L)).isTrue();
@@ -114,7 +122,7 @@ class EsDocumentRepositoryQueryTest {
         assertThat(req.query().bool().filter()).hasSize(3);
         List<Query> filters = req.query().bool().filter();
         List<Query> visShoulds = filters.get(0).bool().should();
-        assertThat(visShoulds.stream().anyMatch(q -> hasTerm(q, "visibility", "PUBLIC"))).isTrue();
+        assertThat(visShoulds.stream().anyMatch(q -> hasTermsValue(q, "visibility", "PUBLIC"))).isTrue();
         assertThat(visShoulds.stream().anyMatch(q -> q.isTerm() && q.term().field().equals("ownerId"))).isTrue();
         assertThat(filters.stream().anyMatch(q -> q.isTerms() && q.terms().field().equals("documentId"))).isTrue();
         assertThat(filters.stream().anyMatch(q -> q.isTerms() && q.terms().field().equals("chunkIndex"))).isTrue();
@@ -126,5 +134,46 @@ class EsDocumentRepositoryQueryTest {
     @DisplayName("空白查询直接返回空列表不访问 ES")
     void blankQueryShortCircuits() {
         assertThat(repository.keywordSearch("  ", 20, 2L)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("不同角色的 ES 可见性 terms 包含对应群体档，管理员使用 match_all 全召回")
+    void roleVisibilityFilterTermsShouldDifferByRole() {
+        repository.keywordSearch("教学规范", 20, 9L, 3);
+        List<Query> teacherVis = captured.get().query().bool().filter().get(0).bool().should();
+        assertThat(teacherVis.stream().anyMatch(q -> hasTermsValue(q, "visibility", "PUBLIC"))).isTrue();
+        assertThat(teacherVis.stream().anyMatch(q -> hasTermsValue(q, "visibility", "TEACHER"))).isTrue();
+        assertThat(teacherVis.stream().anyMatch(q -> hasTermsValue(q, "visibility", "STUDENT"))).isFalse();
+
+        repository.keywordSearch("奖学金", 20, 8L, 0);
+        List<Query> studentVis = captured.get().query().bool().filter().get(0).bool().should();
+        assertThat(studentVis.stream().anyMatch(q -> hasTermsValue(q, "visibility", "STUDENT"))).isTrue();
+        assertThat(studentVis.stream().anyMatch(q -> hasTermsValue(q, "visibility", "TEACHER"))).isFalse();
+
+        repository.keywordSearch("全部", 20, 1L, 1);
+        Query adminFilter = captured.get().query().bool().filter().get(0);
+        assertThat(adminFilter.isMatchAll()).isTrue();
+    }
+
+    @Test
+    @DisplayName("role=null 最小权限兜底：ES filter 群体档仅 PUBLIC，不含 STUDENT/TEACHER，仍保留本人 ownerId")
+    void nullRoleFilterOnlyAllowsPublicAndOwner() {
+        repository.keywordSearch("规范", 20, 9L, null);
+
+        List<Query> visShoulds = captured.get().query().bool().filter().get(0).bool().should();
+        boolean hasPublicOnly = visShoulds.stream()
+                .filter(Query::isTerms)
+                .flatMap(q -> q.terms().terms().value().stream())
+                .anyMatch(v -> "PUBLIC".equals(v.stringValue()));
+        boolean hasStudent = visShoulds.stream()
+                .filter(Query::isTerms)
+                .flatMap(q -> q.terms().terms().value().stream())
+                .anyMatch(v -> "STUDENT".equals(v.stringValue()));
+        boolean hasOwner = visShoulds.stream()
+                .anyMatch(q -> q.isTerm() && q.term().field().equals("ownerId"));
+
+        assertThat(hasPublicOnly).isTrue();
+        assertThat(hasStudent).isFalse();
+        assertThat(hasOwner).isTrue();
     }
 }
