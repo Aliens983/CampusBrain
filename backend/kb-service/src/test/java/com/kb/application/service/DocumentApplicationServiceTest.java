@@ -89,6 +89,14 @@ class DocumentApplicationServiceTest {
         }
     }
 
+    private void loginAsTeacher(Long userId) {
+        LoginUser loginUser = new LoginUser();
+        loginUser.setId(userId);
+        loginUser.setName("t" + userId);
+        loginUser.setRole(RolePolicy.TEACHER.getCode());
+        SecurityFrameworkUtils.setLoginUser(loginUser);
+    }
+
     private void login(Long userId, String role) {
         // 统一模型使用数字角色 code（ADMIN=1，其余按普通用户 0）
         LoginUser loginUser = new LoginUser();
@@ -226,20 +234,22 @@ class DocumentApplicationServiceTest {
     }
 
     @Test
-    @DisplayName("PUBLIC 文档可被其他用户读取，PRIVATE 文档对非 owner 视为不存在")
-    void publicDocumentVisibleToOtherUser() {
-        login(9L, "USER");
+    @DisplayName("详情/下载仅限 owner 本人或管理员，非 owner 对他人 PUBLIC 文档也视为不存在")
+    void onlyOwnerOrAdminCanReadDocument() {
         Document publicDoc = Document.builder().id(20L).ownerId(1L)
                 .visibility(DocumentVisibility.PUBLIC).build();
         when(documentRepository.findById(20L)).thenReturn(Optional.of(publicDoc));
-        assertThat(service.getDocument(20L)).isSameAs(publicDoc);
 
-        Document privateDoc = Document.builder().id(21L).ownerId(1L)
-                .visibility(DocumentVisibility.PRIVATE).build();
-        when(documentRepository.findById(21L)).thenReturn(Optional.of(privateDoc));
-        assertThatThrownBy(() -> service.getDocument(21L))
+        login(9L, "USER");
+        assertThatThrownBy(() -> service.getDocument(20L))
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("文档不存在");
+
+        loginAsTeacher(1L);
+        assertThat(service.getDocument(20L)).isSameAs(publicDoc);
+
+        login(99L, "ADMIN");
+        assertThat(service.getDocument(20L)).isSameAs(publicDoc);
     }
 
     @Test
@@ -248,14 +258,14 @@ class DocumentApplicationServiceTest {
         login(9L, "USER");
         Path file = tempDir.resolve("ok.pdf");
         Files.writeString(file, "pdf");
-        Document publicDoc = Document.builder().id(30L).ownerId(1L)
+        Document publicDoc = Document.builder().id(30L).ownerId(9L)
                 .visibility(DocumentVisibility.PUBLIC).title("培养方案.pdf")
                 .filePath(file.toString()).build();
         when(documentRepository.findById(30L)).thenReturn(Optional.of(publicDoc));
         assertThat(service.getDocumentFile(30L).filename()).isEqualTo("培养方案.pdf");
         assertThat(service.getDocumentFile(30L).path()).isEqualTo(file.toRealPath());
 
-        Document outsideDoc = Document.builder().id(31L).ownerId(1L)
+        Document outsideDoc = Document.builder().id(31L).ownerId(9L)
                 .visibility(DocumentVisibility.PUBLIC).filePath("/etc/passwd").build();
         when(documentRepository.findById(31L)).thenReturn(Optional.of(outsideDoc));
         assertThatThrownBy(() -> service.getDocumentFile(31L))
@@ -269,7 +279,7 @@ class DocumentApplicationServiceTest {
                 .isInstanceOf(BusinessException.DocumentException.class)
                 .hasMessageContaining("文档不存在");
 
-        Document fallbackNameDoc = Document.builder().id(33L).ownerId(1L)
+        Document fallbackNameDoc = Document.builder().id(33L).ownerId(9L)
                 .visibility(DocumentVisibility.PUBLIC).title("").fileType("md")
                 .filePath(file.toString()).build();
         when(documentRepository.findById(33L)).thenReturn(Optional.of(fallbackNameDoc));
@@ -356,7 +366,7 @@ class DocumentApplicationServiceTest {
     @Test
     @DisplayName("上传：DB 落库失败时补偿删除已落盘文件并向上抛出")
     void uploadFailureShouldCompensateLocalFile() throws Exception {
-        login(1L, "USER");
+        login(1L, "ADMIN");
         MockMultipartFile file = new MockMultipartFile(
                 "file", "note.txt", "text/plain", "hello".getBytes());
         when(documentTypeRegistry.extractFileType("note.txt")).thenReturn("txt");
@@ -375,18 +385,19 @@ class DocumentApplicationServiceTest {
     @Test
     @DisplayName("上传：成功时 MQ 消息延迟到事务提交后发送")
     void uploadShouldSendMqAfterCommit() {
-        login(1L, "USER");
+        login(1L, "ADMIN");
         MockMultipartFile file = new MockMultipartFile(
                 "file", "note2.txt", "text/plain", "world".getBytes());
         when(documentTypeRegistry.extractFileType("note2.txt")).thenReturn("txt");
         when(documentTypeRegistry.supports("txt")).thenReturn(true);
         when(documentRepository.save(any(Document.class)))
-                .thenReturn(Document.builder().id(11L).build());
+                .thenReturn(Document.builder().id(11L).visibility(DocumentVisibility.PUBLIC).build());
         TransactionSynchronizationManager.initSynchronization();
 
-        Long id = service.uploadDocument(file);
+        Document uploaded = service.uploadDocument(file);
 
-        assertThat(id).isEqualTo(11L);
+        assertThat(uploaded.getId()).isEqualTo(11L);
+        assertThat(uploaded.getVisibility()).isEqualTo(DocumentVisibility.PUBLIC);
         verify(documentDispatcher, never()).send(anyLong());
 
         TransactionSynchronizationManager.getSynchronizations()
@@ -394,5 +405,79 @@ class DocumentApplicationServiceTest {
 
         verify(documentDispatcher).send(11L);
         verify(metrics).recordDocumentUpload();
+    }
+
+    @Test
+    @DisplayName("管理员上传可选 STUDENT / TEACHER 角色可见范围并落库")
+    void adminUploadShouldSupportRoleVisibilities() {
+        login(1L, "ADMIN");
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "guide.md", "text/markdown", "content".getBytes());
+        when(documentTypeRegistry.extractFileType("guide.md")).thenReturn("md");
+        when(documentTypeRegistry.supports("md")).thenReturn(true);
+        when(documentRepository.save(any(Document.class)))
+                .thenAnswer(inv -> {
+                    Document d = inv.getArgument(0);
+                    return Document.builder().id(50L).visibility(d.getVisibility()).build();
+                });
+
+        service.uploadDocument(file, "STUDENT");
+        service.uploadDocument(file, "TEACHER");
+
+        ArgumentCaptor<Document> captor = ArgumentCaptor.forClass(Document.class);
+        verify(documentRepository, times(2)).save(captor.capture());
+        assertThat(captor.getAllValues().get(0).getVisibility()).isEqualTo(DocumentVisibility.STUDENT);
+        assertThat(captor.getAllValues().get(1).getVisibility()).isEqualTo(DocumentVisibility.TEACHER);
+    }
+
+    @Test
+    @DisplayName("教师上传不传 visibility 时默认 PRIVATE，显式传 PUBLIC/STUDENT/TEACHER 均拒绝")
+    void teacherUploadShouldOnlyAllowPrivate() {
+        loginAsTeacher(7L);
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "notes.md", "text/markdown", "content".getBytes());
+        when(documentTypeRegistry.extractFileType("notes.md")).thenReturn("md");
+        when(documentTypeRegistry.supports("md")).thenReturn(true);
+        when(documentRepository.save(any(Document.class)))
+                .thenAnswer(inv -> {
+                    Document d = inv.getArgument(0);
+                    return Document.builder().id(60L).visibility(d.getVisibility()).build();
+                });
+
+        Document uploaded = service.uploadDocument(file, null);
+        ArgumentCaptor<Document> captor = ArgumentCaptor.forClass(Document.class);
+        verify(documentRepository).save(captor.capture());
+        assertThat(captor.getValue().getVisibility()).isEqualTo(DocumentVisibility.PRIVATE);
+        assertThat(captor.getValue().getOwnerId()).isEqualTo(7L);
+        assertThat(uploaded.getId()).isEqualTo(60L);
+        assertThat(uploaded.getVisibility()).isEqualTo(DocumentVisibility.PRIVATE);
+        // 上传返回直接复用落库结果，绝不在事务提交后再走 findById 二次查库
+        verify(documentRepository, never()).findById(anyLong());
+
+        for (String v : List.of("PUBLIC", "STUDENT", "TEACHER")) {
+            assertThatThrownBy(() -> service.uploadDocument(file, v))
+                    .isInstanceOf(BusinessException.DocumentException.class)
+                    .satisfies(e -> assertThat(((BusinessException) e).getErrorCode())
+                            .isEqualTo(ErrorCode.DOCUMENT_TEACHER_UPLOAD_ONLY_PRIVATE));
+        }
+        // 拒绝后不应产生额外落盘或投递
+        verify(documentRepository, times(1)).save(any());
+    }
+
+    @Test
+    @DisplayName("教师本人可下载自己的 PRIVATE 文档，他人不可下载")
+    void teacherCanDownloadOwnPrivateDocumentOnly() throws Exception {
+        loginAsTeacher(7L);
+        Path file = tempDir.resolve("own.pdf");
+        Files.writeString(file, "pdf");
+        Document ownDoc = Document.builder().id(70L).ownerId(7L)
+                .visibility(DocumentVisibility.PRIVATE).title("内部讲义.pdf")
+                .filePath(file.toString()).build();
+        when(documentRepository.findById(70L)).thenReturn(Optional.of(ownDoc));
+        assertThat(service.getDocumentFile(70L).filename()).isEqualTo("内部讲义.pdf");
+
+        loginAsTeacher(8L);
+        assertThatThrownBy(() -> service.getDocumentFile(70L))
+                .isInstanceOf(BusinessException.DocumentException.class);
     }
 }

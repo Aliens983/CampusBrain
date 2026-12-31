@@ -1,6 +1,7 @@
 package com.kb.interfaces.rest;
 
 import com.kb.application.service.IDocumentApplicationService;
+import com.kb.domain.document.Document;
 import com.kb.domain.document.DocumentFile;
 import com.kb.interfaces.dto.ApiResponse;
 import com.kb.interfaces.dto.DocumentDTO;
@@ -39,21 +40,22 @@ public class DocumentController {
     private final IDocumentApplicationService documentService;
 
     @Operation(summary = "上传文档",
-            description = "上传文档文件（支持 PDF/Markdown/TXT/Excel），后台异步处理；visibility=PUBLIC/PRIVATE，默认 PUBLIC")
+            description = "上传文档文件（支持 PDF/Markdown/TXT/Excel），后台异步处理；管理员可选 PUBLIC/STUDENT/TEACHER（默认 PUBLIC），教师仅可上传 PRIVATE")
     @PostMapping("/upload")
     public ApiResponse<Map<String, Object>> uploadDocument(
             @Parameter(description = "文档文件，最大 50MB") @RequestParam("file") MultipartFile file,
-            @Parameter(description = "可见范围：PUBLIC（默认，全员可检索）/ PRIVATE（仅本人）")
-            @RequestParam(value = "visibility", required = false, defaultValue = "PUBLIC") String visibility) {
+            @Parameter(description = "可见范围：管理员 PUBLIC/STUDENT/TEACHER；教师仅 PRIVATE（不传自动按 PRIVATE）")
+            @RequestParam(value = "visibility", required = false) String visibility) {
         if (file.isEmpty()) {
             return ApiResponse.badRequest("文件不能为空");
         }
 
-        Long docId = documentService.uploadDocument(file, visibility);
+        // 直接使用上传落库返回的对象组装响应，避免事务提交且 MQ 已派发后再查库导致二次失败或冗余查询
+        Document uploaded = documentService.uploadDocument(file, visibility);
         return ApiResponse.success(Map.of(
-                "documentId", docId,
+                "documentId", uploaded.getId(),
                 "fileName", file.getOriginalFilename(),
-                "visibility", visibility,
+                "visibility", uploaded.getVisibility().name(),
                 "message", "文档已上传，正在后台处理中..."
         ));
     }
@@ -66,14 +68,14 @@ public class DocumentController {
     }
 
     @Operation(summary = "获取文档列表",
-            description = "分页列出当前用户有权查看的文档：PUBLIC 文档 + 自己上传的 PRIVATE 文档；ADMIN 返回全部。"
+            description = "分页列出当前用户有权管理的文档：本人上传的文档；ADMIN 返回全部。"
                     + "支持标题关键词、状态（PROCESSING 表示全部中间态）与可见范围筛选，返回 records 与 total")
     @GetMapping
     public ApiResponse<DocumentPageDTO> listDocuments(
             @Parameter(description = "标题关键词，模糊匹配") @RequestParam(required = false) String keyword,
             @Parameter(description = "处理状态：READY/FAILED/PROCESSING/UPLOADED/PARSING/CHUNKING/EMBEDDING")
             @RequestParam(required = false) String status,
-            @Parameter(description = "可见范围：PUBLIC / PRIVATE") @RequestParam(required = false) String visibility,
+            @Parameter(description = "可见范围：PUBLIC / STUDENT / TEACHER / PRIVATE") @RequestParam(required = false) String visibility,
             @Parameter(description = "页码，0 基") @RequestParam(defaultValue = "0") int page,
             @Parameter(description = "每页条数，最大 100") @RequestParam(defaultValue = "20") int size) {
         var result = documentService.listDocuments(keyword, status, visibility, page, size);
@@ -88,7 +90,7 @@ public class DocumentController {
     }
 
     @Operation(summary = "下载原文档",
-            description = "下载上传时保存的原始文件，按文档可见范围鉴权；文件名取脱敏后的原始标题")
+            description = "下载上传时保存的原始文件，仅文档上传者本人或管理员可下载；文件名取脱敏后的原始标题")
     @GetMapping("/{id}/download")
     public ResponseEntity<Resource> downloadDocument(
             @Parameter(description = "文档 ID") @PathVariable Long id) {

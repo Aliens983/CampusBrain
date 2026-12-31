@@ -23,12 +23,15 @@ CREATE TABLE IF NOT EXISTS document
     metadata    JSON COMMENT 'Custom metadata (author, pages, tags, etc.)',
     error_msg   TEXT COMMENT 'Error message if processing failed',
     owner_id    BIGINT COMMENT 'Document owner user ID',
+    visibility  VARCHAR(16) NOT NULL DEFAULT 'PUBLIC'
+        COMMENT '可见范围：PUBLIC 全员 / STUDENT 仅学生 / TEACHER 仅教师 / PRIVATE 仅上传者本人',
     created_at  DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at  DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     INDEX idx_status (status),
     INDEX idx_created (created_at),
     INDEX idx_file_type (file_type),
-    INDEX idx_owner (owner_id)
+    INDEX idx_owner (owner_id),
+    INDEX idx_document_visibility (visibility)
 ) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4
   COLLATE = utf8mb4_unicode_ci

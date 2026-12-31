@@ -29,7 +29,7 @@ public class DocumentDTO {
     private String status;
     @Schema(description = "分块数量")
     private Integer chunkCount;
-    @Schema(description = "可见范围：PUBLIC / PRIVATE")
+    @Schema(description = "可见范围：PUBLIC 全员 / STUDENT 仅学生 / TEACHER 仅教师 / PRIVATE 仅本人")
     private String visibility;
     @Schema(description = "创建时间")
     private LocalDateTime createdAt;

@@ -13,16 +13,16 @@ import org.springframework.web.multipart.MultipartFile;
  */
 public interface IDocumentApplicationService {
 
-    Long uploadDocument(MultipartFile file);
+    Document uploadDocument(MultipartFile file);
 
     /**
-     * 上传文档并指定可见范围（PUBLIC/PRIVATE，默认 PUBLIC）.
+     * 上传文档并指定可见范围（PUBLIC/STUDENT/TEACHER/PRIVATE）.
      *
      * @param file       上传文件
-     * @param visibility 可见范围，空值按 PUBLIC
-     * @return 文档 ID
+     * @param visibility 可见范围；管理员空值默认 PUBLIC，教师空值强制 PRIVATE，其他角色禁止上传
+     * @return 已保存的文档对象（含文档 ID 与实际生效的可见范围，供调用方直接返回，避免提交后二次查库）
      */
-    Long uploadDocument(MultipartFile file, String visibility);
+    Document uploadDocument(MultipartFile file, String visibility);
 
     Document getDocument(Long id);
 
@@ -40,7 +40,7 @@ public interface IDocumentApplicationService {
     DocumentSummary getDocumentSummary();
 
     /**
-     * 统一分页查询当前登录用户可见的文档（ADMIN 全部，普通用户 PUBLIC + 本人 PRIVATE）.
+     * 统一分页查询当前登录用户有权管理的文档（管理员全部，非管理员仅本人上传的文档）.
      * <p>
      * 支持标题关键词、处理状态（含 PROCESSING 复合态）与可见范围筛选，
      * 条件叠加在授权谓词之上，分页与总数由 SQL 下推.

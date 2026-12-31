@@ -107,7 +107,8 @@ class DocumentRepositoryImplTest {
         ArgumentCaptor<Wrapper<DocumentDO>> wrapperCaptor = ArgumentCaptor.forClass(Wrapper.class);
         verify(documentMapper).selectPage(any(), wrapperCaptor.capture());
         String sql = wrapperCaptor.getValue().getSqlSegment();
-        assertThat(sql).contains("(visibility = #{ew.paramNameValuePairs.MPGENVAL1} OR owner_id = #{ew.paramNameValuePairs.MPGENVAL2})");
+        assertThat(sql).contains("owner_id = #{ew.paramNameValuePairs.MPGENVAL1}");
+        assertThat(sql).doesNotContain(" OR ");
         assertThat(sql).contains("AND visibility =");
     }
 
@@ -133,6 +134,6 @@ class DocumentRepositoryImplTest {
         assertThat(sqls.get(2)).contains("status IN").doesNotContain("status =");
         assertThat(sqls.get(3)).contains("status =").doesNotContain("IN");
         sqls.forEach(sql -> assertThat(sql)
-                .contains("(visibility = #{ew.paramNameValuePairs.MPGENVAL1} OR owner_id = #{ew.paramNameValuePairs.MPGENVAL2})"));
+                .contains("owner_id = #{ew.paramNameValuePairs.MPGENVAL1}"));
     }
 }

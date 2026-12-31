@@ -58,10 +58,10 @@ public class SecurityConfig {
                                 "/actuator/prometheus"
                         ).permitAll()
                         .requestMatchers(HttpMethod.OPTIONS).permitAll()
-                        // 文档上传仅限管理员；删除允许「owner 本人或管理员」，
-                        // 具体归属判定由 DocumentApplicationService 完成
+                        // 文档上传开放给管理员与教师（教师仅限 PRIVATE，由 DocumentApplicationService 强制校验）；
+                        // 删除允许「owner 本人或管理员」
                         .requestMatchers(HttpMethod.POST, "/documents/upload")
-                            .hasAnyRole("ADMIN", "SUPER_ADMIN")
+                            .hasAnyRole("ADMIN", "SUPER_ADMIN", "TEACHER")
                         .anyRequest().authenticated()
                 )
                 .securityContext(sc -> sc.requireExplicitSave(false))

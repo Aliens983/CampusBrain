@@ -115,12 +115,11 @@ public class DocumentRepositoryImpl implements DocumentRepository {
                 .build();
     }
 
-    /** 授权谓词：管理员看全量，普通用户仅限 PUBLIC 或本人 PRIVATE */
+    /** 授权谓词：管理员看全量，非管理员仅看本人上传的文档（教师「我的文档」页） */
     private LambdaQueryWrapper<DocumentDO> authorizationWrapper(Long userId, boolean admin) {
-        LambdaQueryWrapper<DocumentDO> wrapper = new LambdaQueryWrapper<DocumentDO>();
+        LambdaQueryWrapper<DocumentDO> wrapper = new LambdaQueryWrapper<>();
         if (!admin) {
-            wrapper.and(w -> w.eq(DocumentDO::getVisibility, DocumentVisibility.PUBLIC.name())
-                    .or().eq(DocumentDO::getOwnerId, userId));
+            wrapper.eq(DocumentDO::getOwnerId, userId);
         }
         return wrapper;
     }
@@ -257,10 +256,10 @@ public class DocumentRepositoryImpl implements DocumentRepository {
 
     // ========== 工具方法 ==========
 
-    /** 存量行（null/空）按 PUBLIC 处理；非法值 fail-closed 为 PRIVATE，避免脏数据泄露. */
+    /** 解析 visibility 列（NOT NULL）；空值或非法值 fail-closed 为 PRIVATE，避免异常数据扩大可见范围. */
     private DocumentVisibility parseVisibility(String value) {
         if (value == null || value.isBlank()) {
-            return DocumentVisibility.PUBLIC;
+            return DocumentVisibility.PRIVATE;
         }
         DocumentVisibility visibility = DocumentVisibility.parseOrNull(value);
         return visibility == null ? DocumentVisibility.PRIVATE : visibility;

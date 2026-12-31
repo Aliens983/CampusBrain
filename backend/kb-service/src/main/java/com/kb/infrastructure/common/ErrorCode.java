@@ -52,6 +52,8 @@ public enum ErrorCode {
     DOCUMENT_TOO_LARGE(3004, "文件大小超过限制"),
     DOCUMENT_INVALID_VISIBILITY(3005, "文档可见性参数无效"),
     DOCUMENT_INVALID_STATUS(3006, "文档状态参数无效"),
+    DOCUMENT_TEACHER_UPLOAD_ONLY_PRIVATE(3007, "教师上传文档仅支持私有可见范围（仅本人可检索与下载）"),
+    DOCUMENT_UPLOAD_FORBIDDEN(3008, "仅管理员或教师可上传文档"),
 
     // ---- 问答 ----
     QA_LLM_FAILED(4001, "AI 回答生成失败，请稍后重试"),

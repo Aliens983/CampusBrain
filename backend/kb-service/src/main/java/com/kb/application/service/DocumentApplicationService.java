@@ -19,6 +19,7 @@ import com.kb.infrastructure.common.ErrorCode;
 import com.kb.infrastructure.metrics.BusinessMetrics;
 import com.kb.infrastructure.rag.graph.KnowledgeGraphService;
 import com.kb.infrastructure.security.SecurityFrameworkUtils;
+import com.laoliu.auth.policy.RolePolicy;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -105,22 +106,18 @@ public class DocumentApplicationService implements IDocumentApplicationService {
      * MQ 在提交后发送，避免消费者在旧事务未提交时查不到文档行.
      *
      * @param file 上传的 multipart 文件
-     * @return 创建的文档 ID
+     * @return 已保存的文档对象（含 ID 与实际可见范围）
      */
     @Override
     @Transactional
-    public Long uploadDocument(MultipartFile file) {
+    public Document uploadDocument(MultipartFile file) {
         return uploadDocument(file, DocumentVisibility.PUBLIC.name());
     }
 
     @Override
     @Transactional
-    public Long uploadDocument(MultipartFile file, String visibility) {
-        DocumentVisibility documentVisibility = DocumentVisibility.parseOrNull(visibility);
-        if (documentVisibility == null) {
-            throw new BusinessException.DocumentException(
-                    ErrorCode.DOCUMENT_INVALID_VISIBILITY, visibility);
-        }
+    public Document uploadDocument(MultipartFile file, String visibility) {
+        DocumentVisibility documentVisibility = resolveUploadVisibility(visibility);
         String originalFilename = file.getOriginalFilename();
         // 原始文件名仅用于展示标题前脱敏（去 HTML 标签/控制字符/截断），
         // 防止 XSS/显示注入；扩展名解析与安全性校验用端口唯一实现
@@ -171,7 +168,7 @@ public class DocumentApplicationService implements IDocumentApplicationService {
                     documentId, originalFilename, fileType, file.getSize());
 
             metrics.recordDocumentUpload();
-            return documentId;
+            return saved;
         } catch (RuntimeException e) {
             // DB 落库失败（或注册回调等意外）：事务将随异常回滚，主动清理已落盘文件
             log.warn("文档元信息落库失败，补偿删除已上传文件: path={}", localPath, e);
@@ -191,7 +188,7 @@ public class DocumentApplicationService implements IDocumentApplicationService {
     /**
      * 统一分页查询文档：标题关键词、状态与可见范围筛选全部下推 SQL.
      * <p>
-     * 管理员看全量，普通用户仅限 PUBLIC + 本人 PRIVATE；取不到身份时返回空页，
+     * 管理员看全量，非管理员（教师我的文档页）仅返回本人上传的文档；取不到身份时返回空页，
      * 绝不退化成全量可见.
      */
     @Override
@@ -220,6 +217,42 @@ public class DocumentApplicationService implements IDocumentApplicationService {
             return DocumentSummary.builder().build();
         }
         return documentRepository.summary(userId, admin);
+    }
+
+    /**
+     * 解析上传可见范围：管理员默认 PUBLIC 且可选 PUBLIC/STUDENT/TEACHER（兼容 PRIVATE）；
+     * 教师固定仅可上传 PRIVATE（不传 visibility 时自动落为 PRIVATE），显式传非 PRIVATE 直接拒绝.
+     */
+    private DocumentVisibility resolveUploadVisibility(String visibility) {
+        boolean admin = isAdmin();
+        var loginUser = SecurityFrameworkUtils.getLoginUser();
+        boolean teacher = loginUser != null
+                && loginUser.getRole() != null
+                && loginUser.getRole() == RolePolicy.TEACHER.getCode();
+        if (!admin && !teacher) {
+            throw new BusinessException.DocumentException(ErrorCode.DOCUMENT_UPLOAD_FORBIDDEN);
+        }
+        if (teacher) {
+            if (visibility == null || visibility.isBlank()) {
+                return DocumentVisibility.PRIVATE;
+            }
+            DocumentVisibility parsed = DocumentVisibility.parseOrNull(visibility);
+            if (parsed == null) {
+                throw new BusinessException.DocumentException(
+                        ErrorCode.DOCUMENT_INVALID_VISIBILITY, visibility);
+            }
+            if (parsed != DocumentVisibility.PRIVATE) {
+                throw new BusinessException.DocumentException(
+                        ErrorCode.DOCUMENT_TEACHER_UPLOAD_ONLY_PRIVATE);
+            }
+            return DocumentVisibility.PRIVATE;
+        }
+        DocumentVisibility documentVisibility = DocumentVisibility.parseOrNull(visibility);
+        if (documentVisibility == null) {
+            throw new BusinessException.DocumentException(
+                    ErrorCode.DOCUMENT_INVALID_VISIBILITY, visibility);
+        }
+        return documentVisibility;
     }
 
     /** 解析状态筛选参数：PROCESSING 映射为全部中间态，空值表示不限 */
@@ -448,15 +481,13 @@ public class DocumentApplicationService implements IDocumentApplicationService {
     }
 
     /**
-     * 获取并校验文档可读性：PUBLIC 文档所有登录用户可读；
-     * PRIVATE 文档仅 owner 本人可读，否则视为不存在（避免枚举）.
+     * 获取并校验文档可读/可下载性：仅文档 owner 本人或 ADMIN 可读，否则视为不存在（避免枚举）.
      */
     private Document getOwnedDocument(Long id) {
         Document doc = documentRepository.findById(id)
                 .orElseThrow(() -> new BusinessException.DocumentException(
                         ErrorCode.DOCUMENT_NOT_FOUND, "id=" + id));
-        boolean publicDocument = doc.getVisibility() == DocumentVisibility.PUBLIC;
-        if (!publicDocument && !isAdmin() && !isOwner(doc, SecurityFrameworkUtils.getLoginUserId())) {
+        if (!isAdmin() && !isOwner(doc, SecurityFrameworkUtils.getLoginUserId())) {
             throw new BusinessException.DocumentException(
                     ErrorCode.DOCUMENT_NOT_FOUND, "id=" + id);
         }
