@@ -104,9 +104,11 @@ public class QaController {
             @Parameter(description = "会话 ID，不传则自动生成新会话") @RequestParam(required = false, defaultValue = "") String sessionId,
             @Parameter(description = "本轮请求 ID，用于在途幂等去重") @RequestParam(required = false) String requestId) {
 
-        // 在 Servlet 线程内解析身份与 traceId：SSE 的 Flux 会在异步线程执行，
-        // 不能依赖 SecurityContext / MDC 的线程继承
+        // 在 Servlet 线程内解析身份（用户 ID + 角色）与 traceId：SSE 的 Flux 会在异步线程执行，
+        // 不能依赖 SecurityContext / MDC 的线程继承，角色同样须显式透传
         Long userId = SecurityFrameworkUtils.getLoginUserId();
+        var loginUser = SecurityFrameworkUtils.getLoginUser();
+        Integer role = loginUser != null ? loginUser.getRole() : null;
         String traceId = MDC.get(TraceIdFilter.MDC_KEY);
 
         // 在途幂等闸：EventSource 遇到传输错误会自动用同一 URL 重发，同一轮问答
@@ -138,7 +140,7 @@ public class QaController {
                 MDC.put(TraceIdFilter.MDC_KEY, traceId);
             }
             try {
-                qaService.askStreaming(query, sessionId, userId, cancellationToken,
+                qaService.askStreaming(query, sessionId, userId, role, cancellationToken,
                         token -> {
                             // 回答 token 用默认 message 事件
                             if (!sink.isCancelled()) {

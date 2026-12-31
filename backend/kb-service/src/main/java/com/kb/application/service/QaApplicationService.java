@@ -105,7 +105,7 @@ public class QaApplicationService implements IQaApplicationService {
                                 Consumer<Long> onMessageId,
                                 Consumer<AssistantEvent> onEvent) {
         // 本重载不带 CancellationToken，调用方拿不到断连取消能力
-        // （走它仅用于无取消需求的场景/测试；生产 SSE 入口 QaController 直用 8 参含 token 版）.
+        // （走它仅用于无取消需求的场景/测试；生产 SSE 入口 QaController 直用 9 参显式角色版）.
         return askStreaming(query, sessionId, currentUserId, CancellationToken.none(),
                 onToken, onCitations, onMessageId, onEvent);
     }
@@ -117,9 +117,24 @@ public class QaApplicationService implements IQaApplicationService {
                                 Consumer<List<Conversation.CitationRef>> onCitations,
                                 Consumer<Long> onMessageId,
                                 Consumer<AssistantEvent> onEvent) {
+        // 旧签名兼容重载：在当前调用线程立即解析角色后委托给显式角色主实现
+        return askStreaming(query, sessionId, currentUserId, currentRoleCode(), cancellationToken,
+                onToken, onCitations, onMessageId, onEvent);
+    }
+
+    @Override
+    public String askStreaming(String query, String sessionId, Long currentUserId, Integer currentRole,
+                                CancellationToken cancellationToken,
+                                Consumer<String> onToken,
+                                Consumer<List<Conversation.CitationRef>> onCitations,
+                                Consumer<Long> onMessageId,
+                                Consumer<AssistantEvent> onEvent) {
         long startTime = System.currentTimeMillis();
         String sid = ensureSessionId(sessionId);
         Long userId = currentUserId != null ? currentUserId : SecurityFrameworkUtils.getLoginUserId();
+        // 角色完全由调用方在请求线程解析后显式传入：池线程不读 SecurityContext，
+        // 避免角色丢失退化为学生档而召回越权文档（role=null 在检索层仅放行 PUBLIC）
+        Integer role = currentRole;
 
         // 累积本次已生成的回答：客户端中途断连时用于尽力落库已生成部分，
         // 同时所有下游回调统一走 tokenCollector（回调本身可感知 sink 已取消）.
@@ -166,7 +181,7 @@ public class QaApplicationService implements IQaApplicationService {
             }
 
             // ---- 步骤 2: 混合检索 + 重排（SSE 链路走图谱增强检索）----
-            List<RetrievalResult> reranked = pipeline.retrieveAndRerank(rewritten, true, userId);
+            List<RetrievalResult> reranked = pipeline.retrieveAndRerank(rewritten, true, userId, role);
 
             // ---- 步骤 3: 保存用户消息 ----
             conversationRepository.save(sid, "user", query, userId);
@@ -235,6 +250,7 @@ public class QaApplicationService implements IQaApplicationService {
         long startTime = System.currentTimeMillis();
         String sid = ensureSessionId(sessionId);
         Long userId = SecurityFrameworkUtils.getLoginUserId();
+        Integer role = currentRoleCode();
         ChatSession session = chatSessionRepository.loadForUser(sid, userId);
 
         try {
@@ -262,7 +278,7 @@ public class QaApplicationService implements IQaApplicationService {
             }
 
             // 同步路径走关键词检索（非图谱增强）
-            List<RetrievalResult> reranked = pipeline.retrieveAndRerank(rewritten, false, userId);
+            List<RetrievalResult> reranked = pipeline.retrieveAndRerank(rewritten, false, userId, role);
 
             conversationRepository.save(sid, "user", query, userId);
             String answer = pipeline.generate(rewritten, reranked, history, session, null,
@@ -528,5 +544,10 @@ public class QaApplicationService implements IQaApplicationService {
     private String ensureSessionId(String sessionId) {
         return (sessionId != null && !sessionId.isEmpty())
                 ? sessionId : UUID.randomUUID().toString();
+    }
+    /** 请求线程内读取当前角色 code（JWT/网关透传），供检索层显式过滤使用 */
+    private Integer currentRoleCode() {
+        var loginUser = SecurityFrameworkUtils.getLoginUser();
+        return loginUser != null ? loginUser.getRole() : null;
     }
 }

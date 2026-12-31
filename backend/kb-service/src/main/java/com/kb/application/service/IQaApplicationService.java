@@ -38,6 +38,20 @@ public interface IQaApplicationService {
                         Consumer<AssistantEvent> onEvent);
 
     /**
+     * 流式问答（显式角色透传版）：SSE 在 boundedElastic 池线程执行，SecurityContext 不跨线程继承，
+     * 调用方须在 Servlet 请求线程解析好 {@code userId} 与 {@code role} 后一并传入.
+     *
+     * @param userId 当前登录用户 ID；传 null 时仅在当前线程兜底解析
+     * @param role   当前登录角色 code（原样透传给检索与缓存隔离，不再在线程池内读取 SecurityContext）
+     */
+    String askStreaming(String query, String sessionId, Long userId, Integer role,
+                        CancellationToken cancellationToken,
+                        Consumer<String> onToken,
+                        Consumer<List<Conversation.CitationRef>> onCitations,
+                        Consumer<Long> onMessageId,
+                        Consumer<AssistantEvent> onEvent);
+
+    /**
      * 流式问答（带结构化事件回调，用户身份由服务内部解析）
      *
      * @param onEvent 用于向前端推送槽位更新、待确认预约草稿、预约动作结果

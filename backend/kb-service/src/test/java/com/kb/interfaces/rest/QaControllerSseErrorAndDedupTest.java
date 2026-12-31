@@ -50,7 +50,7 @@ class QaControllerSseErrorAndDedupTest {
     @SuppressWarnings("unchecked")
     void shouldEmitTerminalErrorEventInsteadOfTransportError() {
         when(limiter.tryAcquire()).thenReturn(true);
-        when(qaService.askStreaming(anyString(), anyString(), any(), any(CancellationToken.class),
+        when(qaService.askStreaming(anyString(), anyString(), any(), any(), any(CancellationToken.class),
                 any(Consumer.class), any(Consumer.class), any(Consumer.class), any(Consumer.class)))
                 .thenThrow(new RuntimeException("LLM 供应商 500"));
         QaController controller = new QaController(qaService, new ObjectMapper(), limiter, redisTemplate);
@@ -81,7 +81,7 @@ class QaControllerSseErrorAndDedupTest {
                 .isInstanceOf(ResponseStatusException.class)
                 .hasMessageContaining("409");
         verify(qaService, never()).askStreaming(
-                anyString(), anyString(), any(), any(), any(), any(), any(), any());
+                anyString(), anyString(), any(), any(), any(), any(), any(), any(), any());
         verify(limiter, never()).tryAcquire();
         verify(limiter, never()).release();
     }
@@ -94,10 +94,10 @@ class QaControllerSseErrorAndDedupTest {
         lenient().when(valueOperations.setIfAbsent(anyString(), anyString(), any(Duration.class)))
                 .thenThrow(new RedisConnectionFailureException("redis down"));
         when(limiter.tryAcquire()).thenReturn(true);
-        when(qaService.askStreaming(anyString(), anyString(), any(), any(CancellationToken.class),
+        when(qaService.askStreaming(anyString(), anyString(), any(), any(), any(CancellationToken.class),
                 any(Consumer.class), any(Consumer.class), any(Consumer.class), any(Consumer.class)))
                 .thenAnswer(inv -> {
-                    Consumer<String> onToken = inv.getArgument(4);
+                    Consumer<String> onToken = inv.getArgument(5);
                     onToken.accept("答案");
                     return "答案";
                 });
