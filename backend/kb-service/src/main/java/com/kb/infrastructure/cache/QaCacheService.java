@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import java.time.Duration;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -74,13 +75,13 @@ public class QaCacheService {
      * Redis 故障时本次写入整体失败，不残留 L1 中"新写失败后继续读旧值"的脏读.
      */
     public void cacheAnswer(String query, String answer,
-                             List<Conversation.CitationRef> citations, Long ownerId) {
+                             List<Conversation.CitationRef> citations, Long ownerId, Integer role) {
         if (!cacheEnabled) {
             return;
         }
-        // 把生成者写进条目，读侧据此判定可见性（null = 来自共享文档）
-        QaCacheEntry entry = new QaCacheEntry(answer, citations, System.currentTimeMillis(), ownerId);
-        String key = keyBuilder.qaCacheKey(query);
+        // 把生成者归属与角色写进条目，读侧据此做归属 + 角色双重判定
+        QaCacheEntry entry = new QaCacheEntry(answer, citations, System.currentTimeMillis(), ownerId, role);
+        String key = keyBuilder.qaCacheKey(query, role);
 
         try {
             stringRedisTemplate.opsForValue().set(key,
@@ -98,19 +99,19 @@ public class QaCacheService {
      *
      * @param query  问题文本
      * @param userId 当前用户，用于归属判定（null = 只能命中全局共享条目）
+     * @param role   当前角色 code，必须与缓存条目角色一致才命中（null = 匿名/角色缺失档）
      */
-    public Optional<QaCacheEntry> getCachedAnswer(String query, Long userId) {
+    public Optional<QaCacheEntry> getCachedAnswer(String query, Long userId, Integer role) {
         if (!cacheEnabled) {
             return Optional.empty();
         }
-        String key = keyBuilder.qaCacheKey(query);
+        String key = keyBuilder.qaCacheKey(query, role);
 
         QaCacheEntry local = localCache.getIfPresent(key);
         if (local != null) {
-            // 本地 Caffeine 也按纯 query 共享，必须同样做归属过滤，
-            // 否则修复（私有文档可被召回）后，私有答案会经 L1 直接泄给他人.
-            if (!isVisibleTo(local, userId)) {
-                log.debug("L1 cache hit but owner mismatch, treated as miss");
+            // 本地 Caffeine 虽按 role 分键，仍做归属 + 角色二次校验防止脏读
+            if (!isVisibleTo(local, userId, role)) {
+                log.debug("L1 cache hit but owner/role mismatch, treated as miss");
                 return Optional.empty();
             }
             log.debug("L1 cache hit");
@@ -121,8 +122,8 @@ public class QaCacheService {
             String json = stringRedisTemplate.opsForValue().get(key);
             if (json != null) {
                 QaCacheEntry entry = objectMapper.readValue(json, QaCacheEntry.class);
-                if (!isVisibleTo(entry, userId)) {
-                    log.debug("L2 cache hit but owner mismatch, treated as miss");
+                if (!isVisibleTo(entry, userId, role)) {
+                    log.debug("L2 cache hit but owner/role mismatch, treated as miss");
                     return Optional.empty();
                 }
                 localCache.put(key, entry);
@@ -150,19 +151,22 @@ public class QaCacheService {
      * 缓存实体
      *
      * @param ownerId 生成者；null 表示条目来自全局共享文档，任何人可命中
+     * @param role    生成时角色 code（匿名/未指定角色为 null）
      */
     public record QaCacheEntry(String answer,
                                List<Conversation.CitationRef> citations,
                                long cachedAt,
-                               Long ownerId) {}
+                               Long ownerId,
+                               Integer role) {}
 
     /**
-     * 缓存条目是否对当前用户可见：无主（共享）条目人人可见，有主条目仅本人可见.
-     * 与语义缓存的归属口径保持一致.
+     * 缓存条目是否对当前用户可见：无主（共享）条目人人可见，有主条目仅本人可见，
+     * 且条目角色必须与当前角色一致.
      */
-    private boolean isVisibleTo(QaCacheEntry entry, Long userId) {
+    private boolean isVisibleTo(QaCacheEntry entry, Long userId, Integer role) {
         Long owner = entry.ownerId();
-        return owner == null || owner.equals(userId);
+        boolean ownerMatch = owner == null || owner.equals(userId);
+        return ownerMatch && Objects.equals(entry.role(), role);
     }
 
     /**

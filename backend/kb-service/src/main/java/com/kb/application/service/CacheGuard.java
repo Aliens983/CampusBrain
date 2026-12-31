@@ -55,7 +55,8 @@ public class CacheGuard {
      *
      * @return 缓存命中时的完整答案；未命中返回 null（调用方继续走检索 + LLM）
      */
-    public String answerFromCache(String originalQuery, String rewrittenQuery, String sid, Long userId,
+    public String answerFromCache(String originalQuery, String rewrittenQuery, String sid,
+                                  Long userId, Integer role,
                                   Consumer<String> onToken,
                                   Consumer<List<Conversation.CitationRef>> onCitations,
                                   Consumer<Long> onMessageId,
@@ -63,16 +64,15 @@ public class CacheGuard {
         List<Conversation.CitationRef> citations = List.of();
         String answer = null;
 
-        // 精确缓存同样按归属过滤（此前只有语义缓存带 userId）
-        var exact = qaCacheService.getCachedAnswer(rewrittenQuery, userId);
+        // 精确缓存按归属 + 角色双重过滤，避免跨角色命中 STUDENT/TEACHER 限定档答案
+        var exact = qaCacheService.getCachedAnswer(rewrittenQuery, userId, role);
         if (exact.isPresent()) {
             answer = exact.get().answer();
             citations = exact.get().citations() == null ? List.of() : exact.get().citations();
         } else {
-            // 语义缓存按归属过滤——仅本人或全局共享条目可命中，
-            // 避免 A 的私有文档答案被 B 语义命中（与归属语义联动）
+            // 语义缓存按归属 + 角色双重过滤——仅同角色且本人或全局共享条目可命中
             SemanticCacheService.SemanticCacheHit semantic =
-                    semanticCacheService.lookup(rewrittenQuery, userId);
+                    semanticCacheService.lookup(rewrittenQuery, userId, role);
             if (semantic != null) {
                 answer = semantic.answer();
                 citations = semantic.citations() == null ? List.of() : semantic.citations();
@@ -107,17 +107,18 @@ public class CacheGuard {
      * 两者都存引用快照，且都受 kb.cache.enabled 开关控制.
      *
      * @param ownerId 生成者（语义缓存落归属维度，null=未登录走全局共享）
+     * @param role    生成时角色 code（精确与语义缓存均按角色隔离）
      */
     public void populateKnowledgeCache(String rewrittenQuery, String answer,
-                                       List<Conversation.CitationRef> citations, Long ownerId) {
+                                       List<Conversation.CitationRef> citations, Long ownerId, Integer role) {
         // 拒答/「暂未查到规定」类回答绝不写入精确缓存或语义缓存，防止后续问题反复命中坏答案
         if (NoAnswerMarkers.looksLikeNoAnswer(answer)) {
             log.debug("跳过问答缓存写入（回答含资料不足/拒答标记）");
             return;
         }
         try {
-            qaCacheService.cacheAnswer(rewrittenQuery, answer, citations, ownerId);
-            semanticCacheService.store(rewrittenQuery, answer, citations, ownerId);
+            qaCacheService.cacheAnswer(rewrittenQuery, answer, citations, ownerId, role);
+            semanticCacheService.store(rewrittenQuery, answer, citations, ownerId, role);
         } catch (Exception e) {
             // 缓存写入失败绝不影响主链路回答
             log.debug("问答缓存写入失败: {}", e.getMessage());

@@ -38,21 +38,23 @@ class CacheGuardTest {
     void skipsCachingHonestNotFoundAnswer() {
         newGuard().populateKnowledgeCache("食堂三楼几点关门",
                 "知识库现有资料中暂未查到这项规定。建议尝试关键词：「食堂营业时间」。",
-                List.of(), 2L);
+                List.of(), 2L, 0);
 
-        verify(qaCacheService, never()).cacheAnswer(anyString(), anyString(), anyList(), any());
-        verify(semanticCacheService, never()).store(anyString(), anyString(), anyList(), any());
+        verify(qaCacheService, never()).cacheAnswer(anyString(), anyString(), anyList(), any(), any());
+        verify(semanticCacheService, never()).store(anyString(), anyString(), anyList(), any(), any());
     }
 
     @Test
-    @DisplayName("正常基于资料的回答正常写入两级缓存")
+    @DisplayName("正常基于资料的回答正常写入两级缓存并携带角色维度")
     void cachesNormalKnowledgeAnswer() {
         String answer = "最低毕业学分为166学分 [培养方案 2023版.pdf]";
-        newGuard().populateKnowledgeCache("毕业学分", answer, List.of(), 2L);
+        newGuard().populateKnowledgeCache("毕业学分", answer, List.of(), 2L, 3);
 
         verify(qaCacheService).cacheAnswer(org.mockito.ArgumentMatchers.eq("毕业学分"),
-                org.mockito.ArgumentMatchers.eq(answer), anyList(), org.mockito.ArgumentMatchers.eq(2L));
+                org.mockito.ArgumentMatchers.eq(answer), anyList(),
+                org.mockito.ArgumentMatchers.eq(2L), org.mockito.ArgumentMatchers.eq(3));
         verify(semanticCacheService).store(org.mockito.ArgumentMatchers.eq("毕业学分"),
-                org.mockito.ArgumentMatchers.eq(answer), anyList(), org.mockito.ArgumentMatchers.eq(2L));
+                org.mockito.ArgumentMatchers.eq(answer), anyList(),
+                org.mockito.ArgumentMatchers.eq(2L), org.mockito.ArgumentMatchers.eq(3));
     }
 }

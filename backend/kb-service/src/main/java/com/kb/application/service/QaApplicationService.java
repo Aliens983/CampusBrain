@@ -174,7 +174,7 @@ public class QaApplicationService implements IQaApplicationService {
             // ---- 步骤 1.5: 纯知识类问题先查问答缓存 ----
             // 预约实时类（命中预约意图或会话已带槽位）一律不查不写，避免余量/档期过期；
             // 精确缓存未命中再查语义缓存（相似度阈值 0.95）.
-            String cached = tryServeFromCache(query, rewritten, sid, userId, session,
+            String cached = tryServeFromCache(query, rewritten, sid, userId, role, session,
                     tokenCollector, onCitations, onMessageId, startTime);
             if (cached != null) {
                 return cached;
@@ -195,7 +195,7 @@ public class QaApplicationService implements IQaApplicationService {
             }
 
             // 本地资料命中的知识类回答写缓存（精确 + 语义），预约/兜底类不写
-            populateKnowledgeCacheIfApplicable(rewritten, session, reranked, fullAnswer, userId);
+            populateKnowledgeCacheIfApplicable(rewritten, session, reranked, fullAnswer, userId, role);
 
             // ---- 步骤 5: 回读会话（工具可能更新了槽位与待确认草稿）+ 引用落库 + 回调 + 指标 ----
             return persistAndNotify(sid, userId, fullAnswer, reranked, session,
@@ -271,7 +271,7 @@ public class QaApplicationService implements IQaApplicationService {
             List<LlmService.ChatMessage> history = outcome.history();
 
             // 纯知识类问题先查缓存（同步路径无 token 回调）
-            String cached = tryServeFromCache(query, rewritten, sid, userId, session,
+            String cached = tryServeFromCache(query, rewritten, sid, userId, role, session,
                     null, null, null, startTime);
             if (cached != null) {
                 return cached;
@@ -284,7 +284,7 @@ public class QaApplicationService implements IQaApplicationService {
             String answer = pipeline.generate(rewritten, reranked, history, session, null,
                     CancellationToken.none());
 
-            populateKnowledgeCacheIfApplicable(rewritten, session, reranked, answer, userId);
+            populateKnowledgeCacheIfApplicable(rewritten, session, reranked, answer, userId, role);
 
             return persistAndNotify(sid, userId, answer, reranked, session,
                     null, null, null, startTime);
@@ -454,7 +454,8 @@ public class QaApplicationService implements IQaApplicationService {
      * 命中返回缓存答案；未命中返回 null 并记录 miss 指标.预约实时类由
      * isKnowledgeOnlyQuery 排除（命中预约意图或会话已带槽位一律不查不写）.
      */
-    private String tryServeFromCache(String query, String rewritten, String sid, Long userId, ChatSession session,
+    private String tryServeFromCache(String query, String rewritten, String sid, Long userId, Integer role,
+                                     ChatSession session,
                                      Consumer<String> tokenCollector,
                                      Consumer<List<Conversation.CitationRef>> onCitations,
                                      Consumer<Long> onMessageId,
@@ -462,7 +463,7 @@ public class QaApplicationService implements IQaApplicationService {
         if (!cacheGuard.isKnowledgeOnlyQuery(rewritten, session)) {
             return null;
         }
-        String cached = cacheGuard.answerFromCache(query, rewritten, sid, userId,
+        String cached = cacheGuard.answerFromCache(query, rewritten, sid, userId, role,
                 tokenCollector, onCitations, onMessageId, startTime);
         if (cached != null) {
             return cached;
@@ -476,10 +477,10 @@ public class QaApplicationService implements IQaApplicationService {
      */
     private void populateKnowledgeCacheIfApplicable(String rewritten, ChatSession session,
                                                     List<RetrievalResult> reranked, String answer,
-                                                    Long userId) {
+                                                    Long userId, Integer role) {
         if (cacheGuard.isKnowledgeOnlyQuery(rewritten, session) && reranked != null && !reranked.isEmpty()
                 && answer != null && !answer.isBlank()) {
-            cacheGuard.populateKnowledgeCache(rewritten, answer, pipeline.buildCitations(reranked), userId);
+            cacheGuard.populateKnowledgeCache(rewritten, answer, pipeline.buildCitations(reranked), userId, role);
         }
     }
 

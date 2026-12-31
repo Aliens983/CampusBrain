@@ -36,10 +36,10 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.*;
 
 /**
  * 问答缓存读写策略测试.
@@ -101,9 +101,9 @@ class QaKnowledgeCacheTest {
         stubEmptySession();
         stubRewrite(QUERY);
         List<Conversation.CitationRef> citations = List.of();
-        when(qaCacheService.getCachedAnswer(QUERY, null))
-                // ownerId=null → 全局共享条目，任何用户都可命中
-                .thenReturn(Optional.of(new QaCacheService.QaCacheEntry("缓存的答案", citations, 1L, null)));
+        when(qaCacheService.getCachedAnswer(QUERY, null, null))
+                // ownerId=null → 全局共享条目，同角色可命中
+                .thenReturn(Optional.of(new QaCacheService.QaCacheEntry("缓存的答案", citations, 1L, null, null)));
         when(conversationRepository.saveWithReferences(
                 anyString(), anyString(), eq("缓存的答案"), any(), any())).thenReturn(99L);
 
@@ -116,7 +116,7 @@ class QaKnowledgeCacheTest {
         assertThat(messageId[0]).isEqualTo(99L);
         verify(graphRetriever, never()).retrieve(anyString(), any());
         verify(rerankerService, never()).rerank(anyString(), anyList());
-        verify(semanticCacheService, never()).lookup(anyString(), any());
+        verify(semanticCacheService, never()).lookup(anyString(), any(), any());
         verify(llmService, never()).generateAnswer(anyString(), anyList(), anyList());
         verify(metrics).recordCacheHit();
         verify(metrics, never()).recordCacheMiss();
@@ -127,8 +127,8 @@ class QaKnowledgeCacheTest {
     void semanticCacheHit_skipsRetrieval() {
         stubEmptySession();
         stubRewrite(QUERY);
-        when(qaCacheService.getCachedAnswer(QUERY, null)).thenReturn(Optional.empty());
-        when(semanticCacheService.lookup(eq(QUERY), any()))
+        when(qaCacheService.getCachedAnswer(QUERY, null, null)).thenReturn(Optional.empty());
+        when(semanticCacheService.lookup(eq(QUERY), isNull(), isNull()))
                 .thenReturn(new SemanticCacheService.SemanticCacheHit("语义相似问题的答案", List.of()));
         when(conversationRepository.saveWithReferences(
                 anyString(), anyString(), anyString(), any(), any())).thenReturn(1L);
@@ -145,8 +145,8 @@ class QaKnowledgeCacheTest {
     void cacheMiss_runsRagAndPopulatesCache() {
         stubEmptySession();
         stubRewrite(QUERY);
-        when(qaCacheService.getCachedAnswer(QUERY, null)).thenReturn(Optional.empty());
-        when(semanticCacheService.lookup(eq(QUERY), any())).thenReturn(null);
+        when(qaCacheService.getCachedAnswer(QUERY, null, null)).thenReturn(Optional.empty());
+        when(semanticCacheService.lookup(eq(QUERY), isNull(), isNull())).thenReturn(null);
         RetrievalResult doc = RetrievalResult.builder()
                 .chunkId("c1").documentId("d1").documentTitle("向量检索")
                 .content("...").chunkIndex(0).score(0.9).source("keyword").build();
@@ -165,8 +165,8 @@ class QaKnowledgeCacheTest {
         String answer = service.askStreaming(QUERY, "s1", t -> {}, c -> {}, id -> {});
 
         assertThat(answer).isEqualTo("新鲜 RAG 答案");
-        verify(qaCacheService).cacheAnswer(eq(QUERY), eq("新鲜 RAG 答案"), anyList(), any());
-        verify(semanticCacheService).store(eq(QUERY), eq("新鲜 RAG 答案"), anyList(), any());
+        verify(qaCacheService).cacheAnswer(eq(QUERY), eq("新鲜 RAG 答案"), anyList(), isNull(), isNull());
+        verify(semanticCacheService).store(eq(QUERY), eq("新鲜 RAG 答案"), anyList(), isNull(), isNull());
         verify(metrics).recordCacheMiss();
     }
 
@@ -189,10 +189,10 @@ class QaKnowledgeCacheTest {
 
         service.askStreaming(query, "s1", t -> {}, c -> {}, id -> {});
 
-        verify(qaCacheService, never()).getCachedAnswer(anyString(), any());
-        verify(semanticCacheService, never()).lookup(anyString(), any());
-        verify(qaCacheService, never()).cacheAnswer(anyString(), anyString(), anyList(), any());
-        verify(semanticCacheService, never()).store(anyString(), anyString(), anyList(), any());
+        verify(qaCacheService, never()).getCachedAnswer(anyString(), any(), any());
+        verify(semanticCacheService, never()).lookup(anyString(), any(), any());
+        verify(qaCacheService, never()).cacheAnswer(anyString(), anyString(), anyList(), any(), any());
+        verify(semanticCacheService, never()).store(anyString(), anyString(), anyList(), any(), any());
     }
 
     @Test
@@ -218,7 +218,41 @@ class QaKnowledgeCacheTest {
 
         service.askStreaming(QUERY, "s1", t -> {}, c -> {}, id -> {});
 
-        verify(qaCacheService, never()).getCachedAnswer(anyString(), any());
-        verify(semanticCacheService, never()).lookup(anyString(), any());
+        verify(qaCacheService, never()).getCachedAnswer(anyString(), any(), any());
+        verify(semanticCacheService, never()).lookup(anyString(), any(), any());
+    }
+
+    @Test
+    @DisplayName("显式角色透传：9 参 askStreaming 在无 SecurityContext 线程也按传入 role 检索、查缓存与写缓存")
+    void explicitRolePropagatesToRetrievalAndCacheWithoutSecurityContext() {
+        org.springframework.security.core.context.SecurityContextHolder.clearContext();
+        stubEmptySession();
+        stubRewrite(QUERY);
+        when(qaCacheService.getCachedAnswer(QUERY, 20L, 3)).thenReturn(Optional.empty());
+        when(semanticCacheService.lookup(eq(QUERY), eq(20L), eq(3))).thenReturn(null);
+        RetrievalResult teacherDoc = RetrievalResult.builder()
+                .chunkId("c-t1").documentId("dt1").documentTitle("教师教学规范")
+                .content("...").chunkIndex(0).score(0.95).source("keyword").build();
+        when(graphRetriever.retrieve(eq(QUERY), eq(20L), eq(3))).thenReturn(List.of(teacherDoc));
+        when(rerankerService.rerank(QUERY, List.of(teacherDoc))).thenReturn(List.of(teacherDoc));
+        when(llmService.generateAnswerStreaming(
+                anyString(), anyList(), anyList(), any(), any())).thenAnswer(inv -> {
+            Consumer<String> tokenConsumer = inv.getArgument(3);
+            tokenConsumer.accept("教师专属答案");
+            return "教师专属答案";
+        });
+        when(conversationRepository.saveWithReferences(
+                anyString(), anyString(), anyString(), any(), any())).thenReturn(1L);
+
+        String answer = service.askStreaming(QUERY, "s-role", 20L, 3,
+                com.kb.domain.rag.CancellationToken.none(),
+                t -> {}, c -> {}, id -> {}, e -> {});
+
+        assertThat(answer).isEqualTo("教师专属答案");
+        verify(qaCacheService).getCachedAnswer(QUERY, 20L, 3);
+        verify(semanticCacheService).lookup(QUERY, 20L, 3);
+        verify(graphRetriever).retrieve(QUERY, 20L, 3);
+        verify(qaCacheService).cacheAnswer(eq(QUERY), eq("教师专属答案"), anyList(), eq(20L), eq(3));
+        verify(semanticCacheService).store(eq(QUERY), eq("教师专属答案"), anyList(), eq(20L), eq(3));
     }
 }

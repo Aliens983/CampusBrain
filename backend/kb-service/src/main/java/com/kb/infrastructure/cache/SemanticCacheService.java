@@ -50,8 +50,8 @@ import static io.qdrant.client.WithPayloadSelectorFactory.enable;
  * 现改为：
  * <ul>
  *   <li>独立 Qdrant collection，HNSW top1 检索，一次 gRPC 往返完成相似度匹配；</li>
- *   <li>点位 ID 由问题经 SHA-256 预哈希后派生（底层的 {@code UUID.nameUUIDFromBytes}
- *       实为 <b>MD5（128 位）</b>），同问题幂等覆盖、碰撞概率可忽略；</li>
+ *   <li>点位 ID 由「问题 + 归属 + 角色」经 SHA-256 预哈希后派生（底层的 {@code UUID.nameUUIDFromBytes}
+ *       实为 <b>MD5（128 位）</b>），同问题同归属同角色幂等覆盖、跨角色/跨归属不互相覆盖；</li>
  *   <li>答案与引用快照一起存 payload，语义命中也能带引用（与精确缓存行为一致）；</li>
  *   <li>payload 带 cached_at，检索过滤 + 应用层双重 TTL 判定，过期点懒删除.</li>
  * </ul>
@@ -80,6 +80,12 @@ public class SemanticCacheService {
      * </ul>
      */
     private static final String FIELD_OWNER_ID = "owner_id";
+    /**
+     * 角色维度：写入生成时的角色 code，检索时强制精确匹配当前角色.
+     * role 为 null 时落固定哨兵值 -1（合法角色 code 均 ≥ 0），保证匿名角色档也能精确区分.
+     */
+    private static final String FIELD_ROLE = "role";
+    private static final long NULL_ROLE_SENTINEL = -1L;
     /** 过期清理时的时间余量（毫秒），避免边界点的缓存刚写入即被清扫 */
     private static final long CLEANUP_TTL_MARGIN_MS = 3600_000L;
 
@@ -131,9 +137,10 @@ public class SemanticCacheService {
      *
      * @param question 改写后的用户问题
      * @param userId   当前登录用户（归属过滤；null=未登录，仅可见全局共享条目）
-     * @return top1 相似度 ≥ 阈值、未过期且对当前用户可见的缓存；未命中/任何异常均返回 null（降级走正常 RAG）
+     * @param role     当前角色 code（强制匹配缓存写入时的角色；null 匹配哨兵值）
+     * @return top1 相似度 ≥ 阈值、未过期、角色一致且对当前用户可见的缓存；未命中/任何异常均返回 null（降级走正常 RAG）
      */
-    public SemanticCacheHit lookup(String question, Long userId) {
+    public SemanticCacheHit lookup(String question, Long userId, Integer role) {
         if (!cacheEnabled || question == null || question.isBlank()) {
             return null;
         }
@@ -157,6 +164,13 @@ public class SemanticCacheService {
                                     .build())
                             .build());
             visibleFilter.addMust(ownerVisibilityCondition(userId));
+            visibleFilter.addMust(Condition.newBuilder()
+                    .setField(FieldCondition.newBuilder()
+                            .setKey(FIELD_ROLE)
+                            .setMatch(Match.newBuilder()
+                                    .setInteger(role == null ? NULL_ROLE_SENTINEL : role.longValue()))
+                            .build())
+                    .build());
 
             List<ScoredPoint> results = qdrantClient.searchAsync(
                     SearchPoints.newBuilder()
@@ -191,11 +205,13 @@ public class SemanticCacheService {
     }
 
     /**
-     * 写入语义缓存（同问题幂等覆盖）.
+     * 写入语义缓存（同问题 + 同归属 + 同角色幂等覆盖）.
      *
      * @param ownerId 生成者用户 ID；null=未登录/服务内生成 → 不落 owner_id，视为全局共享
+     * @param role    生成时角色 code；null 落哨兵值 -1
      */
-    public void store(String question, String answer, List<Conversation.CitationRef> citations, Long ownerId) {
+    public void store(String question, String answer, List<Conversation.CitationRef> citations,
+                      Long ownerId, Integer role) {
         if (!cacheEnabled || question == null || question.isBlank()
                 || answer == null || answer.isBlank()) {
             return;
@@ -208,7 +224,7 @@ public class SemanticCacheService {
         }
         try {
             float[] vec = embeddingService.embed(question);
-            UUID pointId = deterministicPointId(question);
+            UUID pointId = deterministicPointId(question, ownerId, role);
 
             PointStruct.Builder point = PointStruct.newBuilder()
                     .setId(id(pointId))
@@ -216,7 +232,8 @@ public class SemanticCacheService {
                     .putPayload(FIELD_CACHE_TYPE, value(CACHE_TYPE))
                     .putPayload(FIELD_QUESTION, value(question))
                     .putPayload(FIELD_ANSWER, value(answer))
-                    .putPayload(FIELD_CACHED_AT, value(System.currentTimeMillis()));
+                    .putPayload(FIELD_CACHED_AT, value(System.currentTimeMillis()))
+                    .putPayload(FIELD_ROLE, value(role == null ? NULL_ROLE_SENTINEL : role.longValue()));
             if (ownerId != null) {
                 // 仅登录用户写入时记归属；全局共享条目不写该字段，lookup 按 isNull 放行
                 point.putPayload(FIELD_OWNER_ID, value(ownerId));
@@ -338,16 +355,20 @@ public class SemanticCacheService {
     // ==================== 辅助方法 ====================
 
     /**
-     * 由问题内容确定性生成点位 ID.
+     * 由「问题 + 归属 + 角色」确定性生成点位 ID.
      * <p>
-     * 修正注释——{@code UUID.nameUUIDFromBytes} 内部为 <b>MD5（128 位）</b>
-     * 而非 SHA-256（仅用于把问题字节预哈希进 MD5 输入，最终空间仍是 128 位）.
-     * 同一问题恒映射同一 ID（幂等覆盖），不同问题碰撞概率约 2⁻⁶⁴，可忽略.
+     * {@code UUID.nameUUIDFromBytes} 内部为 <b>MD5（128 位）</b>，
+     * 仅用于把预哈希字节转 UUID（最终空间 128 位）.
+     * 同一问题同一归属同一角色恒映射同一 ID（幂等覆盖），
+     * 不同角色/不同归属各自独立点位，避免互相覆盖答案；碰撞概率约 2⁻⁶⁴，可忽略.
      */
-    private UUID deterministicPointId(String question) {
+    private UUID deterministicPointId(String question, Long ownerId, Integer role) {
+        String material = question
+                + "\nowner:" + (ownerId == null ? "shared" : ownerId)
+                + "\nrole:" + (role == null ? "none" : role);
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            return UUID.nameUUIDFromBytes(digest.digest(question.getBytes(StandardCharsets.UTF_8)));
+            return UUID.nameUUIDFromBytes(digest.digest(material.getBytes(StandardCharsets.UTF_8)));
         } catch (Exception e) {
             // SHA-256 是 JDK 必备算法，理论上不会缺失；兜底随机 ID（失去幂等覆盖但不阻断）
             return UUID.randomUUID();

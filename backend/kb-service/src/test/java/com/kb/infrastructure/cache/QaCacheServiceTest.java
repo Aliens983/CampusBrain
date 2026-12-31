@@ -21,6 +21,7 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
@@ -63,26 +64,26 @@ class QaCacheServiceTest {
     @Test
     @DisplayName("写路径只写 L2：缓存写入后不会再预填 L1，L2 miss 时整体未命中")
     void cacheAnswer_writesOnlyRedis_noLocalPriming() {
-        qaCacheService.cacheAnswer("q", "a", List.of(), null);
+        qaCacheService.cacheAnswer("q", "a", List.of(), null, null);
 
         verify(valueOps).set(anyString(), anyString(), any(Duration.class));
         // L2 未命中 → 返回空，证明写入未把 L1 预填（否则会 L1 hit）
         when(valueOps.get(anyString())).thenReturn(null);
-        assertThat(qaCacheService.getCachedAnswer("q", null)).isEmpty();
+        assertThat(qaCacheService.getCachedAnswer("q", null, null)).isEmpty();
     }
 
     @Test
     @DisplayName("L2 命中回填 L1（read-through）：第二次读取只查本地，不再回源 Redis")
     void l2Hit_backfillsL1_secondReadIsLocalOnly() throws Exception {
         String json = objectMapper.writeValueAsString(
-                new QaCacheService.QaCacheEntry("a", List.of(), 1L, null));
+                new QaCacheService.QaCacheEntry("a", List.of(), 1L, null, 0));
         when(valueOps.get(anyString())).thenReturn(json);
 
-        Optional<QaCacheService.QaCacheEntry> first = qaCacheService.getCachedAnswer("q", null);
+        Optional<QaCacheService.QaCacheEntry> first = qaCacheService.getCachedAnswer("q", null, 0);
         assertThat(first).isPresent();
         assertThat(first.get().answer()).isEqualTo("a");
 
-        Optional<QaCacheService.QaCacheEntry> second = qaCacheService.getCachedAnswer("q", null);
+        Optional<QaCacheService.QaCacheEntry> second = qaCacheService.getCachedAnswer("q", null, 0);
         assertThat(second).isPresent();
 
         // 两次读取但 Redis 只回源一次，第二次走 L1
@@ -93,13 +94,13 @@ class QaCacheServiceTest {
     @DisplayName("evictAll 清空 L1 后下次读取重新回源 L2")
     void evictAll_clearsL1_forcesRedisReread() throws Exception {
         String json = objectMapper.writeValueAsString(
-                new QaCacheService.QaCacheEntry("a", List.of(), 1L, null));
+                new QaCacheService.QaCacheEntry("a", List.of(), 1L, null, null));
         when(valueOps.get(anyString())).thenReturn(json);
         when(redisTemplate.scan(any(ScanOptions.class))).thenReturn(mock(Cursor.class));
 
-        qaCacheService.getCachedAnswer("q", null); // 回填 L1（第 1 次回源）
+        qaCacheService.getCachedAnswer("q", null, null); // 回填 L1（第 1 次回源）
         qaCacheService.evictAll();           // 清空 L1
-        qaCacheService.getCachedAnswer("q", null); // L1 已清 → 第 2 次回源
+        qaCacheService.getCachedAnswer("q", null, null); // L1 已清 → 第 2 次回源
 
         verify(valueOps, times(2)).get(anyString());
     }
@@ -109,8 +110,8 @@ class QaCacheServiceTest {
     void disabled_shortCircuitsAllOperations() {
         ReflectionTestUtils.setField(qaCacheService, "cacheEnabled", false);
 
-        qaCacheService.cacheAnswer("q", "a", List.of(), null);
-        assertThat(qaCacheService.getCachedAnswer("q", null)).isEmpty();
+        qaCacheService.cacheAnswer("q", "a", List.of(), null, null);
+        assertThat(qaCacheService.getCachedAnswer("q", null, null)).isEmpty();
         qaCacheService.evictAll();
 
         verify(redisTemplate, never()).opsForValue();
@@ -122,32 +123,32 @@ class QaCacheServiceTest {
     void l2CorruptJson_treatsAsMiss() throws Exception {
         when(valueOps.get(anyString())).thenReturn("{not-json");
 
-        assertThat(qaCacheService.getCachedAnswer("q", null)).isEmpty();
+        assertThat(qaCacheService.getCachedAnswer("q", null, null)).isEmpty();
     }
 
     @Test
     @DisplayName("P1-02：有主条目仅本人可见，他人读取视为未命中（含已回填的 L1）")
     void ownedEntryNotVisibleToOtherUsers() throws Exception {
         String json = objectMapper.writeValueAsString(
-                new QaCacheService.QaCacheEntry("a", List.of(), 1L, 100L));
+                new QaCacheService.QaCacheEntry("a", List.of(), 1L, 100L, 0));
         when(valueOps.get(anyString())).thenReturn(json);
 
         // 本人可见
-        assertThat(qaCacheService.getCachedAnswer("q", 100L)).isPresent();
+        assertThat(qaCacheService.getCachedAnswer("q", 100L, 0)).isPresent();
         // 他人不可见：此时 L1 已被上一次回填，必须同样被归属过滤挡下，
         // 否则修复（私有文档可被召回）后，私有答案会经 L1 泄给其他用户.
-        assertThat(qaCacheService.getCachedAnswer("q", 200L)).isEmpty();
+        assertThat(qaCacheService.getCachedAnswer("q", 200L, 0)).isEmpty();
     }
 
     @Test
-    @DisplayName("P1-02：无主（共享）条目对任何用户可见")
+    @DisplayName("无主（共享）条目对同角色任何用户可见")
     void ownerlessEntryVisibleToEveryone() throws Exception {
         String json = objectMapper.writeValueAsString(
-                new QaCacheService.QaCacheEntry("a", List.of(), 1L, null));
+                new QaCacheService.QaCacheEntry("a", List.of(), 1L, null, 0));
         when(valueOps.get(anyString())).thenReturn(json);
 
-        assertThat(qaCacheService.getCachedAnswer("q", 100L)).isPresent();
-        assertThat(qaCacheService.getCachedAnswer("q", 200L)).isPresent();
+        assertThat(qaCacheService.getCachedAnswer("q", 100L, 0)).isPresent();
+        assertThat(qaCacheService.getCachedAnswer("q", 200L, 0)).isPresent();
     }
 
     @Test
@@ -158,6 +159,42 @@ class QaCacheServiceTest {
 
         // 修复前：只 catch JsonProcessingException，此处异常会穿透到问答兜底文案，
         // 检索与 LLM 根本不会执行.
-        assertThat(qaCacheService.getCachedAnswer("q", 100L)).isEmpty();
+        assertThat(qaCacheService.getCachedAnswer("q", 100L, 0)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("角色纳入缓存 Key：同一问题不同角色写入不同 Redis Key（保持 qa:cache: 前缀供整体淘汰）")
+    void differentRolesUseDifferentCacheKeys() {
+        qaCacheService.cacheAnswer("教学规范", "教师视角答案", List.of(), null, 3);
+        qaCacheService.cacheAnswer("教学规范", "学生视角答案", List.of(), null, 0);
+        qaCacheService.cacheAnswer("教学规范", "匿名答案", List.of(), null, null);
+
+        org.mockito.ArgumentCaptor<String> keyCaptor = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(valueOps, times(3)).set(keyCaptor.capture(), anyString(), any(Duration.class));
+        List<String> keys = keyCaptor.getAllValues();
+        assertThat(keys).hasSize(3).doesNotHaveDuplicates();
+        assertThat(keys).allSatisfy(k -> assertThat(k).startsWith("qa:cache:"));
+        assertThat(keyBuilder.qaCacheKey("教学规范", 3))
+                .isNotEqualTo(keyBuilder.qaCacheKey("教学规范", 0))
+                .isNotEqualTo(keyBuilder.qaCacheKey("教学规范", null));
+    }
+
+    @Test
+    @DisplayName("角色隔离：教师写入的答案不能被同用户切回学生角色命中（含条目 role 二次校验）")
+    void roleMismatchTreatedAsMissEvenWithSameUser() throws Exception {
+        String teacherJson = objectMapper.writeValueAsString(
+                new QaCacheService.QaCacheEntry("教师答案", List.of(), 1L, 100L, 3));
+        // 即使 Redis 返回了条目（例如极端碰撞），条目 role=3 与查询 role=0 不符也判 miss
+        when(valueOps.get(eq(keyBuilder.qaCacheKey("q", 0)))).thenReturn(teacherJson);
+
+        assertThat(qaCacheService.getCachedAnswer("q", 100L, 0)).isEmpty();
+
+        // 反向：学生写入回填 L1 后，查询教师档不命中（键不同）
+        String studentJson = objectMapper.writeValueAsString(
+                new QaCacheService.QaCacheEntry("学生答案", List.of(), 1L, null, 0));
+        when(valueOps.get(keyBuilder.qaCacheKey("q", 0))).thenReturn(studentJson);
+        assertThat(qaCacheService.getCachedAnswer("q", 200L, 0)).isPresent();
+        when(valueOps.get(keyBuilder.qaCacheKey("q", 3))).thenReturn(null);
+        assertThat(qaCacheService.getCachedAnswer("q", 200L, 3)).isEmpty();
     }
 }

@@ -21,10 +21,12 @@ public class CacheKeyBuilder {
     private static final String PREFIX_RATE = "rate:";
 
     /**
-     * 问答缓存 Key
+     * 问答缓存 Key（纳入角色维度，避免学生/教师/管理员互相命中对方角色可见的答案）.
+     * 保持 {@code qa:cache:} 前缀不变，evictAll 的 SCAN 淘汰逻辑不受影响.
      */
-    public String qaCacheKey(String query) {
-        return PREFIX_QA + sha256(query);
+    public String qaCacheKey(String query, Integer role) {
+        String rolePart = role == null ? "none" : String.valueOf(role);
+        return PREFIX_QA + rolePart + ":" + sha256(query);
     }
 
     /**
