@@ -160,7 +160,7 @@ const end = computed({
 .course-range-hint {
   margin: 10px 0 4px;
   font-size: 13px;
-  color: #005bac;
+  color: #075aa6;
   font-weight: 500;
 }
 </style>

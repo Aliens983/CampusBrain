@@ -189,7 +189,7 @@ function vote(type: 'like' | 'dislike') {
   flex-shrink: 0;
   margin-top: 2px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #005bac 0%, #2b82d9 100%);
+  background: linear-gradient(135deg, #075aa6 0%, #2c69ad 100%);
   color: #ffffff;
   box-shadow: 0 3px 8px -3px rgba(0, 91, 172, 0.45);
 }
@@ -218,7 +218,7 @@ function vote(type: 'like' | 'dislike') {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #005bac;
+  background: #075aa6;
   animation: pulse 1.2s infinite ease-in-out;
 }
 
@@ -263,7 +263,7 @@ function vote(type: 'like' | 'dislike') {
   margin-top: 12px;
   padding: 8px 12px;
   border: 1px solid #bed8c6;
-  border-radius: 8px;
+  border-radius: 3px;
   background: #edf6f0;
   color: var(--success-500);
   font-size: 13px;
@@ -282,8 +282,8 @@ function vote(type: 'like' | 'dislike') {
   margin-top: 14px;
   padding: 14px 18px;
   border: 1px solid #d5e6f8;
-  border-left: 3px solid #005bac;
-  border-radius: 10px;
+  border-left: 3px solid #075aa6;
+  border-radius: 4px;
   background: #f7fbff;
   box-shadow: 0 4px 16px -12px rgba(0, 91, 172, 0.22);
 }
@@ -342,12 +342,12 @@ function vote(type: 'like' | 'dislike') {
 
 .tool-btn:hover {
   background: #f1f5f9;
-  color: #005bac;
+  color: #075aa6;
 }
 
 .tool-btn.is-active {
-  color: #005bac;
-  background: #eef5fc;
+  color: #075aa6;
+  background: #edf4fb;
 }
 
 .md-body {
@@ -362,7 +362,7 @@ function vote(type: 'like' | 'dislike') {
 .md-body :deep(ul),
 .md-body :deep(ol) { margin: 6px 0 12px; padding-left: 24px; }
 .md-body :deep(li) { margin: 4px 0; }
-.md-body :deep(li::marker) { color: #005bac; }
+.md-body :deep(li::marker) { color: #075aa6; }
 
 .md-body :deep(h1),
 .md-body :deep(h2),
@@ -380,12 +380,12 @@ function vote(type: 'like' | 'dislike') {
 .md-body :deep(h3),
 .md-body :deep(h4) { font-size: 15.5px; }
 
-.md-body :deep(a) { color: #005bac; text-decoration: underline; }
+.md-body :deep(a) { color: #075aa6; text-decoration: underline; }
 
 .md-body :deep(blockquote) {
   margin: 10px 0;
   padding: 8px 14px;
-  border-left: 3px solid #005bac;
+  border-left: 3px solid #075aa6;
   border-radius: 0 6px 6px 0;
   background: #f4f8fd;
   color: #475569;
@@ -404,7 +404,7 @@ function vote(type: 'like' | 'dislike') {
   margin: 10px 0;
   padding: 12px 14px;
   overflow-x: auto;
-  border-radius: 8px;
+  border-radius: 3px;
   background: #1e293b;
 }
 

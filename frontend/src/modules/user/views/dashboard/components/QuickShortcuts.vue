@@ -71,9 +71,12 @@ const emit = defineEmits<{
 
 .card-head h3 {
   margin: 0;
-  font-family: var(--font-sans);
-  font-size: 16px;
-  font-weight: 600;
+  padding-left: 10px;
+  border-left: 3px solid var(--lake);
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
   color: var(--ink);
 }
 
@@ -95,18 +98,20 @@ const emit = defineEmits<{
   align-items: flex-start;
   gap: 12px;
   padding: 16px;
-  border-radius: 6px;
+  border-radius: 3px;
   border: 1px solid var(--line);
   background: var(--surface);
   font-family: var(--font-sans);
   text-align: left;
   cursor: pointer;
-  transition: border-color 0.16s ease, background-color 0.16s ease;
+  transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
 }
 
 .shortcut-card:hover {
-  border-color: var(--brand-300);
-  background: #fafdff;
+  border-color: var(--brand-400);
+  background: #fbfdff;
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-card-hover);
 }
 
 .shortcut-card:hover .shortcut-card__copy strong {
@@ -118,14 +123,15 @@ const emit = defineEmits<{
   place-items: center;
   width: 42px;
   height: 42px;
-  border-radius: 6px;
+  border-radius: 2px;
+  border: 1px solid transparent;
   flex-shrink: 0;
 }
 
-.tone-blue { background: var(--brand-soft); color: var(--lake); }
-.tone-teal { background: #f0fdfa; color: #0d9488; }
-.tone-amber { background: #fbf5eb; color: var(--warning-500); }
-.tone-slate { background: #f5f3ff; color: #7c3aed; }
+.tone-blue { background: var(--brand-soft); color: var(--lake); border-color: var(--brand-border); }
+.tone-teal { background: #edf6f0; color: var(--celadon); border-color: #cfe4d6; }
+.tone-amber { background: var(--gold-soft); color: #a1620d; border-color: #f0d9bd; }
+.tone-slate { background: #f0f2fb; color: #5158b6; border-color: #dfe2f4; }
 
 .shortcut-card__copy {
   display: grid;

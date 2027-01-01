@@ -139,9 +139,10 @@ async function onDeleteSession(id: string) {
   height: calc(100vh - 178px);
   min-height: 580px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-top: 3px solid var(--lake);
+  border-radius: 4px;
   background: #ffffff;
-  box-shadow: 0 4px 20px -12px rgba(15, 45, 80, 0.12);
+  box-shadow: var(--shadow-card);
   overflow: hidden;
 }
 
@@ -159,10 +160,10 @@ async function onDeleteSession(id: string) {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  min-height: 56px;
+  min-height: 58px;
   padding: 8px 22px;
-  border-bottom: 1px solid #edf0f4;
-  background: #ffffff;
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(180deg, #ffffff 0%, #fbfdff 100%);
 }
 
 .qa-topbar__left {
@@ -186,15 +187,17 @@ async function onDeleteSession(id: string) {
 }
 
 .topbar-icon-btn:hover {
-  background: #f1f5f9;
-  color: #005bac;
+  background: var(--brand-soft);
+  color: var(--lake);
 }
 
 .qa-topbar__brand {
   flex-shrink: 0;
-  font-size: 13px;
-  font-weight: 600;
-  color: #005bac;
+  font-family: var(--font-serif);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--lake-deep);
 }
 
 .qa-topbar__divider {
@@ -225,10 +228,10 @@ async function onDeleteSession(id: string) {
   align-items: center;
   gap: 6px;
   padding: 4px 10px;
-  border: 1px solid #e3eefb;
-  border-radius: 12px;
-  background: #f5faff;
-  color: #5b7b9e;
+  border: 1px solid var(--brand-border);
+  border-radius: 2px;
+  background: var(--brand-soft);
+  color: var(--lake-deep);
   font-size: 11.5px;
 }
 

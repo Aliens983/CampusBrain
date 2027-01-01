@@ -161,7 +161,7 @@ onUnmounted(() => {
   height: 32px;
   flex-shrink: 0;
   border-radius: 9px;
-  background: linear-gradient(135deg, #005bac 0%, #2b82d9 100%);
+  background: linear-gradient(135deg, #075aa6 0%, #2c69ad 100%);
   color: #ffffff;
   box-shadow: 0 4px 10px -4px rgba(0, 91, 172, 0.45);
 }
@@ -196,9 +196,9 @@ onUnmounted(() => {
   width: 100%;
   height: 38px;
   border: 1px solid #cfe2f5;
-  border-radius: 8px;
-  background: #eef5fc;
-  color: #005bac;
+  border-radius: 3px;
+  background: #edf4fb;
+  color: #075aa6;
   font-family: var(--font-sans);
   font-size: 13.5px;
   font-weight: 600;
@@ -264,7 +264,7 @@ onUnmounted(() => {
   bottom: 9px;
   width: 3px;
   border-radius: 0 3px 3px 0;
-  background: #005bac;
+  background: #075aa6;
 }
 
 .session-item__title {
@@ -278,7 +278,7 @@ onUnmounted(() => {
 }
 
 .session-item.is-active .session-item__title {
-  color: #005bac;
+  color: #075aa6;
   font-weight: 500;
 }
 
@@ -309,7 +309,7 @@ onUnmounted(() => {
 
 .session-item__more:hover {
   background: #dbe7f5;
-  color: #005bac;
+  color: #075aa6;
 }
 
 .session-empty {
@@ -336,7 +336,7 @@ onUnmounted(() => {
   width: 140px;
   padding: 5px;
   border: 1px solid #e2e8f0;
-  border-radius: 8px;
+  border-radius: 3px;
   background: #ffffff;
   box-shadow: 0 8px 24px rgba(15, 45, 80, 0.14);
 }
@@ -360,7 +360,7 @@ onUnmounted(() => {
 
 .session-menu__item:hover {
   background: #f1f5f9;
-  color: #005bac;
+  color: #075aa6;
 }
 
 .session-menu__item.is-danger {

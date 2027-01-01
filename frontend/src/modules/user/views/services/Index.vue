@@ -369,7 +369,7 @@ function resetFilters() {
   align-items: center;
   padding: 12px 0;
   border: 1px solid rgba(0, 91, 172, 0.12);
-  border-radius: 8px;
+  border-radius: 3px;
   background: rgba(255, 255, 255, 0.85);
 }
 
@@ -440,7 +440,7 @@ function resetFilters() {
   min-height: 146px;
   padding: 22px 24px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 4px;
   font-family: var(--font-sans);
   text-align: left;
   color: #ffffff;
@@ -582,7 +582,7 @@ function resetFilters() {
 .service-card {
   display: flex;
   flex-direction: column;
-  border-radius: 10px;
+  border-radius: 4px;
   border: 1px solid var(--line);
   background: var(--surface);
   box-shadow: var(--shadow-card);
@@ -623,7 +623,7 @@ function resetFilters() {
   place-items: center;
   width: 46px;
   height: 46px;
-  border-radius: 10px;
+  border-radius: 4px;
   background: #ffffff;
   color: var(--svc-color);
   box-shadow: 0 4px 12px -4px rgba(15, 40, 80, 0.16);

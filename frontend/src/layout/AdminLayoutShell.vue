@@ -2,16 +2,12 @@
   <div class="admin-shell">
     <aside class="sidebar">
       <div class="sidebar__brand">
-        <span class="sidebar__crest">
-          <img
-            :src="hznuCrest"
-            alt="杭州师范大学校徽"
-          >
-        </span>
-        <div class="sidebar__brand-text">
-          <strong>智汇校园</strong>
-          <p>后台管理系统</p>
-        </div>
+        <img
+          :src="hznuLogoLight"
+          class="sidebar__logo"
+          alt="杭州师范大学"
+        >
+        <span class="sidebar__brand-sub">智汇校园 · 管理控制台</span>
       </div>
 
       <nav class="sidebar__nav">
@@ -73,7 +69,7 @@ import { computed, ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '@/common/stores/user'
 import request from '@/common/utils/request'
-import hznuCrest from '@/assets/images/brand/hznu-crest.png'
+import hznuLogoLight from '@/assets/images/brand/hznu-logo-light.png'
 
 const weather = ref<{ shi: string; weather1: string; temp: string } | null>(null)
 
@@ -124,7 +120,7 @@ function logout() {
   height: 100vh;
   overflow: hidden;
   display: grid;
-  grid-template-columns: 224px 1fr;
+  grid-template-columns: 228px 1fr;
   background: var(--paper);
 }
 
@@ -133,59 +129,41 @@ function logout() {
   display: flex;
   flex-direction: column;
   padding: 0 12px 16px;
-  color: var(--ink-2);
-  background: #ffffff;
-  border-right: 1px solid var(--line);
+  color: rgba(255, 255, 255, 0.82);
+  background:
+    radial-gradient(340px 220px at 50% -70px, rgba(255, 255, 255, 0.16), transparent 70%),
+    linear-gradient(180deg, #064a88 0%, #075aa6 54%, #064a88 100%);
+  border-right: 1px solid rgba(4, 40, 80, 0.35);
   overflow-y: auto;
 }
 
 .sidebar__brand {
   display: flex;
-  align-items: center;
-  gap: 11px;
-  height: 72px;
-  margin: 0 -12px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  height: 86px;
+  margin: 0 -12px 4px;
   padding: 0 20px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
   flex-shrink: 0;
 }
 
-.sidebar__crest {
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  flex-shrink: 0;
+.sidebar__logo {
+  display: block;
+  height: 34px;
+  width: auto;
 }
 
-.sidebar__crest img {
-  width: 38px;
-  height: 38px;
-  object-fit: contain;
-}
-
-.sidebar__brand-text {
-  display: grid;
-  line-height: 1.3;
-}
-
-.sidebar__brand-text strong {
-  font-family: var(--font-sans);
-  font-size: 17px;
-  font-weight: 700;
-  color: var(--lake);
-  letter-spacing: 0.04em;
-}
-
-.sidebar__brand-text p {
-  margin: 2px 0 0;
-  font-size: 12px;
-  color: var(--ink-3);
+.sidebar__brand-sub {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.68);
 }
 
 .sidebar__nav {
   display: grid;
-  gap: 4px;
+  gap: 3px;
   margin-top: 16px;
 }
 
@@ -197,9 +175,9 @@ function logout() {
   width: 100%;
   padding: 11px 14px;
   border: 0;
-  border-radius: 4px;
+  border-radius: 2px;
   background: transparent;
-  color: var(--ink-2);
+  color: rgba(255, 255, 255, 0.82);
   font-family: var(--font-sans);
   font-size: 14px;
   font-weight: 400;
@@ -211,27 +189,28 @@ function logout() {
 .sidebar__icon {
   font-size: 17px;
   flex-shrink: 0;
-  color: var(--ink-3);
+  color: rgba(255, 255, 255, 0.62);
   transition: color 0.16s ease;
 }
 
 .sidebar__item:hover {
-  color: var(--lake);
-  background: #f5f9fe;
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.1);
 }
 
 .sidebar__item:hover .sidebar__icon {
-  color: var(--lake);
+  color: var(--gold);
 }
 
 .sidebar__item.is-active {
-  color: var(--lake);
-  font-weight: 600;
-  background: var(--brand-soft);
+  color: #ffffff;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
 }
 
 .sidebar__item.is-active .sidebar__icon {
-  color: var(--lake);
+  color: var(--gold);
 }
 
 .sidebar__item.is-active::before {
@@ -241,8 +220,8 @@ function logout() {
   top: 9px;
   bottom: 9px;
   width: 3px;
-  border-radius: 0 2px 2px 0;
-  background: var(--lake);
+  border-radius: 0;
+  background: var(--gold);
 }
 
 .sidebar__foot {
@@ -250,9 +229,9 @@ function logout() {
   gap: 4px;
   margin-top: auto;
   padding: 16px 10px 0;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
   font-size: 11.5px;
-  color: var(--ink-4);
+  color: rgba(255, 255, 255, 0.6);
 }
 
 .workspace {
@@ -273,17 +252,21 @@ function logout() {
   padding: 0 24px;
   border-bottom: 1px solid var(--line);
   background: #ffffff;
+  box-shadow: 0 8px 22px -24px rgba(7, 90, 166, 0.45);
 }
 
 .workspace__title {
   display: grid;
   line-height: 1.3;
+  padding-left: 12px;
+  border-left: 3px solid var(--lake);
 }
 
 .workspace__title strong {
-  font-family: var(--font-sans);
-  font-size: 17px;
-  font-weight: 600;
+  font-family: var(--font-serif);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
   color: var(--ink);
 }
 
@@ -303,6 +286,10 @@ function logout() {
   display: flex;
   align-items: center;
   gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--brand-border);
+  border-radius: 2px;
+  background: var(--brand-soft);
   font-size: 12.5px;
   color: var(--ink-3);
   white-space: nowrap;

@@ -118,22 +118,34 @@ async function handleSubmit() {
 
 <style scoped lang="scss">
 .auth-card {
+  position: relative;
   display: flex;
   flex-direction: column;
-  padding: 38px 44px 28px;
+  padding: 44px 44px 28px;
+  border-top: 3px solid var(--lake);
   background: #ffffff;
 }
 
 .auth-card__head {
-  margin-bottom: 22px;
+  margin-bottom: 24px;
 }
 
 .auth-card__head h2 {
-  margin: 0 0 8px;
-  font-family: var(--font-sans);
-  font-size: 26px;
-  font-weight: 600;
+  margin: 0 0 10px;
+  font-family: var(--font-serif);
+  font-size: 29px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
   color: var(--ink);
+}
+
+.auth-card__head h2::after {
+  content: "";
+  display: block;
+  width: 36px;
+  height: 3px;
+  margin-top: 12px;
+  background: var(--gold);
 }
 
 .auth-card__lede {
@@ -154,7 +166,8 @@ async function handleSubmit() {
 }
 
 .auth-card :deep(.el-input__wrapper) {
-  min-height: 42px;
+  min-height: 46px;
+  padding: 1px 13px;
   background: #ffffff;
 }
 
@@ -167,9 +180,13 @@ async function handleSubmit() {
 
 .submit-btn {
   width: 100%;
-  height: 44px;
-  margin-top: 4px;
+  height: 47px;
+  margin-top: 6px;
   font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  background-image: linear-gradient(96deg, var(--lake) 0%, #0e6ab8 100%);
+  box-shadow: 0 12px 24px -14px rgba(7, 90, 166, 0.8);
 }
 
 .auth-card__switch {
@@ -189,9 +206,11 @@ async function handleSubmit() {
 
 .auth-card__foot {
   margin-top: auto;
-  padding-top: 22px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
   text-align: center;
   font-size: 12px;
+  letter-spacing: 0.04em;
   color: var(--ink-4);
 }
 

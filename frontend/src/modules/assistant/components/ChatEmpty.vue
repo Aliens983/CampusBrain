@@ -57,7 +57,7 @@ const suggestions = [
   height: 58px;
   margin-bottom: 18px;
   border-radius: 16px;
-  background: linear-gradient(135deg, #005bac 0%, #2b82d9 100%);
+  background: linear-gradient(135deg, #075aa6 0%, #2c69ad 100%);
   color: #ffffff;
   box-shadow: 0 8px 20px -8px rgba(0, 91, 172, 0.4);
 }
@@ -94,7 +94,7 @@ const suggestions = [
   gap: 7px;
   padding: 14px 16px;
   border: 1px solid #e5eaf2;
-  border-radius: 12px;
+  border-radius: 4px;
   background: #ffffff;
   font-family: var(--font-sans);
   text-align: left;
@@ -114,7 +114,7 @@ const suggestions = [
   gap: 5px;
   font-size: 13.5px;
   font-weight: 600;
-  color: #005bac;
+  color: #075aa6;
 }
 
 .suggestion-card__q {

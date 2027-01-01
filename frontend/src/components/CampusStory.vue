@@ -48,8 +48,9 @@ const tiles = [
 
 <style scoped lang="scss">
 .campus-story {
-  padding: 22px 24px 24px;
+  padding: 26px 28px 28px;
   border: 1px solid var(--line);
+  border-top: 3px solid var(--lake);
   border-radius: var(--radius-lg);
   background: var(--surface);
   box-shadow: var(--shadow-card);
@@ -73,44 +74,48 @@ const tiles = [
 
 .campus-story__title h2 {
   margin: 0;
-  padding-left: 10px;
-  border-left: 3px solid var(--lake);
-  font-family: var(--font-sans);
-  font-size: 18px;
-  font-weight: 600;
+  padding-left: 12px;
+  border-left: 4px solid var(--lake);
+  font-family: var(--font-serif);
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
   color: var(--ink);
 }
 
 .campus-story__motto {
-  padding: 3px 10px;
-  border-radius: 4px;
-  background: var(--brand-soft);
-  color: var(--lake);
+  padding: 3px 11px;
+  border: 1px solid #f0d9bd;
+  border-left: 3px solid var(--gold-deep);
+  border-radius: 2px;
+  background: var(--gold-soft);
+  color: #8a5a1f;
   font-size: 12px;
   font-weight: 500;
+  letter-spacing: 0.04em;
 }
 
 .campus-story__desc {
   margin: 0;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--ink-3);
 }
 
 .campus-story__grid {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  grid-template-rows: repeat(2, 132px);
-  gap: 12px;
+  grid-template-rows: repeat(2, 156px);
+  gap: 14px;
 }
 
 .campus-story--compact .campus-story__grid {
-  grid-template-rows: repeat(2, 116px);
+  grid-template-rows: repeat(2, 124px);
 }
 
 .story-tile {
   position: relative;
   margin: 0;
-  border-radius: 8px;
+  border-radius: 3px;
   overflow: hidden;
   background: #e8eef5;
 }
@@ -125,33 +130,51 @@ const tiles = [
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.35s ease;
+  transition: transform 0.5s var(--ease-out);
 }
 
 .story-tile:hover img {
-  transform: scale(1.04);
+  transform: scale(1.06);
+}
+
+.story-tile::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(3, 26, 52, 0) 45%, rgba(3, 28, 56, 0.78) 100%);
+  pointer-events: none;
 }
 
 .story-tile figcaption {
   position: absolute;
+  z-index: 1;
   inset: auto 0 0 0;
   display: flex;
   align-items: baseline;
   gap: 8px;
-  padding: 22px 12px 10px;
-  background: linear-gradient(180deg, rgba(0, 40, 80, 0) 0%, rgba(0, 38, 76, 0.72) 100%);
+  padding: 18px 14px 12px;
+  border-left: 3px solid transparent;
+  transition: border-color 0.24s ease, padding-left 0.24s ease;
   color: #ffffff;
+}
+
+.story-tile:hover figcaption {
+  border-left-color: var(--gold);
+  padding-left: 17px;
 }
 
 .story-tile figcaption span {
   font-size: 11px;
-  color: rgba(255, 255, 255, 0.82);
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.78);
   flex-shrink: 0;
 }
 
 .story-tile figcaption strong {
-  font-size: 13px;
-  font-weight: 600;
+  font-family: var(--font-serif);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -170,7 +193,7 @@ const tiles = [
   .story-tile--3 {
     grid-column: span 1;
     grid-row: span 1;
-    height: 150px;
+    height: 156px;
   }
 }
 </style>

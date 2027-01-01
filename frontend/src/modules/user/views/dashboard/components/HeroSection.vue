@@ -1,70 +1,103 @@
 <template>
-  <div class="dash-top">
-    <section class="dash-banner-head">
-      <div class="dash-banner-head__text">
-        <div class="dash-hero__badge">
+  <section
+    class="dash-hero"
+    aria-label="智汇校园欢迎横幅"
+  >
+    <div class="dash-hero__media">
+      <el-carousel
+        v-if="slides.length > 1"
+        ref="carouselRef"
+        class="dash-hero__carousel"
+        height="100%"
+        :autoplay="true"
+        :interval="5500"
+        arrow="never"
+        indicator-position="none"
+        trigger="click"
+        @change="onCarouselChange"
+      >
+        <el-carousel-item
+          v-for="(img, i) in slides"
+          :key="i"
+        >
+          <img
+            :src="img"
+            class="dash-hero__photo"
+            :style="{ objectPosition: bannerObjectPosition(img) }"
+            :alt="'校园横幅 ' + (i + 1)"
+            draggable="false"
+          >
+        </el-carousel-item>
+      </el-carousel>
+      <img
+        v-else
+        :src="slides[0]"
+        class="dash-hero__photo dash-hero__photo--single"
+        :style="{ objectPosition: bannerObjectPosition(slides[0]) }"
+        alt="杭州师范大学校园风光"
+        draggable="false"
+      >
+    </div>
+    <div class="dash-hero__veil" />
+
+    <div
+      v-if="slides.length > 1"
+      class="dash-hero__dots"
+      role="group"
+      aria-label="横幅切换"
+    >
+      <button
+        v-for="(_, i) in slides"
+        :key="i"
+        type="button"
+        class="dash-hero__dot"
+        :class="{ 'is-active': i === activeSlide }"
+        :aria-label="'切换到第 ' + (i + 1) + ' 张校园横幅'"
+        :aria-current="i === activeSlide ? 'true' : undefined"
+        @click="goSlide(i)"
+      />
+    </div>
+
+    <div class="dash-hero__inner">
+      <div class="dash-hero__copy">
+        <p class="dash-hero__eyebrow">
+          <span class="dash-hero__eyebrow-mark" />
           杭州师范大学 · 校园综合服务平台
-        </div>
-        <h1>欢迎使用智汇校园</h1>
+        </p>
+        <h1>智汇校园</h1>
+        <p class="dash-hero__en">CAMPUS BRAIN · ONE-STOP INTELLIGENT CAMPUS SERVICE</p>
         <p class="dash-hero__lede">
           今天是 {{ dateLabel }} · 提供教室空间、设备借用、教师咨询、活动报名与 AI 问答一站式服务
         </p>
-      </div>
-      <div class="hero-actions">
-        <button
-          type="button"
-          class="hero-btn hero-btn--solid"
-          @click="emit('navigate', '/services')"
-        >
-          前往服务中心
-        </button>
-        <button
-          type="button"
-          class="hero-btn hero-btn--outline"
-          @click="emit('navigate', '/assistant')"
-        >
-          AI 智能助手
-        </button>
-        <button
-          type="button"
-          class="hero-link"
-          @click="emit('navigate', '/bookings')"
-        >
-          我的预约 →
-        </button>
-      </div>
-    </section>
-
-    <section class="hero-visual">
-      <div
-        v-if="banners.length"
-        class="banner-strip"
-        aria-label="校园轮播横幅"
-      >
-        <el-carousel
-          class="banner-carousel"
-          :autoplay="banners.length > 1"
-          :interval="5000"
-          :arrow="banners.length > 1 ? 'hover' : 'never'"
-          :indicator-position="banners.length > 1 ? '' : 'none'"
-          trigger="click"
-        >
-          <el-carousel-item
-            v-for="(img, i) in banners"
-            :key="i"
+        <div class="hero-actions">
+          <button
+            type="button"
+            class="hero-btn hero-btn--solid"
+            @click="emit('navigate', '/services')"
           >
-            <img
-              :src="img"
-              class="banner-photo"
-              :style="{ objectPosition: bannerObjectPosition(img) }"
-              :alt="'校园横幅 ' + (i + 1)"
-              draggable="false"
-            >
-          </el-carousel-item>
-        </el-carousel>
+            前往服务中心
+          </button>
+          <button
+            type="button"
+            class="hero-btn hero-btn--outline"
+            @click="emit('navigate', '/assistant')"
+          >
+            AI 智能助手
+          </button>
+          <button
+            type="button"
+            class="hero-link"
+            @click="emit('navigate', '/bookings')"
+          >
+            我的预约 →
+          </button>
+        </div>
       </div>
 
-      <div class="schedule-card">
+      <aside
+        class="schedule-card"
+        aria-label="今日预约安排"
+      >
         <div class="schedule-card__head">
           <span class="schedule-card__label">今日预约安排</span>
           <span class="schedule-card__date">{{ dateShort }}</span>
@@ -103,17 +136,20 @@
             查看全部预约记录 →
           </el-button>
         </div>
-      </div>
-    </section>
-  </div>
+      </aside>
+    </div>
+  </section>
 </template>
 
 <script setup lang="ts">
+import { computed, ref } from 'vue'
 import type { BookingRecord } from '@/common/types'
 import { ArrowRight } from '@element-plus/icons-vue'
 import { bannerObjectPosition } from '@/common/bannerPosition'
+import cqHero from '@/assets/images/campus/cq-hero.jpg'
+import xsHero from '@/assets/images/campus/xs-hero.jpg'
 
-defineProps<{
+const props = defineProps<{
   banners: string[]
   todayBookings: BookingRecord[]
 }>()
@@ -122,6 +158,21 @@ const emit = defineEmits<{
   (e: 'navigate', path: string): void
   (e: 'open-booking', id: number): void
 }>()
+
+// 接口未返回轮播图时使用校方实景图兜底，保证首屏始终有校园影像
+const fallbackBanners = [xsHero, cqHero]
+const slides = computed(() => (props.banners.length ? props.banners : fallbackBanners))
+
+const carouselRef = ref<{ setActiveItem: (index: number) => void } | null>(null)
+const activeSlide = ref(0)
+
+function goSlide(index: number) {
+  carouselRef.value?.setActiveItem(index)
+}
+
+function onCarouselChange(index: number) {
+  activeSlide.value = index
+}
 
 const now = new Date()
 const dateLabel = new Intl.DateTimeFormat('zh-CN', {
@@ -134,157 +185,226 @@ const dateShort = `${now.getMonth() + 1}月${now.getDate()}日`
 </script>
 
 <style scoped lang="scss">
-.dash-top {
-  display: grid;
-  gap: 16px;
+.dash-hero {
+  position: relative;
+  min-height: 414px;
+  border-radius: 4px;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--hz-blue-deep);
+  box-shadow: 0 26px 60px -34px rgba(4, 40, 80, 0.7);
 }
 
-.dash-banner-head {
-  position: relative;
-  overflow: hidden;
+.dash-hero__media {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+}
+
+.dash-hero__carousel,
+.dash-hero__carousel :deep(.el-carousel__container),
+.dash-hero__carousel :deep(.el-carousel__item) {
+  height: 100%;
+}
+
+.dash-hero__photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: heroDrift 18s ease-in-out infinite alternate;
+}
+
+.dash-hero__photo--single {
+  object-fit: cover;
+}
+
+@keyframes heroDrift {
+  from {
+    transform: scale(1.02);
+  }
+  to {
+    transform: scale(1.08);
+  }
+}
+
+.dash-hero__veil {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(92deg, rgba(3, 26, 52, 0.92) 0%, rgba(5, 48, 94, 0.72) 44%, rgba(7, 90, 166, 0.24) 100%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.12) 0%, transparent 26%, transparent 72%, rgba(0, 20, 45, 0.36) 100%);
+}
+
+.dash-hero__dots {
+  position: absolute;
+  left: 48px;
+  bottom: 20px;
+  z-index: 2;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  flex-wrap: wrap;
-  padding: 22px 28px;
-  border-radius: 10px;
-  background: linear-gradient(118deg, #004a8c 0%, #005bac 58%, #1e79c9 100%);
-  color: #ffffff;
-  box-shadow: var(--shadow-card);
+  gap: 6px;
 }
 
-.dash-banner-head::after {
-  content: "";
-  position: absolute;
-  right: 12%;
-  top: -120px;
-  width: 300px;
-  height: 300px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 68%);
-  pointer-events: none;
+.dash-hero__dot {
+  width: 9px;
+  height: 9px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.6);
+  cursor: pointer;
+  transition: width 0.24s ease, background-color 0.24s ease;
 }
 
-.dash-banner-head__text {
+.dash-hero__dot:hover {
+  background: #ffffff;
+}
+
+.dash-hero__dot.is-active {
+  width: 26px;
+  background: var(--gold);
+}
+
+.dash-hero__inner {
   position: relative;
   z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 340px);
+  align-items: center;
+  gap: 40px;
+  padding: 44px 48px 52px;
 }
 
-.dash-hero__badge {
-  width: fit-content;
-  padding: 2px 9px;
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.15);
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  font-size: 11.5px;
+.dash-hero__copy {
+  max-width: 580px;
   color: #ffffff;
 }
 
-.dash-banner-head h1 {
-  margin: 8px 0 6px;
-  font-family: var(--font-sans);
-  font-size: 25px;
+.dash-hero__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 18px;
+  padding: 4px 12px 4px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  border-left: 3px solid var(--gold);
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.09);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.dash-hero__eyebrow-mark {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--gold);
+  flex-shrink: 0;
+}
+
+.dash-hero__copy h1 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 46px;
   font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: 0.16em;
   color: #ffffff;
+  text-shadow: 0 12px 40px rgba(0, 16, 40, 0.5);
+}
+
+.dash-hero__en {
+  margin: 10px 0 0;
+  font-family: var(--font-latin);
+  font-size: 10.5px;
+  letter-spacing: 0.24em;
+  color: rgba(255, 255, 255, 0.58);
 }
 
 .dash-hero__lede {
-  margin: 0;
-  color: rgba(255, 255, 255, 0.88);
-  font-size: 13px;
+  margin: 16px 0 0;
+  max-width: 520px;
+  font-size: 14px;
+  line-height: 1.85;
+  color: rgba(255, 255, 255, 0.86);
 }
 
 .hero-actions {
-  position: relative;
-  z-index: 1;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
+  margin-top: 24px;
 }
 
 .hero-btn {
-  height: 36px;
-  padding: 0 18px;
-  border-radius: 4px;
+  height: 40px;
+  padding: 0 22px;
+  border-radius: 2px;
   font-family: var(--font-sans);
   font-size: 13.5px;
   font-weight: 600;
+  letter-spacing: 0.04em;
   cursor: pointer;
-  transition: background-color 0.16s ease, border-color 0.16s ease;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
 }
 
 .hero-btn--solid {
   border: 1px solid #ffffff;
   background: #ffffff;
-  color: #005bac;
+  color: var(--lake-deep);
+  box-shadow: 0 12px 26px -18px rgba(0, 0, 0, 0.55);
 }
 
 .hero-btn--solid:hover {
-  background: #eef5fc;
+  background: #f3f9ff;
+  transform: translateY(-1px);
 }
 
 .hero-btn--outline {
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.56);
+  background: rgba(255, 255, 255, 0.1);
   color: #ffffff;
 }
 
 .hero-btn--outline:hover {
-  background: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.2);
+  border-color: rgba(238, 187, 124, 0.9);
 }
 
 .hero-link {
   padding: 0 4px;
   border: 0;
   background: transparent;
-  color: #ffffff;
+  color: rgba(255, 255, 255, 0.92);
   font-family: var(--font-sans);
   font-size: 13px;
   cursor: pointer;
 }
 
 .hero-link:hover {
+  color: var(--gold);
   text-decoration: underline;
-}
-
-.hero-visual {
-  display: grid;
-  grid-template-columns: minmax(0, 1.85fr) minmax(300px, 1fr);
-  gap: 16px;
-}
-
-.banner-strip {
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--surface);
-  box-shadow: var(--shadow-card);
-  overflow: hidden;
-}
-
-.banner-carousel,
-.banner-carousel :deep(.el-carousel__container),
-.banner-carousel :deep(.el-carousel__item) {
-  height: 360px;
-}
-
-.banner-photo {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+  text-underline-offset: 4px;
 }
 
 .schedule-card {
   display: flex;
   flex-direction: column;
-  height: 360px;
-  padding: 18px 22px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--surface);
-  box-shadow: var(--shadow-card);
+  width: 100%;
+  max-height: 320px;
+  padding: 18px 20px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-top: 3px solid var(--gold);
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 24px 54px -30px rgba(0, 20, 45, 0.7);
+  backdrop-filter: blur(10px);
+  color: var(--ink);
   overflow: hidden;
 }
 
@@ -294,19 +414,21 @@ const dateShort = `${now.getMonth() + 1}月${now.getDate()}日`
   align-items: center;
   justify-content: space-between;
   padding-bottom: 12px;
-  border-bottom: 2px solid var(--brand-soft);
+  border-bottom: 1px solid var(--line);
 }
 
 .schedule-card__label {
-  padding-left: 8px;
+  padding-left: 9px;
   border-left: 3px solid var(--lake);
-  font-size: 15px;
-  font-weight: 600;
+  font-family: var(--font-serif);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
   color: var(--ink);
 }
 
 .schedule-card__date {
-  font-size: 12.5px;
+  font-size: 12px;
   color: var(--ink-3);
 }
 
@@ -337,10 +459,10 @@ const dateShort = `${now.getMonth() + 1}月${now.getDate()}日`
 }
 
 .schedule-item__time {
-  min-width: 84px;
+  min-width: 82px;
   font-size: 12px;
+  font-weight: 600;
   color: var(--lake);
-  font-weight: 500;
 }
 
 .schedule-item__main {
@@ -392,20 +514,65 @@ const dateShort = `${now.getMonth() + 1}月${now.getDate()}日`
   text-align: right;
 }
 
-@media (max-width: 980px) {
-  .hero-visual {
-    grid-template-columns: 1fr;
+@media (max-width: 1100px) {
+  .dash-hero__inner {
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 310px);
+    gap: 28px;
+    padding: 36px 34px 46px;
   }
 
-  .banner-carousel,
-  .banner-carousel :deep(.el-carousel__container),
-  .banner-carousel :deep(.el-carousel__item) {
-    height: 260px;
+  .dash-hero__copy h1 {
+    font-size: 38px;
+  }
+}
+
+@media (max-width: 900px) {
+  .dash-hero {
+    min-height: 0;
+  }
+
+  .dash-hero__inner {
+    grid-template-columns: 1fr;
+    gap: 22px;
+    padding: 32px 26px 42px;
+  }
+
+  .dash-hero__copy {
+    max-width: 100%;
+  }
+
+  .dash-hero__dots {
+    left: 26px;
+    bottom: 14px;
   }
 
   .schedule-card {
-    height: auto;
-    min-height: 220px;
+    max-height: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .dash-hero__inner {
+    padding: 28px 20px 38px;
+  }
+
+  .dash-hero__copy h1 {
+    font-size: 32px;
+    letter-spacing: 0.12em;
+  }
+
+  .dash-hero__en {
+    display: none;
+  }
+
+  .schedule-card {
+    max-height: 240px;
+    padding: 14px 16px 12px;
+  }
+
+  .dash-hero__dots {
+    left: 20px;
+    bottom: 12px;
   }
 }
 </style>

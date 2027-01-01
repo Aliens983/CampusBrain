@@ -65,15 +65,18 @@ function toneClass(tone: DashboardStat['tone']) {
   padding: 20px 22px;
   border-radius: var(--radius-lg);
   border: 1px solid var(--line);
+  border-top: 3px solid var(--brand-300);
   background: var(--surface);
   box-shadow: var(--shadow-card);
   cursor: pointer;
-  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
 }
 
 .metric-card:hover {
-  border-color: var(--brand-300);
+  border-color: var(--brand-400);
+  border-top-color: var(--gold-deep);
   box-shadow: var(--shadow-card-hover);
+  transform: translateY(-2px);
 }
 
 .metric-card__icon {
@@ -81,7 +84,8 @@ function toneClass(tone: DashboardStat['tone']) {
   place-items: center;
   width: 46px;
   height: 46px;
-  border-radius: 6px;
+  border-radius: 2px;
+  border: 1px solid transparent;
   flex-shrink: 0;
 }
 
@@ -91,18 +95,21 @@ function toneClass(tone: DashboardStat['tone']) {
 }
 
 .metric-card__icon.is-amber {
-  background: #fbf5eb;
-  color: var(--warning-500);
+  background: var(--gold-soft);
+  color: #a1620d;
+  border-color: #f0d9bd;
 }
 
 .metric-card__icon.is-green {
   background: #edf6f0;
   color: var(--success-500);
+  border-color: #cfe4d6;
 }
 
 .metric-card__icon.is-slate {
-  background: #eef2ff;
-  color: #4f46e5;
+  background: #f0f2fb;
+  color: #5158b6;
+  border-color: #dfe2f4;
 }
 
 .metric-card__body {
@@ -125,11 +132,11 @@ function toneClass(tone: DashboardStat['tone']) {
 }
 
 .metric-card__value {
-  font-family: var(--font-sans);
-  font-size: 28px;
+  font-family: var(--font-serif);
+  font-size: 30px;
   font-weight: 700;
   line-height: 1.15;
-  color: var(--ink);
+  color: var(--lake-deep);
 }
 
 .metric-card__trend {

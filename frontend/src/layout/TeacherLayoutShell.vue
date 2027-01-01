@@ -5,16 +5,13 @@
         class="brand"
         @click="router.push('/teacher/review')"
       >
-        <span class="brand__crest">
-          <img
-            :src="hznuCrest"
-            alt="杭州师范大学校徽"
-          >
-        </span>
-        <span class="brand__text">
-          <strong>教师工作台</strong>
-          <span>杭州师范大学</span>
-        </span>
+        <img
+          :src="hznuLogoLight"
+          class="brand__logo"
+          alt="杭州师范大学"
+        >
+        <span class="brand__divider" />
+        <span class="brand__platform">教师工作台</span>
       </div>
 
       <nav
@@ -73,9 +70,18 @@
     </main>
 
     <footer class="shell__footer">
-      <span>杭州师范大学 · 教师工作台</span>
-      <span>校训：勤慎诚恕 博雅精进</span>
-      <span>仓前校区 / 下沙校区</span>
+      <div class="footer__brand">
+        <img
+          :src="hznuLogoLight"
+          class="footer__logo"
+          alt="杭州师范大学"
+        >
+        <span class="footer__name">智汇校园 · 教师工作台</span>
+      </div>
+      <div class="footer__meta">
+        <span>仓前校区 · 下沙校区</span>
+        <span>校训：勤慎诚恕 · 博雅精进</span>
+      </div>
     </footer>
   </div>
 </template>
@@ -86,7 +92,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '@/common/stores/user'
 import { useChatUnread, refreshChatUnread } from '@/common/consultChat'
 import { isTeacherRole, roleLabel } from '@/common/utils/auth'
-import hznuCrest from '@/assets/images/brand/hznu-crest.png'
+import hznuLogoLight from '@/assets/images/brand/hznu-logo-light.png'
 
 const route = useRoute()
 const router = useRouter()
@@ -145,60 +151,49 @@ function handleCommand(command: string) {
   display: flex;
   align-items: center;
   gap: 24px;
-  height: 68px;
+  height: 70px;
   padding: 0 max(24px, calc((100vw - 1360px) / 2));
-  background: #ffffff;
-  border-bottom: 1px solid var(--line);
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+  background:
+    radial-gradient(620px 160px at 78% -40px, rgba(255, 255, 255, 0.14), transparent 70%),
+    linear-gradient(96deg, #064a88 0%, #075aa6 52%, #0b63b0 100%);
+  border-bottom: 1px solid rgba(238, 187, 124, 0.4);
+  box-shadow: 0 12px 30px -20px rgba(4, 40, 80, 0.65);
+  color: #ffffff;
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 12px;
   cursor: pointer;
   flex-shrink: 0;
 }
 
-.brand__crest {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  flex-shrink: 0;
+.brand__logo {
+  display: block;
+  height: 38px;
+  width: auto;
 }
 
-.brand__crest img {
-  width: 40px;
-  height: 40px;
-  object-fit: contain;
+.brand__divider {
+  width: 1px;
+  height: 24px;
+  background: rgba(255, 255, 255, 0.3);
 }
 
-.brand__text {
-  display: grid;
-  line-height: 1.25;
-}
-
-.brand__text strong {
-  font-family: var(--font-sans);
-  font-size: 18px;
+.brand__platform {
+  font-family: var(--font-serif);
+  font-size: 16px;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--lake);
-}
-
-.brand__text span {
-  margin-top: 3px;
-  font-family: var(--font-sans);
-  font-size: 11px;
-  color: var(--ink-3);
+  letter-spacing: 0.14em;
+  color: #ffffff;
   white-space: nowrap;
 }
 
 .nav {
   display: flex;
   align-items: stretch;
-  gap: 4px;
+  gap: 2px;
   flex: 1;
   justify-content: center;
   height: 100%;
@@ -210,32 +205,34 @@ function handleCommand(command: string) {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 0 16px;
+  padding: 0 15px;
   border: 0;
   background: transparent;
-  color: var(--ink-2);
+  color: rgba(255, 255, 255, 0.82);
   font-family: var(--font-sans);
   font-size: 14px;
+  font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
-  transition: color 0.16s ease, background-color 0.16s ease;
+  transition: color 0.18s ease, background-color 0.18s ease;
 }
 
 .nav__item::after {
   content: "";
   position: absolute;
-  left: 16px;
-  right: 16px;
+  left: 15px;
+  right: 15px;
   bottom: 0;
   height: 3px;
-  background: var(--lake);
+  background: var(--gold);
   transform: scaleX(0);
-  transition: transform 0.18s ease;
+  transform-origin: center;
+  transition: transform 0.2s var(--ease-out);
 }
 
 .nav__item:hover {
-  color: var(--lake);
-  background: #f8fafc;
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .nav__item:hover::after,
@@ -244,8 +241,8 @@ function handleCommand(command: string) {
 }
 
 .nav__item.is-active {
-  color: var(--lake);
-  font-weight: 600;
+  color: #ffffff;
+  font-weight: 700;
 }
 
 .nav__badge {
@@ -255,10 +252,10 @@ function handleCommand(command: string) {
   height: 17px;
   padding: 0 5px;
   border-radius: 9px;
-  background: var(--seal);
-  color: #ffffff;
+  background: var(--gold);
+  color: var(--lake-deep);
   font-size: 11px;
-  font-weight: 500;
+  font-weight: 700;
   line-height: 1;
 }
 
@@ -267,26 +264,6 @@ function handleCommand(command: string) {
   align-items: center;
   gap: 12px;
   flex-shrink: 0;
-}
-
-.weather {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12.5px;
-  color: var(--ink-3);
-  white-space: nowrap;
-}
-
-.weather__icon {
-  font-size: 15px;
-  color: var(--lake);
-}
-
-.header-rule {
-  width: 1px;
-  height: 20px;
-  background: var(--line);
 }
 
 .user-dropdown {
@@ -306,12 +283,13 @@ function handleCommand(command: string) {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: var(--brand-soft);
-  border: 1px solid var(--brand-border);
-  color: var(--lake);
-  font-family: var(--font-sans);
-  font-size: 14px;
-  font-weight: 600;
+  background: #ffffff;
+  border: 2px solid rgba(238, 187, 124, 0.9);
+  color: var(--lake-deep);
+  font-family: var(--font-serif);
+  font-size: 15px;
+  font-weight: 700;
+  text-transform: uppercase;
 }
 
 .user-meta {
@@ -326,18 +304,18 @@ function handleCommand(command: string) {
   white-space: nowrap;
   font-size: 13px;
   font-weight: 500;
-  color: var(--ink);
+  color: #ffffff;
 }
 
 .user-role {
   margin-top: 2px;
   font-size: 11px;
-  color: var(--ink-4);
+  color: rgba(255, 255, 255, 0.68);
 }
 
 .user-caret {
   font-size: 12px;
-  color: var(--ink-4);
+  color: rgba(255, 255, 255, 0.72);
 }
 
 .shell__content {
@@ -352,28 +330,57 @@ function handleCommand(command: string) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
   gap: 12px 28px;
   width: 100%;
-  margin: 40px 0 0;
-  padding: 18px 24px;
-  border-top: 1px solid var(--line);
-  background: #ffffff;
-  color: var(--ink-3);
+  margin: 44px 0 0;
+  padding: 20px max(24px, calc((100vw - 1360px) / 2));
+  background: linear-gradient(96deg, #063e75 0%, #064a88 55%, #075aa6 100%);
+  border-top: 2px solid var(--gold);
+  color: rgba(255, 255, 255, 0.78);
   font-size: 12px;
 }
 
-@media (max-width: 1120px) {
+.footer__brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.footer__logo {
+  display: block;
+  height: 28px;
+  width: auto;
+}
+
+.footer__name {
+  font-family: var(--font-serif);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.footer__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+
+@media (max-width: 1240px) {
   .nav__item {
-    padding: 0 11px;
+    padding: 0 10px;
   }
 
   .nav__item::after {
-    left: 11px;
-    right: 11px;
+    left: 10px;
+    right: 10px;
   }
+}
 
-  .brand__text span {
+@media (max-width: 960px) {
+  .brand__platform,
+  .brand__divider {
     display: none;
   }
 }
@@ -390,12 +397,14 @@ function handleCommand(command: string) {
     flex: 1;
   }
 
+  .brand__logo {
+    height: 32px;
+  }
+
   .header-right {
     gap: 10px;
   }
 
-  .weather,
-  .header-rule,
   .user-meta {
     display: none;
   }
@@ -425,6 +434,11 @@ function handleCommand(command: string) {
 
   .shell__content {
     padding: 18px 20px 0;
+  }
+
+  .shell__footer {
+    justify-content: center;
+    padding: 18px 20px;
   }
 }
 </style>

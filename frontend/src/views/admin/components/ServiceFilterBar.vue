@@ -132,7 +132,7 @@ const emit = defineEmits<{
 .campus-seg__count {
   font-family: var(--font-latin);
   font-size: 10px;
-  color: var(--gold);
+  color: var(--lake);
 }
 
 @media (max-width: 960px) {

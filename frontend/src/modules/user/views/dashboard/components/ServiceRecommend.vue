@@ -99,9 +99,12 @@ const emit = defineEmits<{
 
 .card-head h3 {
   margin: 0;
-  font-family: var(--font-sans);
-  font-size: 16px;
-  font-weight: 600;
+  padding-left: 10px;
+  border-left: 3px solid var(--lake);
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
   color: var(--ink);
 }
 
@@ -122,16 +125,18 @@ const emit = defineEmits<{
   align-items: flex-start;
   gap: 12px;
   padding: 16px;
-  border-radius: 6px;
+  border-radius: 3px;
   border: 1px solid var(--line);
   background: var(--surface);
   cursor: pointer;
-  transition: border-color 0.16s ease, background-color 0.16s ease;
+  transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
 }
 
 .service-card:hover {
-  border-color: var(--brand-300);
-  background: #fafdff;
+  border-color: var(--brand-400);
+  background: #fbfdff;
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-card-hover);
 }
 
 .service-card:hover .service-card__head strong {
@@ -141,7 +146,7 @@ const emit = defineEmits<{
 .service-card__icon {
   width: 46px;
   height: 46px;
-  border-radius: 6px;
+  border-radius: 2px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -153,7 +158,7 @@ const emit = defineEmits<{
 .service-card__cover-img {
   width: 46px;
   height: 46px;
-  border-radius: 6px;
+  border-radius: 2px;
   object-fit: cover;
   border: 1px solid var(--line);
   flex-shrink: 0;

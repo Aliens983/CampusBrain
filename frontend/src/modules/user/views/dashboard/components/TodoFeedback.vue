@@ -56,9 +56,12 @@ const emit = defineEmits<{
 
 .card-head h3 {
   margin: 0;
-  font-family: var(--font-sans);
-  font-size: 16px;
-  font-weight: 600;
+  padding-left: 10px;
+  border-left: 3px solid var(--lake);
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
   color: var(--ink);
 }
 

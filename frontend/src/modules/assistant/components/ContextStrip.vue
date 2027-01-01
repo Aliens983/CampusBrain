@@ -30,7 +30,7 @@ const emit = defineEmits<{ (e: 'reset'): void }>()
   gap: 6px;
   max-width: 800px;
   padding: 5px 10px;
-  border-radius: 8px;
+  border-radius: 3px;
   background: #f4f8fd;
   border: 1px solid #e3eefb;
 }
@@ -45,7 +45,7 @@ const emit = defineEmits<{ (e: 'reset'): void }>()
   padding: 1px 8px;
   border-radius: 5px;
   background: #e6f0fc;
-  color: #005bac;
+  color: #075aa6;
   font-size: 11.5px;
 }
 
@@ -59,6 +59,6 @@ const emit = defineEmits<{ (e: 'reset'): void }>()
 }
 
 .ctx-strip__reset:hover {
-  color: #005bac;
+  color: #075aa6;
 }
 </style>

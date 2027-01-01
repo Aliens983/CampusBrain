@@ -165,7 +165,7 @@ const quickActions = [
   gap: 10px;
   padding: 20px 22px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 4px;
   background: var(--surface-2);
   font-family: var(--font-sans);
   text-align: left;

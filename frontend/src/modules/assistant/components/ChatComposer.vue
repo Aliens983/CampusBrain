@@ -85,7 +85,7 @@ function onEnter() {
 }
 
 .composer-box:focus-within {
-  border-color: #005bac;
+  border-color: #075aa6;
   box-shadow: 0 6px 22px -10px rgba(0, 91, 172, 0.28);
 }
 
@@ -133,14 +133,14 @@ function onEnter() {
   height: 32px;
   border: 0;
   border-radius: 9px;
-  background: #005bac;
+  background: #075aa6;
   color: #ffffff;
   cursor: pointer;
   transition: background-color 0.16s ease, transform 0.16s ease;
 }
 
 .send-circle:hover:not(:disabled) {
-  background: #004b8d;
+  background: #064a88;
 }
 
 .send-circle:active:not(:disabled) {

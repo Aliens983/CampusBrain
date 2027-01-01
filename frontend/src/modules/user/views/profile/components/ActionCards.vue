@@ -145,7 +145,7 @@ const emit = defineEmits<{
   width: 40px;
   height: 40px;
   flex-shrink: 0;
-  border-radius: 8px;
+  border-radius: 3px;
   background: var(--surface-2);
   color: var(--lake);
   font-size: 18px;

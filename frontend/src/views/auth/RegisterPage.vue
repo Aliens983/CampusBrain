@@ -1,14 +1,17 @@
 <template>
-  <div class="register-page">
+  <div
+    class="register-page"
+    :style="{ '--auth-bg': `url(${authBg})` }"
+  >
     <div class="register-card">
       <header class="register-hero">
         <div class="register-hero__brand">
           <img
-            :src="hznuCrest"
-            alt="杭州师范大学校徽"
-            class="register-hero__crest"
+            :src="hznuLogoLight"
+            alt="杭州师范大学"
+            class="register-hero__logo"
           >
-          <div>
+          <div class="register-hero__titles">
             <h1>注册校园账号</h1>
             <p>杭州师范大学 · 智汇校园服务平台</p>
           </div>
@@ -195,7 +198,8 @@ import { onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
 import request from '@/common/utils/request'
-import hznuCrest from '@/assets/images/brand/hznu-crest.png'
+import hznuLogoLight from '@/assets/images/brand/hznu-logo-light.png'
+import authBg from '@/assets/images/campus/xs-hero.jpg'
 
 const router = useRouter()
 const formRef = ref<FormInstance>()
@@ -286,71 +290,100 @@ onMounted(() => {
 
 <style scoped lang="scss">
 .register-page {
+  position: relative;
   min-height: 100vh;
-  padding: 32px 20px;
+  padding: 40px 20px;
   display: grid;
   place-items: center;
-  background: #eef2f7;
+  overflow: hidden;
+  isolation: isolate;
+  background-image:
+    linear-gradient(106deg, rgba(3, 26, 52, 0.94) 0%, rgba(5, 50, 98, 0.88) 46%, rgba(7, 90, 166, 0.64) 100%),
+    var(--auth-bg);
+  background-position: center, center 48%;
+  background-size: cover, cover;
+  background-repeat: no-repeat;
 }
 
 .register-card {
-  width: min(920px, 100%);
-  border-radius: 8px;
+  position: relative;
+  z-index: 1;
+  width: min(960px, 100%);
+  border-radius: 3px;
   overflow: hidden;
-  border: 1px solid #d5dde8;
+  border: 1px solid rgba(255, 255, 255, 0.22);
   background: #ffffff;
-  box-shadow: 0 16px 40px -24px rgba(15, 23, 42, 0.22);
+  box-shadow: 0 38px 96px -36px rgba(0, 16, 38, 0.78);
 }
 
 .register-hero {
-  padding: 26px 36px 22px;
-  background: var(--brand-soft);
-  border-bottom: 1px solid var(--brand-border);
+  position: relative;
+  padding: 28px 38px 24px;
+  background:
+    radial-gradient(420px 180px at 88% -30%, rgba(255, 255, 255, 0.16), transparent 70%),
+    linear-gradient(100deg, #064a88 0%, #075aa6 58%, #0b63b0 100%);
+  border-bottom: 2px solid rgba(238, 187, 124, 0.7);
+  color: #ffffff;
 }
 
 .register-hero__brand {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
 }
 
-.register-hero__crest {
-  width: 46px;
-  height: 46px;
-  object-fit: contain;
+.register-hero__logo {
+  display: block;
+  height: 42px;
+  width: auto;
   flex-shrink: 0;
 }
 
 .register-hero h1 {
   margin: 0;
-  font-family: var(--font-sans);
-  font-size: 24px;
-  font-weight: 600;
-  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: 27px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #ffffff;
 }
 
 .register-hero__brand p {
-  margin: 3px 0 0;
+  margin: 4px 0 0;
   font-size: 12.5px;
-  color: var(--lake);
+  letter-spacing: 0.06em;
+  color: rgba(255, 255, 255, 0.76);
 }
 
 .register-hero__desc {
-  margin: 14px 0 0;
+  margin: 16px 0 0;
+  max-width: 700px;
   font-size: 13px;
-  color: var(--ink-3);
+  line-height: 1.75;
+  color: rgba(255, 255, 255, 0.84);
 }
 
 .register-body {
-  padding: 26px 36px 24px;
+  padding: 28px 38px 24px;
 }
 
 .register-body__title {
-  margin: 0 0 18px;
-  font-family: var(--font-sans);
-  font-size: 16px;
-  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 20px;
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
   color: var(--ink);
+}
+
+.register-body__title::before {
+  content: "";
+  width: 4px;
+  height: 17px;
+  background: linear-gradient(180deg, var(--gold) 0%, var(--lake) 100%);
 }
 
 .register-body :deep(.el-form-item) {
@@ -365,7 +398,7 @@ onMounted(() => {
 }
 
 .register-body :deep(.el-input__wrapper) {
-  min-height: 40px;
+  min-height: 42px;
   background: #ffffff;
 }
 
@@ -384,10 +417,10 @@ onMounted(() => {
 }
 
 .captcha-box {
-  height: 40px;
+  height: 42px;
   display: grid;
   place-items: center;
-  border-radius: 4px;
+  border-radius: 2px;
   border: 1px solid #d5dde8;
   background: #ffffff;
   overflow: hidden;
@@ -426,6 +459,7 @@ onMounted(() => {
   border-top: 1px solid var(--line);
   text-align: center;
   font-size: 12px;
+  letter-spacing: 0.04em;
   color: var(--ink-4);
 }
 
@@ -437,6 +471,14 @@ onMounted(() => {
   .register-hero,
   .register-body {
     padding: 22px 20px;
+  }
+
+  .register-hero__logo {
+    height: 34px;
+  }
+
+  .register-hero h1 {
+    font-size: 22px;
   }
 
   .register-alert {
