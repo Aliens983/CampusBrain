@@ -39,6 +39,9 @@
               @keyup.enter="onSearch"
               @clear="onSearch"
             >
+              <template #prefix>
+                <el-icon><Search /></el-icon>
+              </template>
               <template #append>
                 <el-button @click="onSearch">搜索</el-button>
               </template>
@@ -215,6 +218,7 @@
 
 <script setup lang="ts">
 import { ElMessage } from 'element-plus'
+import { Search } from '@element-plus/icons-vue'
 import {
   ADMIN_UPLOAD_VISIBILITY_OPTIONS, DOCUMENT_ACCEPT, formatDateTime, formatFileSize, statusLabel, statusType,
   useDocumentManage, visibilityLabel, visibilityTagType,
@@ -251,15 +255,16 @@ const {
   transition: border-color 0.16s ease, box-shadow 0.16s ease;
 
   &:hover {
-    border-color: var(--brand-300);
-    box-shadow: var(--shadow-card-hover);
+    border-color: rgba(238, 187, 124, 0.85);
+    background: rgba(255, 255, 255, 0.2);
+    box-shadow: 0 16px 32px -22px rgba(0, 0, 0, 0.45);
   }
 }
 
 .doc-format-hint {
   margin: 8px 0 0;
   font-size: 12px;
-  color: var(--ink-4);
+  color: rgba(255, 255, 255, 0.68);
 }
 
 .section-head__filters {

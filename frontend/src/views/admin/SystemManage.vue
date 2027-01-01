@@ -121,6 +121,7 @@
             @dragover.prevent
             @drop="onDrop(i)"
           >
+            <span class="carousel-index">{{ i + 1 }}</span>
             <img :src="assetUrl(c.imageUrl)">
             <span class="drag-hint">拖动排序</span>
             <el-button
@@ -272,21 +273,38 @@ onMounted(() => {
 }
 
 .setting-item {
-  display: grid;
-  gap: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
   padding: 16px 18px;
   border: 1px solid var(--line);
+  border-left: 3px solid transparent;
   border-radius: var(--radius-md);
   background: var(--surface-2);
   transition:
     transform 0.18s var(--ease-out),
     border-color 0.18s ease,
-    background-color 0.18s ease;
+    background-color 0.18s ease,
+    box-shadow 0.18s ease;
 }
 
 .setting-item:hover {
   border-color: var(--brand-300);
+  border-left-color: var(--gold-deep);
   background: var(--surface);
+  box-shadow: var(--shadow-card-hover);
+  transform: translateY(-1px);
+}
+
+.setting-item > div:first-child {
+  min-width: 0;
+}
+
+.setting-item strong {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
 }
 
 .setting-item p {
@@ -296,7 +314,14 @@ onMounted(() => {
   line-height: 1.7;
 }
 
+.setting-item > .el-input,
+.setting-item > .el-select {
+  flex: 0 0 190px;
+  width: 190px;
+}
+
 .setting-item--switch {
+  display: grid;
   grid-template-columns: 1fr auto;
   align-items: center;
 }
@@ -308,8 +333,17 @@ onMounted(() => {
 }
 
 @media (max-width: 760px) {
+  .setting-item,
   .setting-item--switch {
+    display: grid;
     grid-template-columns: 1fr;
+    align-items: stretch;
+  }
+
+  .setting-item > .el-input,
+  .setting-item > .el-select {
+    flex: initial;
+    width: 100%;
   }
 }
 
@@ -324,25 +358,50 @@ onMounted(() => {
 }
 
 .carousel-thumb {
+  position: relative;
   display: grid;
   gap: 6px;
   padding: 8px;
   border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: var(--surface-2);
   cursor: grab;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s var(--ease-out);
+}
+
+.carousel-thumb:hover {
+  border-color: var(--brand-300);
+  box-shadow: var(--shadow-card-hover);
+  transform: translateY(-2px);
 }
 
 .carousel-thumb:active {
   cursor: grabbing;
 }
 
+.carousel-index {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 2px;
+  background: rgba(3, 26, 52, 0.78);
+  color: var(--gold);
+  font-family: var(--font-latin);
+  font-size: 11px;
+  font-weight: 700;
+}
+
 .carousel-thumb img {
   display: block;
   width: 100%;
-  height: 110px;
+  height: 120px;
   object-fit: cover;
-  border-radius: 4px;
+  border-radius: 3px;
 }
 
 .drag-hint {

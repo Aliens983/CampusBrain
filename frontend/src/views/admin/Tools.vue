@@ -14,6 +14,18 @@
         >
           <span>天气查询</span><strong>实时</strong><small>全国城市</small>
         </div>
+        <div
+          class="signal-card"
+          @click="scrollTo('qr')"
+        >
+          <span>二维码生成</span><strong>即用</strong><small>文本与链接</small>
+        </div>
+        <div
+          class="signal-card"
+          @click="scrollTo('oss')"
+        >
+          <span>OSS 存储</span><strong>在线</strong><small>文件上传</small>
+        </div>
       </div>
     </section>
 
@@ -282,9 +294,17 @@ onMounted(async () => {
   margin-bottom: 20px;
   padding: 22px;
   border: 1px solid var(--line);
+  border-top: 3px solid var(--brand-300);
   border-radius: var(--radius-lg);
   background: var(--surface);
   box-shadow: var(--shadow-card);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.tools-card:hover {
+  border-color: var(--brand-300);
+  border-top-color: var(--gold-deep);
+  box-shadow: var(--shadow-card-hover);
 }
 
 .tools-card__head {
@@ -302,11 +322,11 @@ onMounted(async () => {
   width: 46px;
   height: 46px;
   flex-shrink: 0;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  color: var(--lake);
+  border-radius: 3px;
+  background: linear-gradient(135deg, var(--lake-deep) 0%, var(--brand-500) 100%);
+  color: #ffffff;
   font-size: 21px;
+  box-shadow: 0 8px 18px -12px rgba(7, 90, 166, 0.65);
 }
 
 .tools-card__head h3 {
@@ -352,9 +372,10 @@ onMounted(async () => {
   align-items: center;
   gap: 18px;
   padding: 18px 20px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--brand-border);
+  border-left: 3px solid var(--gold-deep);
   border-radius: var(--radius-md);
-  background: var(--surface-2);
+  background: linear-gradient(120deg, #f7fbff 0%, var(--brand-soft) 100%);
 }
 
 .weather-card__icon {
@@ -429,6 +450,17 @@ onMounted(async () => {
 @media (max-width: 960px) {
   .span-6 {
     grid-column: span 12;
+  }
+}
+
+@media (max-width: 700px) {
+  .tools-form {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .tools-form .el-button {
+    width: 100%;
   }
 }
 </style>

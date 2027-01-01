@@ -34,6 +34,18 @@
       </nav>
 
       <div class="header-right">
+        <div
+          v-if="weather"
+          class="weather"
+        >
+          <el-icon class="weather__icon">
+            <component :is="weatherIcon(weather.weather1)" />
+          </el-icon>
+          <span>杭州 · {{ weather.weather1 }} {{ weather.temp }}</span>
+        </div>
+
+        <span class="header-rule" />
+
         <el-dropdown
           class="user-dropdown"
           @command="handleCommand"
@@ -87,9 +99,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted } from 'vue'
+import { computed, ref, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '@/common/stores/user'
+import request from '@/common/utils/request'
 import { useChatUnread, refreshChatUnread } from '@/common/consultChat'
 import { isTeacherRole, roleLabel } from '@/common/utils/auth'
 import hznuLogoLight from '@/assets/images/brand/hznu-logo-light.png'
@@ -97,6 +110,16 @@ import hznuLogoLight from '@/assets/images/brand/hznu-logo-light.png'
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
+const weather = ref<{ shi: string; weather1: string; temp: string } | null>(null)
+
+function weatherIcon(d: string) {
+  if (!d) return 'Sunny'
+  if (d.includes('晴')) return 'Sunny'
+  if (d.includes('云')) return 'Cloudy'
+  if (d.includes('雨')) return 'Drizzling'
+  if (d.includes('雪')) return 'Cloudy'
+  return 'PartlyCloudy'
+}
 
 const navItems = [
   { label: '待我审核', path: '/teacher/review' },
@@ -116,7 +139,14 @@ const visibleNavItems = computed(() =>
 const unread = useChatUnread()
 
 let unreadTimer: number | undefined
+async function loadWeather() {
+  try {
+    weather.value = (await request.get('/weather/local')) as { shi: string; weather1: string; temp: string } | null
+  } catch { /* 静默 */ }
+}
+
 onMounted(() => {
+  void loadWeather()
   refreshChatUnread()
   unreadTimer = window.setInterval(refreshChatUnread, 20000)
 })
@@ -266,6 +296,30 @@ function handleCommand(command: string) {
   flex-shrink: 0;
 }
 
+.weather {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.1);
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.92);
+  white-space: nowrap;
+}
+
+.weather__icon {
+  font-size: 15px;
+  color: var(--gold);
+}
+
+.header-rule {
+  width: 1px;
+  height: 20px;
+  background: rgba(255, 255, 255, 0.28);
+}
+
 .user-dropdown {
   cursor: pointer;
 }
@@ -375,6 +429,11 @@ function handleCommand(command: string) {
   .nav__item::after {
     left: 10px;
     right: 10px;
+  }
+
+  .weather,
+  .header-rule {
+    display: none;
   }
 }
 

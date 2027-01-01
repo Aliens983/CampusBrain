@@ -2,6 +2,7 @@
   <div class="teacher-page">
     <section class="page-head">
       <div>
+        <span class="page-eyebrow">TEACHER WORKSPACE · 我的文档</span>
         <h1>我的文档</h1>
         <p>上传的私有资料仅本人可见、可在自己的 AI 问答中检索，且仅本人可下载或删除。</p>
       </div>
@@ -12,16 +13,16 @@
     </section>
 
     <div class="doc-summary">
-      <div class="doc-summary__item" @click="applyStatusCard('')">
+      <div class="doc-summary__item" :class="{ 'is-active': statusFilter === '' }" @click="applyStatusCard('')">
         <span>我的文档</span><strong>{{ summary.total }}</strong>
       </div>
-      <div class="doc-summary__item" @click="applyStatusCard('READY')">
+      <div class="doc-summary__item" :class="{ 'is-active': statusFilter === 'READY' }" @click="applyStatusCard('READY')">
         <span>已就绪</span><strong>{{ summary.ready }}</strong>
       </div>
-      <div class="doc-summary__item" @click="applyStatusCard('PROCESSING')">
+      <div class="doc-summary__item" :class="{ 'is-active': statusFilter === 'PROCESSING' }" @click="applyStatusCard('PROCESSING')">
         <span>处理中</span><strong>{{ summary.processing }}</strong>
       </div>
-      <div class="doc-summary__item" @click="applyStatusCard('FAILED')">
+      <div class="doc-summary__item" :class="{ 'is-active': statusFilter === 'FAILED' }" @click="applyStatusCard('FAILED')">
         <span>处理失败</span><strong>{{ summary.failed }}</strong>
       </div>
     </div>
@@ -40,6 +41,9 @@
               @keyup.enter="onSearch"
               @clear="onSearch"
             >
+              <template #prefix>
+                <el-icon><Search /></el-icon>
+              </template>
               <template #append>
                 <el-button @click="onSearch">搜索</el-button>
               </template>
@@ -172,7 +176,7 @@
 
 <script setup lang="ts">
 import { ElMessage } from 'element-plus'
-import { UploadFilled } from '@element-plus/icons-vue'
+import { Search, UploadFilled } from '@element-plus/icons-vue'
 import {
   DOCUMENT_ACCEPT, formatDateTime, formatFileSize, statusLabel, statusType,
   useDocumentManage, visibilityLabel,
@@ -208,15 +212,14 @@ const {
 }
 
 .page-head h1 {
-  margin: 0 0 6px;
-  font-size: 22px;
-  color: var(--ink);
+  margin: 0;
+  color: #ffffff;
 }
 
 .page-head p {
-  margin: 0;
+  margin: 8px 0 0;
   font-size: 13px;
-  color: var(--ink-3);
+  color: rgba(255, 255, 255, 0.82);
 }
 
 .page-head__actions {
@@ -228,25 +231,44 @@ const {
 .doc-summary {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
+  gap: 14px;
 }
 
 .doc-summary__item {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  padding: 14px 18px;
+  gap: 10px;
+  padding: 16px 18px;
   border: 1px solid var(--line);
-  border-radius: var(--radius-md);
+  border-top: 3px solid var(--brand-300);
+  border-radius: var(--radius-lg);
   background: var(--surface);
+  box-shadow: var(--shadow-card);
   cursor: pointer;
   color: var(--ink-3);
   font-size: 13px;
+  transition: transform 0.18s var(--ease-out), border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.doc-summary__item:hover,
+.doc-summary__item.is-active {
+  border-color: var(--brand-400);
+  border-top-color: var(--gold-deep);
+  box-shadow: var(--shadow-card-hover);
+  transform: translateY(-2px);
+}
+
+.doc-summary__item.is-active {
+  background: linear-gradient(135deg, #ffffff 0%, #f3f9ff 100%);
 }
 
 .doc-summary__item strong {
-  font-size: 22px;
-  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: 27px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--lake-deep);
 }
 
 .section-head {

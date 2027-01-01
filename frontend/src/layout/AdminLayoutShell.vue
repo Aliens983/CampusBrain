@@ -48,6 +48,13 @@
             </el-icon>
             <span class="weather__text">杭州 · {{ weather.weather1 }} {{ weather.temp }}</span>
           </div>
+          <div class="workspace__user">
+            <span class="workspace__avatar">{{ initial }}</span>
+            <span class="workspace__user-meta">
+              <strong>{{ userStore.userInfo?.username || '管理员' }}</strong>
+              <small>{{ roleText }}</small>
+            </span>
+          </div>
           <el-button
             class="workspace__logout"
             @click="logout"
@@ -68,6 +75,7 @@
 import { computed, ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '@/common/stores/user'
+import { roleLabel } from '@/common/utils/auth'
 import request from '@/common/utils/request'
 import hznuLogoLight from '@/assets/images/brand/hznu-logo-light.png'
 
@@ -91,6 +99,8 @@ function weatherIcon(d: string) {
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
+const initial = computed(() => (userStore.userInfo?.username?.slice(0, 1) || 'A').toUpperCase())
+const roleText = computed(() => roleLabel(userStore.userInfo?.role))
 
 const navItems = [
   { label: '管理概览', path: '/admin', icon: 'Odometer' },
@@ -300,6 +310,47 @@ function logout() {
   color: var(--lake);
 }
 
+.workspace__user {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.workspace__avatar {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--lake) 0%, var(--brand-500) 100%);
+  border: 2px solid rgba(238, 187, 124, 0.85);
+  color: #ffffff;
+  font-family: var(--font-serif);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.workspace__user-meta {
+  display: grid;
+  line-height: 1.3;
+}
+
+.workspace__user-meta strong {
+  max-width: 96px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.workspace__user-meta small {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--ink-4);
+}
+
 .workspace__logout {
   height: 34px;
   padding: 0 14px;
@@ -332,7 +383,8 @@ function logout() {
     padding: 16px;
   }
 
-  .weather {
+  .weather,
+  .workspace__user-meta {
     display: none;
   }
 }

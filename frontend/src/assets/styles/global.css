@@ -468,6 +468,146 @@ h5 {
   border-color: var(--brand-400);
 }
 
+/* ============================================================
+   管理端 / 教师端门户横幅（深蓝 + 校园实景）
+   ============================================================ */
+
+.page-head,
+.admin-hero {
+  border-color: rgba(255, 255, 255, 0.18);
+  border-left: 4px solid var(--gold);
+  background:
+    linear-gradient(96deg, rgba(3, 26, 52, 0.95) 0%, rgba(6, 58, 112, 0.9) 50%, rgba(7, 90, 166, 0.7) 100%),
+    url("../images/campus/xs-hero.jpg") center 46% / cover no-repeat;
+  box-shadow: 0 24px 54px -34px rgba(4, 40, 80, 0.72);
+  color: #ffffff;
+}
+
+.admin-hero {
+  padding: 30px 34px;
+}
+
+.page-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  margin: 0 0 10px;
+  padding: 3px 11px;
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  border-left: 3px solid var(--gold);
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.09);
+  font-size: 11.5px;
+  letter-spacing: 0.1em;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.page-head {
+  padding: 24px 30px;
+}
+
+.page-head h1,
+.admin-hero h1 {
+  font-size: 28px;
+  color: #ffffff;
+  letter-spacing: 0.04em;
+}
+
+.page-head h1::after,
+.admin-hero h1::after {
+  content: "";
+  display: block;
+  width: 42px;
+  height: 3px;
+  margin-top: 10px;
+  background: var(--gold);
+}
+
+.page-head p,
+.admin-hero__desc {
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 13.5px;
+}
+
+.page-head .el-button--default,
+.admin-hero .hero-actions .el-button--default {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.34);
+}
+
+.page-head .el-button--default:hover,
+.admin-hero .hero-actions .el-button--default:hover {
+  color: var(--lake-deep);
+  background: #ffffff;
+  border-color: var(--gold);
+}
+
+.page-head .el-button--primary,
+.admin-hero .hero-actions .el-button--primary {
+  color: var(--lake-deep);
+  background: #ffffff;
+  border-color: #ffffff;
+  box-shadow: 0 10px 24px -16px rgba(0, 0, 0, 0.55);
+}
+
+.page-head .el-button--primary:hover,
+.admin-hero .hero-actions .el-button--primary:hover {
+  color: var(--lake-deep);
+  background: #fff7ec;
+  border-color: var(--gold);
+}
+
+.admin-hero .hero-actions {
+  margin-top: 18px;
+}
+
+.admin-hero__signal .signal-card {
+  border-color: rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(8px);
+}
+
+.admin-hero__signal .signal-card:hover {
+  border-color: rgba(238, 187, 124, 0.85);
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.admin-hero__signal .signal-card span {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.admin-hero__signal .signal-card strong {
+  color: var(--gold);
+}
+
+.admin-hero__signal .signal-card small {
+  color: rgba(255, 255, 255, 0.62);
+}
+
+@media (max-width: 960px) {
+  .page-head,
+  .admin-hero {
+    padding: 22px;
+  }
+}
+
+@media (max-width: 640px) {
+  .page-head {
+    flex-wrap: wrap;
+    padding: 20px;
+  }
+
+  .admin-hero__signal {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-hero__signal .signal-card:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
 .hero-panel__label {
   padding-bottom: 8px;
   border-bottom: 1px solid var(--line);
@@ -521,9 +661,9 @@ h5 {
 
 .admin-hero__signal {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
   align-content: center;
-  gap: 12px;
+  gap: 10px;
 }
 
 .signal-card {

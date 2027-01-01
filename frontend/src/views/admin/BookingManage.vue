@@ -32,6 +32,9 @@
               @keyup.enter="onSearch"
               @clear="onSearch"
             >
+              <template #prefix>
+                <el-icon><Search /></el-icon>
+              </template>
               <template #append>
                 <el-button @click="onSearch">
                   搜索
@@ -51,6 +54,7 @@
           v-for="item in bookings"
           :key="item.id"
           class="booking-item"
+          :class="'is-' + item.status"
           @click="openBookingDrawer(item)"
         >
           <div class="booking-item__main">
@@ -80,7 +84,7 @@
               </div>
             </div>
             <div class="booking-item__meta">
-              <span>{{ item.location }}</span>
+              <span v-if="item.location">{{ item.location }}</span>
               <span>{{ item.date }}</span>
               <span>{{ item.timeRange }}</span>
             </div>
@@ -264,6 +268,7 @@
 <script setup lang="ts">
 import { ref, watch, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
+import { Search } from '@element-plus/icons-vue'
 import request from '@/common/utils/request'
 import type { BookingStatus } from '@/common/types'
 
@@ -593,8 +598,9 @@ function campusName(c?: string) {
   gap: 16px;
   padding: 16px 18px;
   border: 1px solid var(--line);
+  border-left: 3px solid var(--brand-300);
   border-radius: var(--radius-md);
-  background: var(--surface-2);
+  background: var(--surface);
   cursor: pointer;
   transition:
     transform 0.18s var(--ease-out),
@@ -603,10 +609,25 @@ function campusName(c?: string) {
     box-shadow 0.18s ease;
 }
 
+.booking-item.is-pending {
+  border-left-color: var(--warning-500);
+}
+
+.booking-item.is-approved,
+.booking-item.is-completed {
+  border-left-color: var(--success-500);
+}
+
+.booking-item.is-rejected,
+.booking-item.is-cancelled {
+  border-left-color: var(--danger-500);
+}
+
 .booking-item:hover {
   border-color: var(--brand-300);
-  background: var(--surface);
-  box-shadow: var(--shadow-soft);
+  background: #fbfdff;
+  box-shadow: var(--shadow-card-hover);
+  transform: translateY(-2px);
 }
 
 .booking-item__main {
@@ -623,9 +644,14 @@ function campusName(c?: string) {
 }
 
 .booking-item__head strong {
-  font-size: 14px;
-  font-weight: 600;
+  font-family: var(--font-serif);
+  font-size: 16px;
+  font-weight: 700;
   color: var(--ink);
+}
+
+.booking-item:hover .booking-item__head strong {
+  color: var(--lake-deep);
 }
 
 .head-tags {
@@ -644,15 +670,24 @@ function campusName(c?: string) {
 .booking-item__meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 8px;
   color: var(--ink-3);
   font-size: 12px;
+}
+
+.booking-item__meta span {
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--surface-2);
+  font-size: 11.5px;
 }
 
 .booking-item__action,
 .button-row {
   display: flex;
   gap: 10px;
+  flex-shrink: 0;
 }
 
 .dialog-card {

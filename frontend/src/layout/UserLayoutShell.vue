@@ -113,10 +113,14 @@ const weather = ref<{ shi: string; weather1: string; temp: string } | null>(null
 
 let unreadTimer: number | undefined
 
-onMounted(async () => {
+async function loadWeather() {
   try {
     weather.value = (await request.get('/weather/local')) as { shi: string; weather1: string; temp: string } | null
   } catch { /* 静默 */ }
+}
+
+onMounted(() => {
+  void loadWeather()
   refreshChatUnread()
   unreadTimer = window.setInterval(refreshChatUnread, 20000)
 })

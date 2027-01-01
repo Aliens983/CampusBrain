@@ -1,71 +1,122 @@
 <template>
   <div class="schedule-page">
-    <header class="page-head">
+    <header class="page-head teacher-hero">
       <div>
+        <span class="page-eyebrow">TEACHER WORKSPACE · 我的排班</span>
         <h1>我的排班</h1>
         <p>教师咨询固定时段 · 工作日</p>
       </div>
-      <el-date-picker
-        v-model="selectedDate"
-        class="schedule-date"
-        type="date"
-        value-format="YYYY-MM-DD"
-        :disabled-date="disableDate"
-        @change="loadSchedule"
-      />
+      <div class="teacher-hero__stats">
+        <div class="hero-stat">
+          <span>可预约时段</span>
+          <strong>{{ availableCount }}</strong>
+          <small>{{ selectedDate }}</small>
+        </div>
+        <div class="hero-stat">
+          <span>已预约</span>
+          <strong>{{ bookedCount }}</strong>
+          <small>学生已占位</small>
+        </div>
+        <div class="hero-stat">
+          <span>待审批申请</span>
+          <strong>{{ pendingCount }}</strong>
+          <small>取消排班申请</small>
+        </div>
+      </div>
     </header>
 
-    <nav class="date-strip" aria-label="选择日期">
-      <button
-        v-for="day in dates"
-        :key="day"
-        class="date-button"
-        :class="{ 'is-active': selectedDate === day, 'is-weekend': isWeekend(day) }"
-        :disabled="isWeekend(day)"
-        @click="selectedDate = day; loadSchedule()"
-      >
-        <span>{{ weekday(day) }}</span>
-        <strong>{{ day.slice(5) }}</strong>
-      </button>
-    </nav>
+    <section class="date-board">
+      <div class="date-board__head">
+        <div class="date-board__current">
+          <span class="date-board__label">当前日期</span>
+          <strong>{{ selectedDate }} · {{ weekday(selectedDate) }}</strong>
+        </div>
+        <el-date-picker
+          v-model="selectedDate"
+          class="schedule-date"
+          type="date"
+          value-format="YYYY-MM-DD"
+          :disabled-date="disableDate"
+          @change="loadSchedule"
+        />
+      </div>
+      <nav class="date-strip" aria-label="选择日期">
+        <button
+          v-for="day in dates"
+          :key="day"
+          type="button"
+          class="date-button"
+          :class="{ 'is-active': selectedDate === day, 'is-weekend': isWeekend(day), 'is-today': day === today }"
+          :disabled="isWeekend(day)"
+          @click="selectedDate = day; loadSchedule()"
+        >
+          <span>{{ weekday(day) }}</span>
+          <strong>{{ day.slice(5) }}</strong>
+          <small v-if="day === today">今天</small>
+        </button>
+      </nav>
+    </section>
 
-    <el-tabs v-model="activeTab">
-      <el-tab-pane label="排班时段" name="schedule">
-        <div v-loading="loading" class="slot-grid">
-          <article v-for="slot in slots" :key="slot.slotId" class="slot-row">
-            <div class="slot-time">
-              <strong>{{ slot.startTime }}</strong>
-              <span>{{ slot.endTime }}</span>
-            </div>
-            <div class="slot-info">
-              <strong>{{ slot.consultantName }}</strong>
-              <span>{{ selectedDate }} · {{ statusLabel(slot) }}</span>
-            </div>
-            <el-tag :type="statusType(slot)">{{ statusLabel(slot) }}</el-tag>
-            <el-button
-              v-if="canApply(slot)"
-              type="primary"
-              plain
-              @click="openApply(slot)"
-            >申请取消排班</el-button>
-          </article>
-          <el-empty v-if="!loading && slots.length === 0" :description="isWeekend(selectedDate) ? '周末不排班' : '该日期没有工作日排班'" />
-        </div>
-      </el-tab-pane>
-      <el-tab-pane label="申请记录" name="requests">
-        <div v-loading="requestsLoading" class="request-list">
-          <article v-for="item in requests" :key="item.id" class="request-row">
-            <div>
-              <strong>{{ item.date }} {{ item.startTime }}–{{ item.endTime }}</strong>
-              <p>{{ item.consultantName }} · {{ item.reason }}</p>
-              <small v-if="item.auditRemark">审批意见：{{ item.auditRemark }}</small>
-            </div>
-            <el-tag :type="requestType(item.status)">{{ requestLabel(item.status) }}</el-tag>
-          </article>
-          <el-empty v-if="!requestsLoading && requests.length === 0" description="暂无排班调整申请记录" />
-        </div>
-      </el-tab-pane>
-    </el-tabs>
+    <el-card class="panel-card schedule-panel">
+      <el-tabs v-model="activeTab">
+        <el-tab-pane label="排班时段" name="schedule">
+          <div v-loading="loading" class="slot-grid">
+            <article
+              v-for="slot in slots"
+              :key="slot.slotId"
+              class="slot-row"
+            >
+              <div class="slot-time">
+                <strong>{{ slot.startTime }}</strong>
+                <span>至 {{ slot.endTime }}</span>
+              </div>
+              <div class="slot-info">
+                <strong>{{ slot.consultantName }}</strong>
+                <span>{{ selectedDate }} · {{ statusLabel(slot) }}</span>
+              </div>
+              <el-tag
+                :type="statusType(slot)"
+                effect="light"
+              >{{ statusLabel(slot) }}</el-tag>
+              <el-button
+                v-if="canApply(slot)"
+                type="primary"
+                plain
+                @click="openApply(slot)"
+              >申请取消排班</el-button>
+            </article>
+            <el-empty
+              v-if="!loading && slots.length === 0"
+              :description="isWeekend(selectedDate) ? '周末不排班' : '该日期没有工作日排班'"
+            />
+          </div>
+        </el-tab-pane>
+        <el-tab-pane label="申请记录" name="requests">
+          <div v-loading="requestsLoading" class="request-list">
+            <article
+              v-for="item in requests"
+              :key="item.id"
+              class="request-row"
+              :class="'is-' + item.status"
+            >
+              <div class="request-row__main">
+                <strong>{{ item.date }} {{ item.startTime }}–{{ item.endTime }}</strong>
+                <p>{{ item.consultantName }} · {{ item.reason }}</p>
+                <small v-if="item.auditRemark">审批意见：{{ item.auditRemark }}</small>
+              </div>
+              <el-tag
+                :type="requestType(item.status)"
+                effect="light"
+              >{{ requestLabel(item.status) }}</el-tag>
+            </article>
+            <el-empty
+              v-if="!requestsLoading && requests.length === 0"
+              description="暂无排班调整申请记录"
+            />
+          </div>
+        </el-tab-pane>
+      </el-tabs>
+    </el-card>
 
     <el-dialog v-model="applyVisible" title="申请取消排班" width="460px">
       <p v-if="selectedSlot" class="dialog-meta">{{ selectedDate }} {{ selectedSlot.startTime }}–{{ selectedSlot.endTime }}</p>
@@ -122,6 +173,9 @@ const submitting = ref(false)
 const selectedSlot = ref<ScheduleSlot | null>(null)
 const reason = ref('')
 const dates = computed(() => Array.from({ length: 14 }, (_, i) => dayjs().add(i, 'day').format('YYYY-MM-DD')))
+const availableCount = computed(() => slots.value.filter(s => !s.pendingRequestId && s.availability === 1).length)
+const bookedCount = computed(() => slots.value.filter(s => s.availability === 0).length)
+const pendingCount = computed(() => slots.value.filter(s => Boolean(s.pendingRequestId)).length)
 
 const today = dayjs().format('YYYY-MM-DD')
 function isWeekend(value: string) { const day = dayjs(value).day(); return day === 0 || day === 6 }
@@ -179,6 +233,77 @@ onMounted(() => { void loadSchedule(); void loadRequests() })
   gap: 18px;
 }
 
+.teacher-hero__stats {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+}
+
+.hero-stat {
+  display: grid;
+  gap: 4px;
+  min-width: 116px;
+  padding: 12px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(8px);
+}
+
+.hero-stat span {
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.hero-stat strong {
+  font-family: var(--font-serif);
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--gold);
+}
+
+.hero-stat small {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.date-board {
+  display: grid;
+  gap: 14px;
+  padding: 16px 20px 18px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--brand-300);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.date-board__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.date-board__current {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.date-board__label {
+  font-size: 12px;
+  color: var(--ink-4);
+}
+
+.date-board__current strong {
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
 .schedule-date {
   width: 180px;
   flex-shrink: 0;
@@ -188,7 +313,7 @@ onMounted(() => { void loadSchedule(); void loadRequests() })
   display: flex;
   gap: 8px;
   overflow-x: auto;
-  padding: 2px;
+  padding: 2px 2px 6px;
   scrollbar-width: none;
 }
 
@@ -197,12 +322,14 @@ onMounted(() => { void loadSchedule(); void loadRequests() })
 }
 
 .date-button {
+  position: relative;
   display: grid;
-  gap: 5px;
-  min-width: 74px;
-  padding: 10px;
+  gap: 4px;
+  min-width: 78px;
+  padding: 10px 8px 12px;
   border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
+  border-top: 3px solid transparent;
+  border-radius: 3px;
   background: var(--surface);
   color: var(--ink-3);
   font-family: var(--font-sans);
@@ -210,7 +337,8 @@ onMounted(() => { void loadSchedule(); void loadRequests() })
   transition:
     border-color 0.16s ease,
     background-color 0.16s ease,
-    color 0.16s ease;
+    color 0.16s ease,
+    transform 0.16s ease;
 }
 
 .date-button span {
@@ -220,19 +348,33 @@ onMounted(() => { void loadSchedule(); void loadRequests() })
 
 .date-button strong {
   font-family: var(--font-latin);
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 600;
   color: var(--ink);
 }
 
+.date-button small {
+  justify-self: start;
+  padding: 1px 5px;
+  border-radius: 2px;
+  background: var(--gold-soft);
+  color: #8a5a1f;
+  font-size: 9.5px;
+  line-height: 1.5;
+}
+
 .date-button:hover {
-  border-color: var(--gold);
+  border-color: var(--brand-400);
+  border-top-color: var(--gold);
+  transform: translateY(-1px);
 }
 
 .date-button.is-active {
   border-color: var(--lake);
-  background: var(--lake);
+  border-top-color: var(--gold);
+  background: linear-gradient(135deg, var(--lake-deep) 0%, var(--lake) 100%);
   color: #ffffff;
+  box-shadow: 0 10px 20px -14px rgba(7, 90, 166, 0.65);
 }
 
 .date-button.is-active strong {
@@ -243,10 +385,20 @@ onMounted(() => { void loadSchedule(); void loadRequests() })
   color: rgba(255, 255, 255, 0.85);
 }
 
+.date-button.is-active small {
+  background: rgba(255, 255, 255, 0.18);
+  color: var(--gold);
+}
+
 .date-button.is-weekend {
   opacity: 0.42;
   cursor: not-allowed;
   background: var(--surface-2);
+  transform: none;
+}
+
+.schedule-panel {
+  padding-bottom: 6px;
 }
 
 .slot-grid,
@@ -263,47 +415,71 @@ onMounted(() => { void loadSchedule(); void loadRequests() })
   gap: 16px;
   padding: 14px 18px;
   border: 1px solid var(--line);
+  border-left: 3px solid var(--brand-300);
   border-radius: var(--radius-md);
-  background: var(--surface-2);
-  transition: border-color 0.16s ease, background-color 0.16s ease;
+  background: var(--surface);
+  transition:
+    transform 0.18s var(--ease-out),
+    border-color 0.16s ease,
+    background-color 0.16s ease,
+    box-shadow 0.18s ease;
 }
 
 .slot-row:hover,
 .request-row:hover {
-  border-color: rgba(0, 91, 172, 0.36);
-  background: var(--surface);
+  border-color: var(--brand-300);
+  border-left-color: var(--gold-deep);
+  background: #fbfdff;
+  box-shadow: var(--shadow-card-hover);
+  transform: translateY(-2px);
+}
+
+.request-row.is-0 {
+  border-left-color: var(--warning-500);
+}
+
+.request-row.is-1 {
+  border-left-color: var(--success-500);
+}
+
+.request-row.is-2 {
+  border-left-color: var(--danger-500);
 }
 
 .slot-time {
   display: grid;
   gap: 2px;
-  min-width: 74px;
-  color: var(--ink);
+  min-width: 104px;
+  padding: 8px 12px;
+  border-left: 3px solid var(--lake);
+  border-radius: 0 2px 2px 0;
+  background: var(--brand-soft);
 }
 
 .slot-time strong {
-  font-family: var(--font-latin);
-  font-size: 17px;
-  font-weight: 600;
-  color: var(--lake);
+  font-family: var(--font-serif);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--lake-deep);
 }
 
-.slot-time span,
-.request-row p,
-.request-row small {
+.slot-time span {
   color: var(--ink-3);
-  font-size: 11.5px;
+  font-size: 11px;
 }
 
 .slot-info {
   display: grid;
   flex: 1;
   gap: 4px;
+  min-width: 0;
 }
 
 .slot-info strong {
-  font-size: 13.5px;
-  font-weight: 600;
+  font-family: var(--font-serif);
+  font-size: 15.5px;
+  font-weight: 700;
   color: var(--ink);
 }
 
@@ -312,16 +488,34 @@ onMounted(() => { void loadSchedule(); void loadRequests() })
   font-size: 11.5px;
 }
 
-.request-row > div {
+.request-row__main {
   flex: 1;
+  min-width: 0;
 }
 
-.request-row p {
-  margin: 5px 0;
+.request-row__main strong {
+  font-family: var(--font-serif);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
 }
 
-.request-row small {
+.request-row__main p {
+  margin: 6px 0;
+  padding: 6px 10px;
+  border-left: 3px solid var(--brand-300);
+  border-radius: 0 2px 2px 0;
+  background: var(--brand-soft);
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.request-row__main small {
   color: var(--ink-4);
+  font-size: 11.5px;
 }
 
 .dialog-meta {
@@ -329,9 +523,22 @@ onMounted(() => { void loadSchedule(); void loadRequests() })
   color: var(--ink-3);
 }
 
+@media (max-width: 900px) {
+  .teacher-hero__stats {
+    width: 100%;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+}
+
 @media (max-width: 640px) {
   .schedule-date {
     width: 100%;
+  }
+
+  .date-board__head {
+    flex-direction: column;
+    align-items: stretch;
   }
 
   .slot-row {

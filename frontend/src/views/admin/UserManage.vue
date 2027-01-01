@@ -25,12 +25,16 @@
           </h3>
           <el-input
             v-model="keyword"
+            class="user-search"
             placeholder="搜索用户名"
             clearable
-            style="width: 280px"
             @keyup.enter="onSearch"
             @clear="onSearch"
-          />
+          >
+            <template #prefix>
+              <el-icon><Search /></el-icon>
+            </template>
+          </el-input>
         </div>
       </template>
 
@@ -49,13 +53,16 @@
                 <strong>{{ item.username }}</strong>
                 <p>{{ item.department }}</p>
               </div>
-              <el-tag :type="item.role === 'super_admin' ? 'danger' : item.role === 'admin' ? 'warning' : 'info'">
+              <el-tag
+                :type="item.role === 'super_admin' ? 'danger' : item.role === 'admin' ? 'warning' : item.role === 'teacher' ? 'success' : 'info'"
+                effect="light"
+              >
                 {{ roleText(item.role) }}
               </el-tag>
             </div>
             <div class="user-item__meta">
-              <span>{{ item.email }}</span>
-              <span>{{ item.phone }}</span>
+              <span v-if="item.email">{{ item.email }}</span>
+              <span v-if="item.phone">{{ item.phone }}</span>
               <span>状态：启用</span>
             </div>
           </div>
@@ -237,6 +244,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, onMounted, watch } from 'vue'
 import { ElMessage } from 'element-plus'
+import { Search } from '@element-plus/icons-vue'
 import request from '@/common/utils/request'
 import { fetchAdminUsersPage, fetchAdminUserCounts } from '@/common/campus'
 import type { UserInfo, UserRole } from '@/common/types'
@@ -446,6 +454,11 @@ function roleText(role: UserRole) {
   gap: 12px;
 }
 
+.user-search {
+  width: 280px;
+  max-width: 46vw;
+}
+
 .list-pagination {
   display: flex;
   justify-content: flex-start;
@@ -457,13 +470,16 @@ function roleText(role: UserRole) {
 }
 
 .user-item {
+  position: relative;
   display: grid;
   grid-template-columns: auto 1fr auto;
   gap: 16px;
+  align-items: center;
   padding: 16px 18px;
   border: 1px solid var(--line);
+  border-left: 3px solid transparent;
   border-radius: var(--radius-md);
-  background: var(--surface-2);
+  background: var(--surface);
   transition:
     transform 0.18s var(--ease-out),
     border-color 0.18s ease,
@@ -473,8 +489,10 @@ function roleText(role: UserRole) {
 
 .user-item:hover {
   border-color: var(--brand-300);
-  background: var(--surface);
-  box-shadow: var(--shadow-soft);
+  border-left-color: var(--gold-deep);
+  background: #fbfdff;
+  box-shadow: var(--shadow-card-hover);
+  transform: translateY(-2px);
 }
 
 .user-item__avatar {
@@ -482,13 +500,14 @@ function roleText(role: UserRole) {
   place-items: center;
   width: 56px;
   height: 56px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: var(--paper-2);
-  color: var(--lake);
+  border: 2px solid rgba(238, 187, 124, 0.75);
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--lake-deep) 0%, var(--brand-500) 100%);
+  color: #ffffff;
   font-family: var(--font-serif);
-  font-size: 20px;
-  font-weight: 600;
+  font-size: 21px;
+  font-weight: 700;
+  box-shadow: 0 8px 18px -12px rgba(7, 90, 166, 0.65);
 }
 
 .user-item__main {
@@ -504,9 +523,14 @@ function roleText(role: UserRole) {
 }
 
 .user-item__head strong {
-  font-size: 14px;
-  font-weight: 600;
+  font-family: var(--font-serif);
+  font-size: 16px;
+  font-weight: 700;
   color: var(--ink);
+}
+
+.user-item:hover .user-item__head strong {
+  color: var(--lake-deep);
 }
 
 .user-item__head p {
@@ -518,9 +542,17 @@ function roleText(role: UserRole) {
 .user-item__meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 8px;
   color: var(--ink-3);
   font-size: 12px;
+}
+
+.user-item__meta span {
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--surface-2);
+  font-size: 11.5px;
 }
 
 .user-item__action {

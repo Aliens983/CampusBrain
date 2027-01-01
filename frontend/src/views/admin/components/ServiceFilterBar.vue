@@ -34,6 +34,7 @@ const emit = defineEmits<{
       </el-input>
       <el-select
         :model-value="statusFilter"
+        placeholder="全部状态"
         style="width: 150px"
         @update:model-value="emit('update:statusFilter', $event as string)"
       >
