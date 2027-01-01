@@ -1,6 +1,6 @@
 # 前端 — CampusBrain 统一前端
 
-面向 **校园预约（CAS）+ 知识库 AI 助手（KB）** 的统一单页应用。Vue 3 `<script setup>` + TypeScript + Vite + Element Plus + Pinia。主题采用杭师大 **HZNU 校徽蓝 `#3FB6FF`**。
+面向 **校园预约（CAS）+ 知识库 AI 助手（KB）** 的统一单页应用。Vue 3 `<script setup>` + TypeScript + Vite + Element Plus + Pinia。主题参考杭州师范大学 2026 新版官网，采用 **师大蓝 `#075AA6` + 深蓝 `#064A88` + 金色点缀 `#EEBB7C`** 的学术门户视觉。
 
 ## 技术栈
 Vue 3.4 · TypeScript 5.6 · Vite 5 · Element Plus 2.8 · Pinia（+ persistedstate）· Vue Router 4 · SCSS（sass-embedded）· Tailwind CSS 3.4 · ECharts · dayjs · Axios
@@ -113,7 +113,7 @@ npm run lint         # eslint . --fix
 - 初始种子账号（Flyway V2）：管理员 `admin@campus.com`、普通用户 `user@campus.com`，密码均 `123456`。
 
 ## 关键说明
-- **主题**：校徽蓝 `#3FB6FF` 收敛在 `src/assets/styles/global.css` 的 `:root` 变量与 `variables.scss`（作为 vite scss `additionalData` 自动注入），改一处全局生效。
+- **主题**：师大蓝 `#075AA6` / 深蓝 `#064A88` / 金色点缀 `#EEBB7C` 收敛在 `src/assets/styles/global.css` 的 `:root` 变量与 `variables.scss`（作为 vite scss `additionalData` 自动注入），改一处全局生效；页面视觉与杭州师范大学 2026 新版官网对齐（深蓝门户页头、满幅校园摄影首屏、宋体标题与直角卡片）。
 - **AI 助手可用性**：依赖后端配置 LLM Key（KB `OPENAI_API_KEY`/`EMBEDDING_API_KEY`，见 `backend/README.md`）；未配置时登录 / 预约等主流程不受影响，仅问答不可用。
 - **AI 对话持久化与多轮上下文**：/assistant 的问答按会话写入 KB `conversation` 表；会话列表以服务端 `GET /qa/conversations` 为唯一数据源，localStorage 只记住当前会话 ID（旧版本地会话索引会清理），进入页面从 `GET /qa/conversation/{sessionId}` 载入历史，支持切换历史会话 / 新建 / 重置。KB 支持多轮上下文：规则槽位抽取 + 上下文改写（追问补全、槽位继承），拼装提示词时携带最近 8 条历史（`kb.qa.history-limit=8`）；AI 预约采用「草稿 → 用户确认」两段式，确认卡片/动作回执展示在前端，未确认不会真正下单。另：CAS 侧旧的那套孤儿 Qwen `/api/v1/ai/chat` 及其 `ai_chat_history` 表（cas-thirdparty CallTheModel*/AiChatHistory* 链）已于 2026-09-07 整体下线删除——KB `conversation` 表现是唯一的 AI 聊天存储，勿再混淆两套。
 - **上传**：封面上传走 `/admin/files`（后端本地 `uploads/`，按子目录存放）；轮播图管理在 `/admin/system` 独立上传并落 `carousel` 目录。
